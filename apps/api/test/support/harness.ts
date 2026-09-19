@@ -1,13 +1,16 @@
 import { randomInt } from 'node:crypto';
 import { INVITE_CODE_ALPHABET, INVITE_CODE_LENGTH, type RandomIndex } from '@homy/domain';
 import { afterAll, beforeAll, beforeEach } from 'vitest';
+import { createNotificationDispatcher } from '../../src/notifications/application/dispatch.js';
 import { createFakeClock, type FakeClock } from '../../src/platform/clock.js';
 import type { Database } from '../../src/platform/db/types.js';
 import { type AppDeps, createDeps } from '../../src/platform/deps.js';
+import { createEventBus } from '../../src/platform/events.js';
 import { createFakeIds } from '../../src/platform/ids.js';
 import { createFakeTokens } from '../../src/platform/tokens.js';
 import { createTestDatabase, type TestDatabase } from './database.js';
 import { createRecordingEvents, type RecordingEvents } from './events.js';
+import { createRecordingPushSender, type RecordingPushSender } from './push.js';
 
 export const TEST_NOW = '2026-09-19T10:00:00.000Z';
 
@@ -17,6 +20,8 @@ export interface Harness {
   readonly clock: FakeClock;
   /** Every domain event the use-cases published during this test. */
   readonly events: RecordingEvents;
+  /** Every notification the dispatcher composed, instead of a phone. */
+  readonly push: RecordingPushSender;
   /** Scripts the invite codes `create`/`regenerateInvite` will draw, in order. */
   setInviteCodes(codes: readonly string[]): void;
 }
@@ -54,21 +59,33 @@ export function useHarness(): () => Harness {
   function build(): Harness {
     const clock = createFakeClock(TEST_NOW);
     const events = createRecordingEvents();
+    const push = createRecordingPushSender();
     random.codes = [];
     random.draws = 0;
+
+    // The real wiring, not a stand-in: use-cases publish onto a bus, the
+    // recorder remembers what was published and the dispatcher turns it into
+    // notifications — so every test exercises the path production takes.
+    const bus = createEventBus();
+    bus.subscribe((event) => events.publish(event));
+    // Rebuilt per test so the in-memory rate limiters start empty too.
+    const deps = createDeps({
+      db: testDb.db,
+      clock,
+      ids: createFakeIds('id'),
+      tokens: createFakeTokens(),
+      random: scriptedRandom(random),
+      events: bus,
+      push,
+    });
+    bus.subscribe(createNotificationDispatcher(deps));
+
     return {
       db: testDb.db,
-      // Rebuilt per test so the in-memory rate limiters start empty too.
-      deps: createDeps({
-        db: testDb.db,
-        clock,
-        ids: createFakeIds('id'),
-        tokens: createFakeTokens(),
-        random: scriptedRandom(random),
-        events,
-      }),
+      deps,
       clock,
       events,
+      push,
       setInviteCodes: (codes) => {
         random.codes = codes;
         random.draws = 0;

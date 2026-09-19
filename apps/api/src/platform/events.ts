@@ -1,11 +1,11 @@
-import type { LogSource } from '@homy/domain';
+import type { LogSource, ReactionEmoji } from '@homy/domain';
 
 /**
  * What happened, stated in the household's own language. Use-cases publish these
  * after their transaction commits so anything downstream — the activity feed,
  * notifications, a future webhook — can react without the use-case knowing.
  */
-export type DomainEvent = ChoreLoggedEvent | TaskPassedEvent | LogUndoneEvent;
+export type DomainEvent = ChoreLoggedEvent | TaskPassedEvent | LogUndoneEvent | ReactionAddedEvent;
 
 export interface ChoreLoggedEvent {
   readonly type: 'chore_logged';
@@ -48,6 +48,19 @@ export interface LogUndoneEvent {
   readonly undoneAt: Date;
 }
 
+/** Kudos. Only a *new* reaction announces itself; changing the emoji does not. */
+export interface ReactionAddedEvent {
+  readonly type: 'reaction_added';
+  readonly householdId: string;
+  readonly choreId: string;
+  readonly logId: string;
+  /** Whose log was cheered. */
+  readonly authorMemberId: string;
+  readonly reactorMemberId: string;
+  readonly emoji: ReactionEmoji;
+  readonly reactedAt: Date;
+}
+
 export type DomainEventType = DomainEvent['type'];
 
 export interface EventPublisher {
@@ -56,6 +69,36 @@ export interface EventPublisher {
 
 /** The default: nothing listens yet, and nothing should break because of it. */
 export const noopEvents: EventPublisher = { publish: () => {} };
+
+export type EventHandler = (event: DomainEvent) => void | Promise<void>;
+
+/** A publisher anything can plug into, so wiring stays out of the use-cases. */
+export interface EventBus extends EventPublisher {
+  subscribe(handler: EventHandler): void;
+}
+
+/**
+ * Fans one event out to every subscriber, isolating each of them: a notification
+ * that cannot be sent must not stop the next subscriber, and must never reach
+ * the use-case that published the event.
+ */
+export function createEventBus(): EventBus {
+  const handlers: EventHandler[] = [];
+  return {
+    subscribe: (handler) => {
+      handlers.push(handler);
+    },
+    publish: async (event) => {
+      for (const handler of handlers) {
+        try {
+          await handler(event);
+        } catch (cause) {
+          console.error(`Subscriber failed for ${event.type}`, cause);
+        }
+      }
+    },
+  };
+}
 
 /**
  * Publishes after the write is already durable. A subscriber that throws is a

@@ -1,4 +1,4 @@
-import type { LocalDate } from '@homy/domain';
+import type { LocalDate, LocalTime } from '@homy/domain';
 import type { TaskStatus } from '../../platform/db/schema.js';
 
 export interface TaskRecord {
@@ -31,6 +31,24 @@ export interface PassPatch {
   readonly passCost: number;
 }
 
+/**
+ * One open task with everything a reminder decision needs, so the tick asks the
+ * database once rather than once per household: the zone the dates are read in,
+ * the time of day the household nudges at, and the chore's own override.
+ */
+export interface ReminderCandidate {
+  readonly taskId: string;
+  readonly householdId: string;
+  readonly choreId: string;
+  readonly dueOn: LocalDate;
+  readonly assigneeId: string | null;
+  readonly lastRemindedOn: LocalDate | null;
+  readonly timezone: string;
+  readonly reminderTime: LocalTime;
+  readonly choreName: string;
+  readonly choreCatalogKey: string | null;
+}
+
 export interface TaskRepository {
   insert(task: NewTask): Promise<TaskRecord>;
   findById(id: string): Promise<TaskRecord | null>;
@@ -48,4 +66,17 @@ export interface TaskRepository {
   pass(id: string, patch: PassPatch): Promise<TaskRecord | null>;
   deleteById(id: string): Promise<void>;
   deleteOpenByChore(choreId: string): Promise<void>;
+  /** Every open task of every household whose chore is still active. */
+  listOpenForReminders(): Promise<ReminderCandidate[]>;
+  /**
+   * Claims today's reminder for a task, and reports whether it got it.
+   *
+   * One guarded statement rather than a read and a write: two ticks running at
+   * once both see the task as remindable, and exactly one of them changes the
+   * row. `false` means somebody else is already sending it — which is why the
+   * claim is taken *before* the notification, never after. It takes only the
+   * task's own row lock, last in the global order, so it cannot deadlock with a
+   * log or a pass holding the chore (spec §9).
+   */
+  claimReminder(id: string, on: LocalDate): Promise<boolean>;
 }

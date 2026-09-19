@@ -12,6 +12,8 @@ export interface SeededMember {
 export interface SeedHouseholdOptions {
   readonly name?: string;
   readonly inviteCode?: string;
+  /** The zone every local date and reminder time of this household is read in. */
+  readonly timezone?: string;
   /** Members added after the owner, one minute apart so tenure is unambiguous. */
   readonly extraMembers?: number;
 }
@@ -28,7 +30,7 @@ export async function seedHousehold(harness: Harness, options: SeedHouseholdOpti
   const household = await deps.repos.households.insert({
     id,
     name: options.name ?? 'Casa Verde',
-    timezone: 'Europe/Madrid',
+    timezone: options.timezone ?? 'Europe/Madrid',
     inviteCode:
       options.inviteCode ??
       id

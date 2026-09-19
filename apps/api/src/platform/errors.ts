@@ -37,6 +37,8 @@ export type AppErrorReason =
   | 'chore_not_found'
   | 'task_not_found'
   | 'log_not_found'
+  /** Kudos on a log that was taken back: it is not in anybody's feed any more. */
+  | 'log_undone'
   | 'invalid_assignment';
 
 export const unauthenticated = (): AppError => new AppError('UNAUTHORIZED', 'not_authenticated');

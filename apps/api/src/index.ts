@@ -1,8 +1,13 @@
 import { serve } from '@hono/node-server';
 import { createAuth } from './auth/auth.js';
+import { createNotificationDispatcher } from './notifications/application/dispatch.js';
+import { createPushSender } from './notifications/infra/push-sender.js';
 import { loadConfig } from './platform/config.js';
 import { connectDatabase } from './platform/db/client.js';
 import { createDeps } from './platform/deps.js';
+import { createEventBus } from './platform/events.js';
+import { createRepositories } from './platform/repositories.js';
+import { startSchedulerRunner } from './platform/scheduler-runner.js';
 import { createServer } from './server.js';
 import { API_VERSION } from './version.js';
 
@@ -12,8 +17,23 @@ async function main(): Promise<void> {
 
   await connection.migrate();
 
+  // Use-cases publish onto the bus after they commit; the dispatcher turns what
+  // happened into notifications. The sender is built first because a token Expo
+  // has retired has to be forgotten, and that needs the repositories.
+  const events = createEventBus();
+  const repositories = createRepositories(connection.db);
+  const deps = createDeps({
+    db: connection.db,
+    events,
+    push: createPushSender({
+      accessToken: config.expoAccessToken,
+      onDeviceNotRegistered: (token) => repositories.pushTokens.deleteByToken(token),
+    }),
+  });
+  events.subscribe(createNotificationDispatcher(deps));
+
   const app = createServer({
-    deps: createDeps({ db: connection.db }),
+    deps,
     auth: createAuth({
       db: connection.db,
       secret: config.authSecret,
@@ -24,13 +44,18 @@ async function main(): Promise<void> {
     trustProxy: config.trustProxy,
   });
 
+  const scheduler = startSchedulerRunner({ deps, pool: connection.pool, immediate: true });
+
   const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
     console.log(`Homy API v${API_VERSION} listening on http://localhost:${info.port}`);
   });
 
   const shutdown = (): void => {
     server.close(() => {
-      void connection.close().then(() => process.exit(0));
+      void scheduler
+        .stop()
+        .then(() => connection.close())
+        .then(() => process.exit(0));
     });
   };
   process.on('SIGINT', shutdown);

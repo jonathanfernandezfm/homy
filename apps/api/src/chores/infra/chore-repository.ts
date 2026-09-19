@@ -1,5 +1,5 @@
-import { and, asc, desc, eq, isNull, max } from 'drizzle-orm';
-import { chore } from '../../platform/db/schema.js';
+import { and, asc, desc, eq, isNotNull, isNull, max, notExists } from 'drizzle-orm';
+import { chore, task } from '../../platform/db/schema.js';
 import type { Database } from '../../platform/db/types.js';
 import type { ChorePatch, ChoreRecord, ChoreRepository, NewChore } from '../application/ports.js';
 import { createChoreSeeder } from './chore-seeder.js';
@@ -40,6 +40,25 @@ export function createChoreRepository(db: Database): ChoreRepository {
         .from(chore)
         .where(and(eq(chore.householdId, householdId), isNull(chore.archivedAt)))
         .orderBy(desc(chore.isFavorite), asc(chore.sortOrder), asc(chore.id));
+    },
+
+    async listRecurringWithoutOpenTask() {
+      return db
+        .select()
+        .from(chore)
+        .where(
+          and(
+            isNull(chore.archivedAt),
+            isNotNull(chore.recurrence),
+            notExists(
+              db
+                .select({ one: task.id })
+                .from(task)
+                .where(and(eq(task.choreId, chore.id), eq(task.status, 'open'))),
+            ),
+          ),
+        )
+        .orderBy(asc(chore.id));
     },
 
     async update(id, patch: ChorePatch) {

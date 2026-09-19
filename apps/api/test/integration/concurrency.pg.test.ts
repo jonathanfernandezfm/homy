@@ -8,12 +8,16 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { joinHousehold } from '../../src/households/application/join-household.js';
 import { leaveHousehold } from '../../src/households/application/leave-household.js';
 import { removeMember } from '../../src/households/application/remove-member.js';
+import { createNotificationDispatcher } from '../../src/notifications/application/dispatch.js';
 import { createFakeClock, type FakeClock } from '../../src/platform/clock.js';
 import { applyMigrations, MIGRATIONS_FOLDER } from '../../src/platform/db/migrate.js';
 import { type AppDeps, createDeps } from '../../src/platform/deps.js';
+import { createEventBus } from '../../src/platform/events.js';
 import { createFakeIds } from '../../src/platform/ids.js';
+import { SCHEDULER_LOCK_KEY, startSchedulerRunner } from '../../src/platform/scheduler-runner.js';
 import { createFakeTokens } from '../../src/platform/tokens.js';
 import { passTask } from '../../src/schedule/application/pass-task.js';
+import { runSchedulerTick } from '../../src/schedule/application/run-scheduler-tick.js';
 import { logChore } from '../../src/tracking/application/log-chore.js';
 import { undoLog } from '../../src/tracking/application/undo-log.js';
 import { seedHousehold } from '../households/fixtures.js';
@@ -28,6 +32,7 @@ import {
   pausableDeps,
   waitUntilBlocked,
 } from '../support/interleave.js';
+import { createRecordingPushSender, type RecordingPushSender } from '../support/push.js';
 
 const DATABASE_URL = process.env.TEST_DATABASE_URL;
 
@@ -76,6 +81,7 @@ describe.skipIf(DATABASE_URL === undefined)('concurrent writers on real Postgres
   let deps: AppDeps;
   let clock: FakeClock;
   let harness: Harness;
+  let push: RecordingPushSender;
 
   async function onAdmin(statement: string): Promise<void> {
     const admin = new Pool({ connectionString: adminUrl, max: 1 });
@@ -109,14 +115,20 @@ describe.skipIf(DATABASE_URL === undefined)('concurrent writers on real Postgres
   beforeEach(async () => {
     await db.execute(sql.raw(truncateAll()));
     clock = createFakeClock(TEST_NOW);
+    push = createRecordingPushSender();
+    const events = createRecordingEvents();
+    const bus = createEventBus();
+    bus.subscribe((event) => events.publish(event));
     deps = createDeps({
       db,
       clock,
       ids: createFakeIds('id'),
       tokens: createFakeTokens(),
-      events: createRecordingEvents(),
+      events: bus,
+      push,
     });
-    harness = { db, deps, clock, events: createRecordingEvents(), setInviteCodes: () => {} };
+    bus.subscribe(createNotificationDispatcher(deps));
+    harness = { db, deps, clock, events, push, setInviteCodes: () => {} };
     // A cold pool opens its second connection only once a second writer asks for
     // one, which hands the first writer a head start and hides the very overlap
     // these tests exist to create.
@@ -535,6 +547,152 @@ describe.skipIf(DATABASE_URL === undefined)('concurrent writers on real Postgres
     expect(outcomes.filter((outcome) => outcome.status === 'rejected')).toEqual([]);
     // One log stands, one is undone, and the chore still has its single task.
     expect(await deps.repos.tasks.findOpenByChore(chore.chore.id)).not.toBeNull();
+  });
+
+  describe('the scheduler', () => {
+    /** A daily chore due today, past its reminder time, with a device to reach. */
+    async function readyToRemind() {
+      const seeded = await seedHousehold(harness);
+      const caller = callerFor(deps, seeded.owner.user.id);
+      await caller.me.registerPushToken({ token: 'device-owner', platform: 'android' });
+      // 12:00 in Madrid on the 19th: past the 09:00 default reminder time.
+      clock.set('2026-09-19T10:00:00Z');
+      const chore = await caller.chores.create({
+        householdId: seeded.household.id,
+        ...DISHES,
+        reminderTime: null,
+      });
+      push.clear();
+      return { ...seeded, caller, chore: chore.chore, task: chore.openTask };
+    }
+
+    function runner(options: { readonly deps: AppDeps; readonly onError?: (e: unknown) => void }) {
+      return startSchedulerRunner({
+        deps: options.deps,
+        pool,
+        // Long enough that only the explicit `tickOnce` calls ever run.
+        intervalMs: 60 * 60 * 1000,
+        log: () => {},
+        onError: options.onError ?? (() => {}),
+      });
+    }
+
+    it('lets only one instance hold the scheduler lock', async () => {
+      await readyToRemind();
+      const instance = runner({ deps });
+      // A second instance, represented by the connection that holds the lock.
+      const other = await pool.connect();
+
+      try {
+        await other.query('select pg_try_advisory_lock($1)', [SCHEDULER_LOCK_KEY]);
+        expect(await instance.tickOnce()).toBeNull();
+        expect(push.sent).toEqual([]);
+
+        await other.query('select pg_advisory_unlock($1)', [SCHEDULER_LOCK_KEY]);
+        const result = await instance.tickOnce();
+        expect(result?.remindedTaskIds).toHaveLength(1);
+      } finally {
+        other.release(true);
+        await instance.stop();
+      }
+    });
+
+    it('gives the lock back even when the tick throws', async () => {
+      await readyToRemind();
+      const errors: unknown[] = [];
+      const broken: AppDeps = {
+        ...deps,
+        repos: {
+          ...deps.repos,
+          chores: {
+            ...deps.repos.chores,
+            listRecurringWithoutOpenTask: async () => {
+              throw new Error('the database went away mid-tick');
+            },
+          },
+        },
+      };
+      const failing = runner({ deps: broken, onError: (error) => errors.push(error) });
+      const healthy = runner({ deps });
+
+      try {
+        expect(await failing.tickOnce()).toBeNull();
+        expect(errors).toHaveLength(1);
+
+        // If the lock had leaked, this would be refused forever.
+        const result = await healthy.tickOnce();
+        expect(result?.remindedTaskIds).toHaveLength(1);
+      } finally {
+        await failing.stop();
+        await healthy.stop();
+      }
+    });
+
+    it('reminds a task once even when two ticks run at the same time', async () => {
+      const { task } = await readyToRemind();
+
+      const outcomes = await Promise.all([
+        runSchedulerTick(deps, clock.now()),
+        runSchedulerTick(deps, clock.now()),
+      ]);
+
+      expect(outcomes.flatMap((outcome) => outcome.remindedTaskIds)).toEqual([task?.id]);
+      expect(push.ofKind('reminder')).toHaveLength(1);
+    });
+
+    it('materialises a lost task once when a tick and a log overlap', async () => {
+      const { chore, owner, caller } = await readyToRemind();
+      await deps.repos.tasks.deleteOpenByChore(chore.id);
+      const pause = createPause();
+
+      const logging = logChore(pausableDeps(deps, db, { afterChoreLock: pause.hold }), {
+        choreId: chore.id,
+        userId: owner.user.id,
+        source: 'app',
+      });
+      await pause.reached;
+      // The tick wants the same chore row, to put the missing task back.
+      const ticking = runSchedulerTick(deps, clock.now());
+      expect(await waitUntilBlocked(pool, BLOCK_TIMEOUT_MS)).toBe(true);
+      pause.release();
+
+      const outcomes = await Promise.allSettled([logging, ticking]);
+
+      expect(deadlocksAmong(outcomes)).toEqual([]);
+      expect(outcomes.filter((outcome) => outcome.status === 'rejected')).toEqual([]);
+      expect(await deps.repos.tasks.findOpenByChore(chore.id)).not.toBeNull();
+      expect(await caller.tasks.list({ householdId: chore.householdId })).toMatchObject({
+        overdue: [],
+      });
+      const open = await deps.repos.tasks.listOpen(chore.householdId);
+      expect(open).toHaveLength(1);
+    });
+
+    it('does not deadlock when a reminder is claimed while the chore is logged', async () => {
+      const { chore, owner, task } = await readyToRemind();
+      const pause = createPause();
+
+      // The log holds the chore row and is about to close the very task the
+      // tick is about to claim a reminder for.
+      const logging = logChore(pausableDeps(deps, db, { beforeTaskComplete: pause.hold }), {
+        choreId: chore.id,
+        userId: owner.user.id,
+        source: 'app',
+      });
+      await pause.reached;
+      const ticking = runSchedulerTick(deps, clock.now());
+      const reminded = await ticking;
+      pause.release();
+
+      const outcomes = await Promise.allSettled([logging]);
+
+      expect(deadlocksAmong(outcomes)).toEqual([]);
+      expect(outcomes.filter((outcome) => outcome.status === 'rejected')).toEqual([]);
+      expect(reminded.remindedTaskIds).toEqual([task?.id]);
+      // The chore was logged, and still has exactly one open task afterwards.
+      expect(await deps.repos.tasks.listOpen(chore.householdId)).toHaveLength(1);
+      expect(await deps.repos.logs.listRecentByChore(chore.id, 10)).toHaveLength(1);
+    });
   });
 
   // The code is looked up before the household row is held, so a removal that

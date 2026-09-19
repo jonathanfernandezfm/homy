@@ -1,8 +1,15 @@
 import { randomInt } from 'node:crypto';
 import type { RandomIndex } from '@homy/domain';
+import type { FeedRepository, ReactionRepository } from '../activity/application/ports.js';
 import type { ChoreRepository } from '../chores/application/ports.js';
 import type { HouseholdRepository, MemberRepository } from '../households/application/ports.js';
 import type { UserRepository } from '../me/application/ports.js';
+import type {
+  PushSender,
+  PushTokenRepository,
+  RecipientRepository,
+} from '../notifications/application/ports.js';
+import { createConsolePushSender } from '../notifications/infra/console-push-sender.js';
 import type { PointsRepository } from '../points/application/ports.js';
 import type { TaskRepository } from '../schedule/application/ports.js';
 import type { ChoreLogRepository } from '../tracking/application/ports.js';
@@ -28,6 +35,10 @@ export interface Repositories {
   readonly tasks: TaskRepository;
   readonly logs: ChoreLogRepository;
   readonly points: PointsRepository;
+  readonly reactions: ReactionRepository;
+  readonly feed: FeedRepository;
+  readonly pushTokens: PushTokenRepository;
+  readonly recipients: RecipientRepository;
 }
 
 /**
@@ -48,6 +59,8 @@ export interface AppDeps {
   readonly random: RandomIndex;
   /** Where use-cases announce what happened, once it is durable. */
   readonly events: EventPublisher;
+  /** How a notification reaches a phone; never allowed to fail a use-case. */
+  readonly push: PushSender;
   readonly limits: JoinLimits;
 }
 
@@ -103,6 +116,7 @@ export interface CreateDepsOptions {
   readonly tokens?: TokenGenerator;
   readonly random?: RandomIndex;
   readonly events?: EventPublisher;
+  readonly push?: PushSender;
   /** Smaller budgets for tests that would otherwise need hundreds of calls. */
   readonly joinLimits?: Partial<JoinLimitBudgets>;
 }
@@ -121,6 +135,7 @@ export function createDeps(options: CreateDepsOptions): AppDeps {
     tokens: options.tokens ?? cryptoTokens,
     random: options.random ?? ((exclusiveMax) => randomInt(exclusiveMax)),
     events: options.events ?? noopEvents,
+    push: options.push ?? createConsolePushSender(),
     limits: {
       byUser: createRateLimiter({ limit: budgets.user, windowMs, clock }),
       byIp: createRateLimiter({ limit: budgets.ip, windowMs, clock }),

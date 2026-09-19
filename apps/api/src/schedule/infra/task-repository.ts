@@ -1,7 +1,13 @@
-import { and, asc, eq } from 'drizzle-orm';
-import { task } from '../../platform/db/schema.js';
+import { and, asc, eq, isNull, ne, or, sql } from 'drizzle-orm';
+import { chore, household, task } from '../../platform/db/schema.js';
 import type { Database } from '../../platform/db/types.js';
-import type { NewTask, PassPatch, TaskRecord, TaskRepository } from '../application/ports.js';
+import type {
+  NewTask,
+  PassPatch,
+  ReminderCandidate,
+  TaskRecord,
+  TaskRepository,
+} from '../application/ports.js';
 
 function first<T>(rows: T[]): T | null {
   return rows[0] ?? null;
@@ -75,6 +81,45 @@ export function createTaskRepository(db: Database): TaskRepository {
 
     async deleteOpenByChore(choreId) {
       await db.delete(task).where(and(eq(task.choreId, choreId), eq(task.status, 'open')));
+    },
+
+    async listOpenForReminders(): Promise<ReminderCandidate[]> {
+      return db
+        .select({
+          taskId: task.id,
+          householdId: task.householdId,
+          choreId: task.choreId,
+          dueOn: task.dueOn,
+          assigneeId: task.assigneeId,
+          lastRemindedOn: task.lastRemindedOn,
+          timezone: household.timezone,
+          // A chore may nudge at its own hour; otherwise the household's.
+          reminderTime: sql<string>`coalesce(${chore.reminderTime}, ${household.defaultReminderTime})`,
+          choreName: chore.name,
+          choreCatalogKey: chore.catalogKey,
+        })
+        .from(task)
+        .innerJoin(chore, eq(chore.id, task.choreId))
+        .innerJoin(household, eq(household.id, task.householdId))
+        .where(and(eq(task.status, 'open'), isNull(chore.archivedAt)))
+        .orderBy(asc(task.dueOn), asc(task.id));
+    },
+
+    async claimReminder(id, on) {
+      // `is distinct from` rather than `<`: it is null the first time, and a
+      // row already carrying today's date has been claimed by another tick.
+      const rows = await db
+        .update(task)
+        .set({ lastRemindedOn: on })
+        .where(
+          and(
+            eq(task.id, id),
+            eq(task.status, 'open'),
+            or(isNull(task.lastRemindedOn), ne(task.lastRemindedOn, on)),
+          ),
+        )
+        .returning({ id: task.id });
+      return rows.length > 0;
     },
   };
 }

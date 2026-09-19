@@ -71,6 +71,12 @@ export interface ChoreRepository extends ChoreSeeder {
   findByQrToken(qrToken: string): Promise<ChoreRecord | null>;
   /** Active chores, favorites first, then the household's own order. */
   listActive(householdId: string): Promise<ChoreRecord[]>;
+  /**
+   * Every repeating chore in every household that has no open task — the
+   * scheduler's safety net. Deliberately not scoped to a household: one tick
+   * covers the whole deployment.
+   */
+  listRecurringWithoutOpenTask(): Promise<ChoreRecord[]>;
   update(id: string, patch: ChorePatch): Promise<ChoreRecord | null>;
   /** Highest `sortOrder` in use, so a new chore lands at the end of the grid. */
   maxSortOrder(householdId: string): Promise<number>;

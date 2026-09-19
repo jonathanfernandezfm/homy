@@ -53,6 +53,7 @@ export interface TransactionHooks {
   readonly afterChoreLock?: () => Promise<void>;
   readonly afterBalanceRead?: () => Promise<void>;
   readonly beforeTaskDelete?: () => Promise<void>;
+  readonly beforeTaskComplete?: () => Promise<void>;
 }
 
 function hooked(repos: Repositories, hooks: TransactionHooks): Repositories {
@@ -95,6 +96,10 @@ function hooked(repos: Repositories, hooks: TransactionHooks): Repositories {
       deleteById: async (id) => {
         await hooks.beforeTaskDelete?.();
         await repos.tasks.deleteById(id);
+      },
+      complete: async (id, completedLogId) => {
+        await hooks.beforeTaskComplete?.();
+        return repos.tasks.complete(id, completedLogId);
       },
     },
   };

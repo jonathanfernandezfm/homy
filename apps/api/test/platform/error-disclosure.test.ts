@@ -12,6 +12,7 @@ import { seedHousehold } from '../households/fixtures.js';
 import { createTestDatabase, type TestDatabase } from '../support/database.js';
 import { createRecordingEvents } from '../support/events.js';
 import { type Harness, TEST_NOW } from '../support/harness.js';
+import { createRecordingPushSender } from '../support/push.js';
 
 const ORIGIN = 'http://localhost:3000';
 
@@ -65,6 +66,7 @@ beforeEach(async () => {
   await testDb.reset();
   const clock = createFakeClock(TEST_NOW);
   const events = createRecordingEvents();
+  const push = createRecordingPushSender();
   harness = {
     db: testDb.db,
     deps: createDeps({
@@ -73,9 +75,11 @@ beforeEach(async () => {
       ids: createFakeIds('id'),
       tokens: createFakeTokens(),
       events,
+      push,
     }),
     clock,
     events,
+    push,
     setInviteCodes: () => {},
   };
 });

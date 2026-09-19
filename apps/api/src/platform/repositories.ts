@@ -1,7 +1,11 @@
+import { createFeedRepository } from '../activity/infra/feed-repository.js';
+import { createReactionRepository } from '../activity/infra/reaction-repository.js';
 import { createChoreRepository } from '../chores/infra/chore-repository.js';
 import { createHouseholdRepository } from '../households/infra/household-repository.js';
 import { createMemberRepository } from '../households/infra/member-repository.js';
 import { createUserRepository } from '../me/infra/user-repository.js';
+import { createPushTokenRepository } from '../notifications/infra/push-token-repository.js';
+import { createRecipientRepository } from '../notifications/infra/recipient-repository.js';
 import { createPointsRepository } from '../points/infra/points-repository.js';
 import { createTaskRepository } from '../schedule/infra/task-repository.js';
 import { createChoreLogRepository } from '../tracking/infra/chore-log-repository.js';
@@ -18,5 +22,9 @@ export function createRepositories(db: Database): Repositories {
     tasks: createTaskRepository(db),
     logs: createChoreLogRepository(db),
     points: createPointsRepository(db),
+    reactions: createReactionRepository(db),
+    feed: createFeedRepository(db),
+    pushTokens: createPushTokenRepository(db),
+    recipients: createRecipientRepository(db),
   };
 }
