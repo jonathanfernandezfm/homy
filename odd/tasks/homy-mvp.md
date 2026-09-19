@@ -33,7 +33,7 @@ Mobile: functional checks (`tsc --noEmit`, Biome, `expo export --platform web`, 
 ## Tasks
 
 - [x] **T1 Workspace scaffold** — pnpm workspace, tsconfig base, Biome, Vitest, root scripts, `.gitignore`, `.env.example`, compose file with Postgres. Check: `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm test` all green on empty packages.
-- [ ] **T2 Domain package (TDD)** — spec §3.1 entirely: local-date helpers, recurrence, assignment/rotation, logging/pass point math, streaks, fairness, reminders eligibility, invite codes, QR payload parsing, entitlements, catalog, zod schemas. Check: domain tests green, typecheck.
+- [x] **T2 Domain package (TDD)** — spec §3.1 entirely: local-date helpers, recurrence, assignment/rotation, logging/pass point math, streaks, fairness, reminders eligibility, invite codes, QR payload parsing, entitlements, catalog, zod schemas. Check: domain tests green, typecheck.
 - [ ] **T3 API foundation + households (TDD)** — Drizzle schema + migrations for all tables, PGlite test harness, config, better-auth, tRPC context/middlewares, `me` + `households` routers, Hono server with `/health`. Check: api tests green, server boots against compose Postgres, `/health` 200.
 - [ ] **T4 Chores + tracking + points + activity (TDD)** — `chores`, `tracking` (log/logByQr/undo), `points`, `activity` routers and use-cases, `/q/:token` landing. Check: api tests green.
 - [ ] **T5 Schedule (TDD)** — task materialization, rotation, pass, reminders eligibility wiring, `tasks` router, scheduler tick + runner with advisory lock. Check: api tests green.
@@ -63,6 +63,8 @@ Mobile: functional checks (`tsc --noEmit`, Biome, `expo export --platform web`, 
 - 2026-09-19: Spec written. Ledger created. No code yet.
 - 2026-09-19: T1 done — install/typecheck/lint/test green (TypeScript 7.0.2, Vitest 5, Biome 2.5, zod 4.6). Parent spot-check: `pnpm test` green. Asset research saved to `docs/research/asset-sources.md`.
 
+- 2026-09-19: T2 done — 16 test files / 287 tests green, typecheck + lint green (parent spot-check: domain tests green). Codex attempt was blocked (sandbox cannot run Node on this machine); done by an Opus writer instead. Resolved ambiguities: undo window counts from log creation; rotation cursor stored normalized and advances only for `occurrence`; fairness counts zero-effort members; pass rejection order per spec with `insufficient_points` before `no_receiver`.
+
 ## Next step
 
-T2.
+T3.
