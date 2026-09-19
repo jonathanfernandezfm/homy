@@ -34,10 +34,10 @@ Mobile: functional checks (`tsc --noEmit`, Biome, `expo export --platform web`, 
 
 - [x] **T1 Workspace scaffold** — pnpm workspace, tsconfig base, Biome, Vitest, root scripts, `.gitignore`, `.env.example`, compose file with Postgres. Check: `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm test` all green on empty packages.
 - [x] **T2 Domain package (TDD)** — spec §3.1 entirely: local-date helpers, recurrence, assignment/rotation, logging/pass point math, streaks, fairness, reminders eligibility, invite codes, QR payload parsing, entitlements, catalog, zod schemas. Check: domain tests green, typecheck.
-- [ ] **T3 API foundation + households (TDD)** — Drizzle schema + migrations for all tables, PGlite test harness, config, better-auth, tRPC context/middlewares, `me` + `households` routers, Hono server with `/health`. Check: api tests green, server boots against compose Postgres, `/health` 200.
-- [ ] **T4 Chores + tracking + points + activity (TDD)** — `chores`, `tracking` (log/logByQr/undo), `points`, `activity` routers and use-cases, `/q/:token` landing. Check: api tests green.
-- [ ] **T5 Schedule (TDD)** — task materialization, rotation, pass, reminders eligibility wiring, `tasks` router, scheduler tick + runner with advisory lock. Check: api tests green.
-- [ ] **T6 Notifications + stats (TDD)** — push tokens, prefs, composer (en/es), Expo + console senders, activity/streak/pass/kudos/reminder dispatch, `stats.summary`. Check: api tests green.
+- [x] **T3 API foundation + households (TDD)** — Drizzle schema + migrations for all tables, PGlite test harness, config, better-auth, tRPC context/middlewares, `me` + `households` routers, Hono server with `/health`. Check: api tests green, server boots against compose Postgres, `/health` 200.
+- [ ] **T4 Chores + schedule core + tracking + points (TDD)** — `chores` router (CRUD, archive, favorite; creating/updating recurrence materializes the open task), task materialization + rotation, `tracking` (log/logByQr/undo completing tasks and creating successors), `points` router, `tasks` router (list, pass), `/q/:token` landing page. Reordered on 2026-09-19 because logging depends on task materialization. Check: api tests green.
+- [ ] **T5 Activity + notifications + scheduler (TDD)** — `activity` feed + kudos reactions, push tokens (`me.registerPushToken`), prefs, localized composer (en/es, incl. catalog chore names), Expo + console senders, dispatch for activity/streak/pass/kudos, scheduler tick (materialization safety net + reminders) and runner with advisory lock. Check: api tests green.
+- [ ] **T6 Stats + demo seed (TDD)** — `stats.summary`, plus `pnpm --filter @homy/api seed` creating a demo household (3 users, several weeks of logs, tasks, passes) for UI verification. Check: api tests green, seed runs against compose Postgres.
 - [ ] **T7 Mobile foundation** — Expo app, design tokens, fonts, atoms/molecules, mascot + botanical SVGs, i18n, tRPC + auth clients, navigation skeleton, a `/_design` gallery route. Check: typecheck, web export, visual review of gallery.
 - [ ] **T8 Auth + onboarding** — welcome, sign in/up, create/join household, pick starter chores, notification primer. Check: end-to-end in web preview against local API.
 - [ ] **T9 Home + logging + scan + deep link** — Today tasks, quick-log grid, optimistic log, success sheet, undo, scanner, `q/[token]`. Check: web preview flow; typecheck.
@@ -65,6 +65,8 @@ Mobile: functional checks (`tsc --noEmit`, Biome, `expo export --platform web`, 
 
 - 2026-09-19: T2 done — 16 test files / 287 tests green, typecheck + lint green (parent spot-check: domain tests green). Codex attempt was blocked (sandbox cannot run Node on this machine); done by an Opus writer instead. Resolved ambiguities: undo window counts from log creation; rotation cursor stored normalized and advances only for `occurrence`; fairness counts zero-effort members; pass rejection order per spec with `insufficient_points` before `no_receiver`.
 
+- 2026-09-19: T3 done — api 7 files / 64 tests green, typecheck + lint green, boot check against compose Postgres: `/health` 200 and real sign-up OK (parent spot-check: api tests green). Conventions for later tasks: `useHarness()` + `callerFor(deps, userId)`; repositories registered in `platform/deps.ts`; use-cases `(deps, input)` with `deps.transaction`; throw `DomainError`/`AppError` only; Drizzle used without `{ schema }` (SQL builders, no `db.query`). Seeded catalog chores store `chore.<catalogKey>` as name — clients and the notification composer must translate it.
+
 ## Next step
 
-T3.
+T4.
