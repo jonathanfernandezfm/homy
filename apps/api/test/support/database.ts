@@ -12,7 +12,8 @@ export interface TestDatabase {
   close(): Promise<void>;
 }
 
-const TABLES = [
+/** Every table a test writes to, children first so `truncate` needs no ordering luck. */
+export const TEST_TABLES = [
   'reaction',
   'points_entry',
   'chore_log',
@@ -27,6 +28,11 @@ const TABLES = [
   'user',
 ];
 
+/** Empties every table while keeping the migrated structure, on any driver. */
+export function truncateAll(): string {
+  return `truncate table ${TEST_TABLES.map((table) => `"${table}"`).join(', ')} cascade`;
+}
+
 /**
  * An in-process Postgres with the real committed migrations applied, so the
  * repositories under test run against the same DDL production gets.
@@ -39,7 +45,7 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   return {
     db,
     reset: async () => {
-      await db.execute(sql.raw(`truncate table ${TABLES.map((t) => `"${t}"`).join(', ')} cascade`));
+      await db.execute(sql.raw(truncateAll()));
     },
     close: () => client.close(),
   };

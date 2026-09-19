@@ -1,12 +1,14 @@
-import type {
-  ChoreSeeder,
-  HouseholdRepository,
-  MemberRepository,
-} from '../households/application/ports.js';
+import type { ChoreRepository } from '../chores/application/ports.js';
+import type { HouseholdRepository, MemberRepository } from '../households/application/ports.js';
 import type { UserRepository } from '../me/application/ports.js';
+import type { PointsRepository } from '../points/application/ports.js';
+import type { TaskRepository } from '../schedule/application/ports.js';
+import type { ChoreLogRepository } from '../tracking/application/ports.js';
 import type { Clock } from './clock.js';
 import { systemClock } from './clock.js';
 import type { Database } from './db/types.js';
+import type { EventPublisher } from './events.js';
+import { noopEvents } from './events.js';
 import type { IdGenerator } from './ids.js';
 import { uuidV7Ids } from './ids.js';
 import type { RateLimiter } from './rate-limit.js';
@@ -20,7 +22,10 @@ export interface Repositories {
   readonly households: HouseholdRepository;
   readonly members: MemberRepository;
   readonly users: UserRepository;
-  readonly chores: ChoreSeeder;
+  readonly chores: ChoreRepository;
+  readonly tasks: TaskRepository;
+  readonly logs: ChoreLogRepository;
+  readonly points: PointsRepository;
 }
 
 /**
@@ -36,6 +41,8 @@ export interface AppDeps {
   readonly tokens: TokenGenerator;
   /** Injected so invite-code generation is deterministic in tests. */
   readonly random: () => number;
+  /** Where use-cases announce what happened, once it is durable. */
+  readonly events: EventPublisher;
   readonly limits: {
     readonly join: RateLimiter;
   };
@@ -51,6 +58,7 @@ export interface CreateDepsOptions {
   readonly ids?: IdGenerator;
   readonly tokens?: TokenGenerator;
   readonly random?: () => number;
+  readonly events?: EventPublisher;
 }
 
 export function createDeps(options: CreateDepsOptions): AppDeps {
@@ -64,6 +72,7 @@ export function createDeps(options: CreateDepsOptions): AppDeps {
     ids: options.ids ?? uuidV7Ids,
     tokens: options.tokens ?? cryptoTokens,
     random: options.random ?? Math.random,
+    events: options.events ?? noopEvents,
     limits: {
       join: createRateLimiter({ limit: JOIN_LIMIT, windowMs: JOIN_WINDOW_MS, clock }),
     },

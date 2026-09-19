@@ -15,6 +15,7 @@ export const DOMAIN_ERROR_REASONS = [
   'not_owner',
   'undo_window_expired',
   'already_undone',
+  'undo_would_overdraw',
   // Membership and chores
   'invalid_invite_code',
   'not_a_member',

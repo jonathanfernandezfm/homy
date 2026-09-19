@@ -79,6 +79,11 @@ export interface MemberRepository {
   insert(member: NewMember): Promise<MemberRecord>;
   findById(id: string): Promise<MemberRecord | null>;
   findByHouseholdAndUser(householdId: string, userId: string): Promise<MemberRecord | null>;
+  /**
+   * Reads the membership and holds its row until the transaction ends, so two
+   * writers spending the same member's points cannot both read the same balance.
+   */
+  lockById(id: string): Promise<MemberRecord | null>;
   /** Active members only, oldest first — "longest-standing" reads off the top. */
   listActive(householdId: string): Promise<MemberRecord[]>;
   /** Active members with their profile and points balance, oldest first. */

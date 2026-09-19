@@ -6,6 +6,7 @@ import { type AppDeps, createDeps } from '../../src/platform/deps.js';
 import { createFakeIds } from '../../src/platform/ids.js';
 import { createFakeTokens } from '../../src/platform/tokens.js';
 import { createTestDatabase, type TestDatabase } from './database.js';
+import { createRecordingEvents, type RecordingEvents } from './events.js';
 
 export const TEST_NOW = '2026-09-19T10:00:00.000Z';
 
@@ -13,6 +14,8 @@ export interface Harness {
   readonly db: Database;
   readonly deps: AppDeps;
   readonly clock: FakeClock;
+  /** Every domain event the use-cases published during this test. */
+  readonly events: RecordingEvents;
   /** Scripts the invite codes `create`/`regenerateInvite` will draw, in order. */
   setInviteCodes(codes: readonly string[]): void;
 }
@@ -48,6 +51,7 @@ export function useHarness(): () => Harness {
 
   function build(): Harness {
     const clock = createFakeClock(TEST_NOW);
+    const events = createRecordingEvents();
     random.codes = [];
     random.draws = 0;
     return {
@@ -59,8 +63,10 @@ export function useHarness(): () => Harness {
         ids: createFakeIds('id'),
         tokens: createFakeTokens(),
         random: scriptedRandom(random),
+        events,
       }),
       clock,
+      events,
       setInviteCodes: (codes) => {
         random.codes = codes;
         random.draws = 0;

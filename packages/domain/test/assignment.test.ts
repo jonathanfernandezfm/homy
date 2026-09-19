@@ -5,6 +5,7 @@ import {
   nextInRotation,
   parseLocalDate,
   resolveAssignee,
+  rewindRotationCursor,
 } from '../src/index.js';
 
 const date = (value: string) => parseLocalDate(value);
@@ -214,5 +215,33 @@ describe('nextInRotation', () => {
 
   it('returns the first active member when the reference is not in the rotation', () => {
     expect(nextInRotation(trio, 'zz', ['b', 'c'])).toBe('b');
+  });
+});
+
+describe('rewindRotationCursor', () => {
+  const rotation = { mode: 'rotate', memberIds: trio, period: 'occurrence' } as const;
+
+  it('gives back the turn a withdrawn task had consumed', () => {
+    expect(rewindRotationCursor(rotation, 1)).toBe(0);
+    expect(rewindRotationCursor(rotation, 2)).toBe(1);
+  });
+
+  it('wraps backwards past the start of the rotation', () => {
+    expect(rewindRotationCursor(rotation, 0)).toBe(2);
+  });
+
+  it('leaves calendar rotations alone, because they never consumed a turn', () => {
+    expect(rewindRotationCursor({ ...rotation, period: 'week' }, 1)).toBe(1);
+    expect(rewindRotationCursor({ ...rotation, period: 'month' }, 1)).toBe(1);
+  });
+
+  it('leaves chores nobody takes turns at alone', () => {
+    expect(rewindRotationCursor({ mode: 'anyone' }, 3)).toBe(3);
+    expect(rewindRotationCursor({ mode: 'fixed', memberId: 'a' }, 3)).toBe(3);
+  });
+
+  it('undoes exactly what resolveAssignee advanced', () => {
+    const resolved = resolve({ assignment: rotation, rotationCursor: 2, activeMemberIds: trio });
+    expect(rewindRotationCursor(rotation, resolved.nextCursor)).toBe(2);
   });
 });

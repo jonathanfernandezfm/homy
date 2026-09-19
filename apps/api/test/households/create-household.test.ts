@@ -102,6 +102,7 @@ describe('createHousehold', () => {
           body({
             ...repos,
             chores: {
+              ...repos.chores,
               seedFromCatalog: () => Promise.reject(new Error('disk on fire')),
             },
           }),

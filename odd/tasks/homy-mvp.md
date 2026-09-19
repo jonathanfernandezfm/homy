@@ -35,7 +35,7 @@ Mobile: functional checks (`tsc --noEmit`, Biome, `expo export --platform web`, 
 - [x] **T1 Workspace scaffold** — pnpm workspace, tsconfig base, Biome, Vitest, root scripts, `.gitignore`, `.env.example`, compose file with Postgres. Check: `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm test` all green on empty packages.
 - [x] **T2 Domain package (TDD)** — spec §3.1 entirely: local-date helpers, recurrence, assignment/rotation, logging/pass point math, streaks, fairness, reminders eligibility, invite codes, QR payload parsing, entitlements, catalog, zod schemas. Check: domain tests green, typecheck.
 - [x] **T3 API foundation + households (TDD)** — Drizzle schema + migrations for all tables, PGlite test harness, config, better-auth, tRPC context/middlewares, `me` + `households` routers, Hono server with `/health`. Check: api tests green, server boots against compose Postgres, `/health` 200.
-- [ ] **T4 Chores + schedule core + tracking + points (TDD)** — `chores` router (CRUD, archive, favorite; creating/updating recurrence materializes the open task), task materialization + rotation, `tracking` (log/logByQr/undo completing tasks and creating successors), `points` router, `tasks` router (list, pass), `/q/:token` landing page. Reordered on 2026-09-19 because logging depends on task materialization. Check: api tests green.
+- [x] **T4 Chores + schedule core + tracking + points (TDD)** — `chores` router (CRUD, archive, favorite; creating/updating recurrence materializes the open task), task materialization + rotation, `tracking` (log/logByQr/undo completing tasks and creating successors), `points` router, `tasks` router (list, pass), `/q/:token` landing page. Reordered on 2026-09-19 because logging depends on task materialization. Check: api tests green.
 - [ ] **T5 Activity + notifications + scheduler (TDD)** — `activity` feed + kudos reactions, push tokens (`me.registerPushToken`), prefs, localized composer (en/es, incl. catalog chore names), Expo + console senders, dispatch for activity/streak/pass/kudos, scheduler tick (materialization safety net + reminders) and runner with advisory lock. Check: api tests green.
 - [ ] **T6 Stats + demo seed (TDD)** — `stats.summary`, plus `pnpm --filter @homy/api seed` creating a demo household (3 users, several weeks of logs, tasks, passes) for UI verification. Check: api tests green, seed runs against compose Postgres.
 - [ ] **T7 Mobile foundation** — Expo app, design tokens, fonts, atoms/molecules, mascot + botanical SVGs, i18n, tRPC + auth clients, navigation skeleton, a `/_design` gallery route. Check: typecheck, web export, visual review of gallery.
@@ -67,6 +67,28 @@ Mobile: functional checks (`tsc --noEmit`, Biome, `expo export --platform web`, 
 
 - 2026-09-19: T3 done — api 7 files / 64 tests green, typecheck + lint green, boot check against compose Postgres: `/health` 200 and real sign-up OK (parent spot-check: api tests green). Conventions for later tasks: `useHarness()` + `callerFor(deps, userId)`; repositories registered in `platform/deps.ts`; use-cases `(deps, input)` with `deps.transaction`; throw `DomainError`/`AppError` only; Drizzle used without `{ schema }` (SQL builders, no `db.query`). Seeded catalog chores store `chore.<catalogKey>` as name — clients and the notification composer must translate it.
 
+- 2026-09-19: T4 done — api 13 files / 128 tests green (was 7/64), domain 287 green, typecheck + lint green.
+  New modules `chores/`, `schedule/`, `tracking/`, `points/` plus `platform/events.ts` and `GET /q/:token`.
+  No schema change was needed. Decisions for later tasks: tasks are only ever created by
+  `materializeNextTask(deps, repos, chore, context)` (it takes the transaction's `repos` because it must
+  join the caller's transaction); procedures reached by chore/task/log id use `authedProcedure` plus
+  `requireActiveMember` instead of `memberProcedure`; a duplicate log returns the previous log's points so
+  the success sheet renders the same on a double tap; changing a chore's assignment resets the rotation
+  cursor and re-resolves the open task on its existing due date, but never rewrites a task somebody paid to
+  pass; undo restores the schedule only when it is still the chore's latest log. T5 subscribes to
+  `chore_logged`, `task_passed` and `log_undone` on `deps.events`.
+
+- 2026-09-19: **T4 verification + one scoped correction.** Native `review assess` rated T4 `high` (48 paths, 3358 lines). The native review lifecycle could not run: `review status` demands an `intended-untracked-selection` JSON whose schema the CLI (3.0.2) does not publish; the documented `--intended-untracked` flag is refused (`invalid_request`). No START was run. Fallback per contract: independent read-only verifier → **fail** (11 findings: undo/pass points overdraw, double undo, concurrent pass/log races, undo resurrecting tasks on archived chores, rotation cursor drift, wrong "latest log" under backdating, backdated duplicate guard, untested lock, thin scoping tests, id existence oracle). One correction pass fixed F1–F11, each RED→GREEN. Parent re-ran everything: domain 293, api 139 (+4 pg skipped), real-Postgres `test:pg` 4/4, typecheck and lint green. New rule: undo is refused with `undo_would_overdraw` when it would leave the balance negative (spec §3.1 updated). Base commit for a possible `review start --base-ref` of T4: `b67f97a`.
+- **Open follow-ups:** (a) F1's overdraw check is not serialized against a concurrent `tasks.pass` (locking the membership row inside undo would deadlock with pass) — a narrow race can still overdraw; needs a consistent lock order. (b) T2 and T3 were committed after a test spot-check only, with no risk assessment and no independent verification; T3 owns auth + tenant isolation → verify before T5 builds on it. (c) Review mode decision is pending with the owner (keep independent verifier / `--base-ref` review / disable for this clone).
+
+## Verification policy (adopted 2026-09-19)
+
+At every task boundary, before committing: run `gentle-ai review assess` with every untracked FILE declared
+(`--untracked-scope=select --expected-untracked-inventory=<sha from the error> --intended-untracked=<file>` per file
+from `git ls-files --others --exclude-standard`). A failed assessment counts as `high`. `passive` → structural readback;
+`medium` → writer self-verification; `high` → writer self-verification + one independent read-only verifier, then at most
+one scoped correction. Never answer the stop hook from its text — observe `status`/`assess` first.
+
 ## Next step
 
-T4.
+Verify T3 independently (follow-up b), then T5.

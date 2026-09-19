@@ -36,6 +36,7 @@ describe('DomainError', () => {
       'not_owner',
       'undo_window_expired',
       'already_undone',
+      'undo_would_overdraw',
       'invalid_invite_code',
       'not_a_member',
       'owner_required',

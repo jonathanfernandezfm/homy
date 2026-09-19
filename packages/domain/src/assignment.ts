@@ -83,6 +83,18 @@ export function resolveAssignee(input: ResolveAssigneeInput): ResolvedAssignee {
 }
 
 /**
+ * Puts back the turn a task consumed when it is withdrawn again — an undone log
+ * takes its successor with it, and that successor must not cost the rotation a
+ * turn. Only per-occurrence rotations consume one, so only they give one back.
+ */
+export function rewindRotationCursor(assignment: Assignment, rotationCursor: number): number {
+  if (assignment.mode !== 'rotate' || assignment.period !== 'occurrence') return rotationCursor;
+  const size = assignment.memberIds.length;
+  if (size === 0) return rotationCursor;
+  return modulo(rotationCursor - 1, size);
+}
+
+/**
  * The next active member after `afterMemberId` in the rotation order, used when
  * a task is passed. Returns `null` when nobody else is available.
  */

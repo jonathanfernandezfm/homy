@@ -13,6 +13,7 @@
     "start": "tsx src/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
+    "test:pg": "vitest run --passWithNoTests test/integration",
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {

@@ -1,7 +1,12 @@
 import type { DomainErrorReason } from './errors.js';
 import { passBonus } from './points.js';
 
-const DUPLICATE_WINDOW_MS = 60 * 1_000;
+/**
+ * How close two logs of the same chore by the same member have to be, in either
+ * direction, to be one tap. Published because a backdated log is not necessarily
+ * the newest one, so callers have to search a window rather than read the last row.
+ */
+export const DUPLICATE_WINDOW_MS = 60 * 1_000;
 const MAX_BACKDATE_MS = 7 * 24 * 60 * 60 * 1_000;
 const UNDO_WINDOW_MS = 24 * 60 * 60 * 1_000;
 
@@ -11,11 +16,12 @@ export type CheckResult<Reason extends DomainErrorReason> =
 
 /**
  * Same member, same chore, twice inside a minute: a double tap or a double scan,
- * not two separate chores.
+ * not two separate chores. Both arguments are completion times, so a resubmitted
+ * backdated log is caught by how close it lands, not by how recently it arrived.
  */
-export function isDuplicateLog(previousDoneAt: Date | null | undefined, now: Date): boolean {
+export function isDuplicateLog(previousDoneAt: Date | null | undefined, doneAt: Date): boolean {
   if (previousDoneAt === null || previousDoneAt === undefined) return false;
-  return Math.abs(now.getTime() - previousDoneAt.getTime()) < DUPLICATE_WINDOW_MS;
+  return Math.abs(doneAt.getTime() - previousDoneAt.getTime()) < DUPLICATE_WINDOW_MS;
 }
 
 /** `doneAt` may be backdated up to seven days, but never set in the future. */

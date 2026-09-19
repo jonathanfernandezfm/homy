@@ -32,6 +32,7 @@ const DOMAIN_ERROR_CODES: Readonly<Record<DomainErrorReason, FailureCode>> = {
   done_at_out_of_range: 'BAD_REQUEST',
   undo_window_expired: 'BAD_REQUEST',
   already_undone: 'BAD_REQUEST',
+  undo_would_overdraw: 'BAD_REQUEST',
   chore_archived: 'BAD_REQUEST',
 };
 

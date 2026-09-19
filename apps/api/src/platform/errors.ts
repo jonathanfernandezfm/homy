@@ -33,7 +33,11 @@ export type AppErrorReason =
   | 'user_not_found'
   | 'cannot_remove_self'
   | 'invite_code_unavailable'
-  | 'rate_limited';
+  | 'rate_limited'
+  | 'chore_not_found'
+  | 'task_not_found'
+  | 'log_not_found'
+  | 'invalid_assignment';
 
 export const unauthenticated = (): AppError => new AppError('UNAUTHORIZED', 'not_authenticated');
 export const notFound = (reason: AppErrorReason): AppError => new AppError('NOT_FOUND', reason);

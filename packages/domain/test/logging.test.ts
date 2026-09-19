@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { canUndo, isDuplicateLog, pointsForCompletion, validateDoneAt } from '../src/index.js';
+import {
+  canUndo,
+  DUPLICATE_WINDOW_MS,
+  isDuplicateLog,
+  pointsForCompletion,
+  validateDoneAt,
+} from '../src/index.js';
 
 const now = new Date('2024-05-10T12:00:00Z');
 const ago = (ms: number) => new Date(now.getTime() - ms);
@@ -22,6 +28,14 @@ describe('isDuplicateLog', () => {
   it('lets a genuine repeat through once the window closes', () => {
     expect(isDuplicateLog(ago(MINUTE), now)).toBe(false);
     expect(isDuplicateLog(ago(5 * MINUTE), now)).toBe(false);
+  });
+
+  // Backdating means "close in time" is not the same as "logged most recently",
+  // so the window is published for callers that have to search for a candidate.
+  it('publishes the window it measures, in both directions', () => {
+    expect(DUPLICATE_WINDOW_MS).toBe(MINUTE);
+    expect(isDuplicateLog(new Date(now.getTime() + 59 * SECOND), now)).toBe(true);
+    expect(isDuplicateLog(new Date(now.getTime() + DUPLICATE_WINDOW_MS), now)).toBe(false);
   });
 });
 

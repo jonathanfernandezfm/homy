@@ -49,6 +49,17 @@ export function createMemberRepository(db: Database): MemberRepository {
       );
     },
 
+    async lockById(id) {
+      return first(
+        await db
+          .select(memberColumns)
+          .from(membership)
+          .where(eq(membership.id, id))
+          .limit(1)
+          .for('update'),
+      );
+    },
+
     async listActive(householdId) {
       return db
         .select(memberColumns)

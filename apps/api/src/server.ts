@@ -1,8 +1,10 @@
+import { isQrToken } from '@homy/domain';
 import { trpcServer } from '@hono/trpc-server';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import type { Auth } from './auth/auth.js';
 import { resolveUserId } from './auth/session.js';
+import { renderQrLanding, renderQrNotFound } from './chores/infra/qr-landing.js';
 import type { AppDeps } from './platform/deps.js';
 import { appRouter } from './router.js';
 import { API_VERSION } from './version.js';
@@ -32,6 +34,15 @@ export function createServer({ deps, auth, trustedOrigins, version }: ServerOpti
   );
 
   app.get('/health', (c) => c.json({ status: 'ok', version: version ?? API_VERSION }));
+
+  // The address printed on a sticker. It is deliberately anonymous: it bounces
+  // into the app and never touches the database, so scanning a stranger's
+  // cupboard reveals nothing.
+  app.get('/q/:token', (c) => {
+    const token = c.req.param('token');
+    if (!isQrToken(token)) return c.html(renderQrNotFound(), 404);
+    return c.html(renderQrLanding(token));
+  });
 
   app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
 

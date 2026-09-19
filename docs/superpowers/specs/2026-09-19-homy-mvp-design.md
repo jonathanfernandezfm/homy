@@ -148,11 +148,17 @@ type Assignment =
   task if present (`done`, `completedLogId`) and then materializes the next task.
 - If the completed task was passed (`passedFromId` set) and the logger is not the passer, logger also gets
   `points_entry(+passBonus, pass_bonus)` where `passBonus = chore.points`.
-- Duplicate guard: same member + same chore within 60 s → returns the existing log (idempotent double-tap / double-scan).
+- Duplicate guard: same member + same chore, `doneAt` within ±60 s of an active log's → returns the existing log
+  (idempotent double-tap / double-scan, and a resubmitted backdated log too).
 - `doneAt` defaults to now; may be backdated up to 7 days, never in the future.
 - Undo: the logger may undo within 24 h. Sets `undoneAt`, writes compensating `points_entry(undo)`, reopens
   the task it completed (and deletes the successor task if that one is still open and untouched). Undone logs
   are excluded everywhere.
+  - The undo is refused with `undo_would_overdraw` when the compensation (points plus any pass bonus) would take
+    the logger's balance below zero — points already spent on a pass cannot be handed back.
+  - The schedule is only restored when this is the chore's most recently *written* active log, and only while the
+    chore still repeats and is not archived; otherwise the points are reversed and the calendar is left alone.
+    Withdrawing a successor task gives its turn back to the rotation (`rotationCursor` rewinds).
 
 **Pass (spend points)**
 
@@ -220,6 +226,12 @@ with a fallback message; `/api/auth/*` → better-auth.
 
 Errors: domain errors map to tRPC codes (`NOT_FOUND`, `FORBIDDEN`, `BAD_REQUEST` with a stable `reason`
 string such as `insufficient_points`, `not_assignee`, `already_passed`, `invalid_invite_code`).
+
+Procedures that take a `householdId` answer `FORBIDDEN not_a_member` when the caller is not in it — the caller
+named the household, so nothing is given away. Procedures reached by a bare id or token (`tracking.log`,
+`tracking.logByQr`, `tracking.undo`, `tasks.pass`) instead answer `NOT_FOUND`
+(`chore_not_found` / `log_not_found` / `task_not_found`) for anyone who is not an active member of the owning
+household, exactly as they answer for an id nobody ever issued.
 
 ## 5. Notifications
 
@@ -331,6 +343,10 @@ working vector placeholder so the app ships without them.
 ## 9. Security & privacy baseline
 
 - Every household-scoped query filters by `householdId` validated against the caller's membership.
+- An id is never an existence oracle: a caller who is not an active member of the owning household gets the same
+  `NOT_FOUND` answer for a real chore/task/log id as for one that does not exist (§4).
+- Writes that decide a chore's one open task (`tracking.log`, `tracking.undo`, `chores.update`) serialize on a
+  locked `chore` row; passing locks the task and the passer's membership, so points cannot be spent twice.
 - QR tokens are unguessable (≥96 bits) but only usable by authenticated members of that chore's household.
 - Rate limit auth + join endpoints (in-memory limiter for MVP). Invite code regenerable.
 - No secrets in the repo; `.env` git-ignored.

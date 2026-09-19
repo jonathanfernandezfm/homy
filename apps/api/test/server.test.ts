@@ -90,6 +90,49 @@ describe('GET /health', () => {
   });
 });
 
+describe('GET /q/:token', () => {
+  it('bounces a scanned sticker into the app with a friendly fallback', async () => {
+    const response = await app.request(`${ORIGIN}/q/qrtoken000000000001`);
+    const html = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('text/html');
+    expect(html).toContain('homy://q/qrtoken000000000001');
+    expect(html).toContain('Open Homy to log this chore');
+    expect(html).toContain('#F7F1DF');
+  });
+
+  it('tells nobody anything about the chore behind the token', async () => {
+    const { cookie } = await signUp('sticker@homy.test', 'Sticker');
+    const client = clientWithCookie(cookie);
+    const created = await client.households.create.mutate({
+      name: 'Casa Verde',
+      timezone: 'Europe/Madrid',
+      catalogKeys: [],
+    });
+    const chore = await client.chores.create.mutate({
+      householdId: created.household.id,
+      name: 'Secret chore',
+      iconKey: 'dishes',
+      area: 'kitchen',
+      points: 10,
+      assignment: { mode: 'anyone' },
+    });
+
+    const html = await (await app.request(`${ORIGIN}/q/${chore.chore.qrToken}`)).text();
+
+    expect(html).not.toContain('Secret chore');
+    expect(html).not.toContain('Casa Verde');
+  });
+
+  it('answers a token that is not a token with a 404 page', async () => {
+    const response = await app.request(`${ORIGIN}/q/nope`);
+
+    expect(response.status).toBe(404);
+    expect(await response.text()).toContain('This sticker is not ours');
+  });
+});
+
 describe('auth wiring', () => {
   it('signs a user up and lets the resulting session reach an authed procedure', async () => {
     const { cookie, userId } = await signUp('ada@homy.test', 'Ada');

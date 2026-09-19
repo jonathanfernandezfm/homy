@@ -1,10 +1,18 @@
+import { choresRouter } from './chores/router.js';
 import { householdsRouter } from './households/router.js';
 import { meRouter } from './me/router.js';
 import { createCallerFactory, router } from './platform/trpc.js';
+import { pointsRouter } from './points/router.js';
+import { tasksRouter } from './schedule/router.js';
+import { trackingRouter } from './tracking/router.js';
 
 export const appRouter = router({
   me: meRouter,
   households: householdsRouter,
+  chores: choresRouter,
+  tasks: tasksRouter,
+  tracking: trackingRouter,
+  points: pointsRouter,
 });
 
 /** The mobile app imports this type only — never the implementation. */
