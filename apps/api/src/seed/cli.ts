@@ -70,7 +70,7 @@ async function main(): Promise<void> {
             db: connection.db,
             secret: config.authSecret,
             baseURL: config.publicUrl,
-            trustedOrigins: config.trustedOrigins,
+            trustedOrigins: config.authTrustedOrigins,
           }),
         ),
         close: () => connection.close(),

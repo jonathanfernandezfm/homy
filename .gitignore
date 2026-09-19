@@ -11,6 +11,8 @@ coverage
 # native build outputs (apps/mobile, once created)
 apps/mobile/android
 apps/mobile/ios
+# `expo export` writes here; the web bundle is a build artefact, not a source
+apps/mobile/dist
 
 # agent tooling
 .atl/

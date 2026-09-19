@@ -1,0 +1,48 @@
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import type { ReactElement } from 'react';
+import { colors } from '../src/design/tokens';
+import { SessionGate } from '../src/features/session/session-gate';
+import { AppProviders } from '../src/providers/app-providers';
+import { useAppFonts } from '../src/providers/fonts';
+
+/**
+ * The root of the app: providers, the session gate, and one stack.
+ *
+ * Route files stay thin (spec §6). This one holds the only two pieces of logic
+ * a layout is allowed: waiting for the fonts, and deciding which group somebody
+ * belongs in.
+ */
+export default function RootLayout(): ReactElement | null {
+  const { ready } = useAppFonts();
+  // The splash screen is still showing, so returning nothing is the right
+  // thing to draw rather than a blank paper rectangle.
+  if (!ready) return null;
+
+  return (
+    <AppProviders>
+      {/* Edge-to-edge is always on from SDK 57, so the bar takes no colour of
+          its own — the paper behind it shows through. */}
+      <StatusBar style="dark" />
+      <SessionGate>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.paper },
+            animation: 'slide_from_right',
+          }}
+        >
+          <Stack.Screen name="(auth)" />
+          <Stack.Screen name="(onboarding)" />
+          <Stack.Screen name="(tabs)" />
+          {/* Everything that arrives as a moment rather than a place. */}
+          <Stack.Screen name="scan" options={{ animation: 'fade_from_bottom' }} />
+          <Stack.Screen name="log-success" options={{ presentation: 'transparentModal' }} />
+          <Stack.Screen name="q/[token]" options={{ presentation: 'transparentModal' }} />
+          <Stack.Screen name="household/switch" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="_design" />
+        </Stack>
+      </SessionGate>
+    </AppProviders>
+  );
+}

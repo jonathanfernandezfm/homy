@@ -14,6 +14,11 @@ import { API_VERSION } from './version.js';
 export interface ServerOptions {
   readonly deps: AppDeps;
   readonly auth: Auth;
+  /**
+   * The browser origins CORS answers for. Deliberately narrower than what
+   * better-auth trusts: the app's `homy://` scheme reaches auth through
+   * `expo-origin`, and no browser ever sends it as an `Origin`.
+   */
   readonly trustedOrigins: readonly string[];
   /** `TRUST_PROXY`; off means forwarding headers are ignored entirely (§7). */
   readonly trustProxy?: boolean;

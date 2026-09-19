@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadConfig } from '../../src/platform/config.js';
+import { APP_SCHEME_ORIGIN, loadConfig } from '../../src/platform/config.js';
 
 const validEnv = {
   DATABASE_URL: 'postgres://homy:homy@localhost:5432/homy',
@@ -91,6 +91,40 @@ describe('loadConfig and the auth secret', () => {
     const secret = 'change-me-to-a-long-random-secret-value';
 
     expect(loadConfig({ ...validEnv, BETTER_AUTH_SECRET: secret }).authSecret).toBe(secret);
+  });
+});
+
+describe('loadConfig and the mobile app scheme', () => {
+  it('trusts the app scheme for auth without the operator listing it', () => {
+    expect(loadConfig(validEnv).authTrustedOrigins).toContain(APP_SCHEME_ORIGIN);
+  });
+
+  it('keeps the app scheme out of the browser CORS list', () => {
+    // A native client sends no `Origin` of its own, so widening CORS with a
+    // custom scheme would buy nothing and loosen a browser-only guard.
+    expect(loadConfig(validEnv).trustedOrigins).not.toContain(APP_SCHEME_ORIGIN);
+  });
+
+  it('does not list the app scheme twice when TRUSTED_ORIGINS already names it', () => {
+    const config = loadConfig({ ...validEnv, TRUSTED_ORIGINS: 'homy://' });
+
+    expect(config.authTrustedOrigins.filter((origin) => origin === APP_SCHEME_ORIGIN)).toHaveLength(
+      1,
+    );
+  });
+
+  it('keeps every operator origin alongside it', () => {
+    const config = loadConfig({
+      ...validEnv,
+      PUBLIC_URL: 'https://homy.example.com',
+      TRUSTED_ORIGINS: 'http://localhost:8081',
+    });
+
+    expect(config.authTrustedOrigins).toEqual([
+      'https://homy.example.com',
+      'http://localhost:8081',
+      APP_SCHEME_ORIGIN,
+    ]);
   });
 });
 

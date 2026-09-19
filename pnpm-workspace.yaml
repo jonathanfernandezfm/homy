@@ -1,3 +1,18 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+
+# Metro resolves the React Native runtime through a plain node_modules walk, and
+# Expo's own tooling assumes every peer of a native module sits in one place.
+# A hoisted store is what Expo documents for pnpm monorepos; an isolated one
+# leaves react-native duplicated per importer and the bundler picks at random.
+nodeLinker: hoisted
+
+# `@better-auth/expo` declares expo/react-native as peers, so the API — which
+# only ever imports its server half — would otherwise auto-install the newest
+# React Native next to the one Expo SDK 57 pins, and the hoisted tree would keep
+# whichever landed first.
+overrides:
+  react: 19.2.3
+  react-dom: 19.2.3
+  react-native: 0.86.3

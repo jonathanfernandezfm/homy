@@ -337,6 +337,12 @@ pastel icon tiles, a black cat. **No copyrighted characters or film names in the
 | `terracotta` (danger/overdue, bow red) | `#D2573A` |
 | `ink` / `inkSoft` / `inkFaint` | `#2C3527` / `#5C6754` / `#8E977F` |
 | `cat` | `#1E2320` |
+| `sage800` / `teal700` / `terracottaDeep` (accessible fills under light text, error text on paper) | `#5B7035` / `#367274` / `#AF4830` |
+
+The painted hues above stay for fills, borders, icons and charts. Wherever 12–16 px text sits on a colour, the
+derived deep tokens are used instead so every text pair clears 4.5:1 (enforced by `apps/mobile/test/contrast.test.ts`).
+Avatars use `memberAvatarColors` (`#5B7035`, `#367274`, `#E39A3B`, `#AF4830`, `#775F8F`, `#BA9970`) with initials in
+`ink` or `onDark`, whichever contrasts more; charts keep the member colours listed below.
 
 - Type: display **Playfair Display** (titles, numbers, dictionary-style section headers with a small italic
   phonetic/caption line), body **Nunito** (400/600/700). Scale 12/14/16/20/24/32/40.

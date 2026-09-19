@@ -1,7 +1,21 @@
+import { QR_DEEP_LINK_SCHEME } from '@homy/domain';
 import { z } from 'zod';
 
 /** 32 characters is the shortest secret worth calling one for HMAC signing. */
 const MIN_SECRET_LENGTH = 32;
+
+/**
+ * The mobile app's own origin. `@better-auth/expo` sends it as `expo-origin`
+ * on every native request, and the plugin's server half promotes that header
+ * to `Origin` before better-auth's CSRF check runs — so an install that never
+ * wrote a `TRUSTED_ORIGINS` line would answer the app's first sign-up with
+ * `403 INVALID_ORIGIN`.
+ *
+ * It is not an operator choice, which is why it is a constant rather than a
+ * variable: it is this app's URL scheme, compiled into the binary and shared
+ * with the QR deep link.
+ */
+export const APP_SCHEME_ORIGIN = `${QR_DEEP_LINK_SCHEME}://`;
 
 /**
  * The values `.env.example` and copy-paste tutorials ship with. Long enough to
@@ -78,8 +92,10 @@ export interface Config {
   /** Origin the API is reachable at; QR sticker payloads are built from it. */
   readonly publicUrl: string;
   readonly authSecret: string;
-  /** Origins better-auth and CORS accept, public url first. */
+  /** Browser origins CORS answers for, public url first. */
   readonly trustedOrigins: readonly string[];
+  /** What better-auth trusts: those origins plus the app's own scheme (§7). */
+  readonly authTrustedOrigins: readonly string[];
   readonly expoAccessToken: string | null;
   readonly port: number;
   readonly nodeEnv: 'development' | 'test' | 'production';
@@ -108,12 +124,18 @@ export function loadConfig(env: NodeJS.ProcessEnv | Record<string, string | unde
   const values = parsed.data;
   const publicUrl = stripTrailingSlash(values.PUBLIC_URL);
   const extraOrigins = splitList(values.TRUSTED_ORIGINS).filter((origin) => origin !== publicUrl);
+  const trustedOrigins = [publicUrl, ...extraOrigins];
+  // The app scheme is never added to the CORS list: a native client sends no
+  // `Origin` of its own, so allowing `homy://` there would answer a preflight
+  // nobody makes and loosen a guard that only browsers are subject to.
+  const alreadyListed = trustedOrigins.some((origin) => origin.toLowerCase() === APP_SCHEME_ORIGIN);
 
   return {
     databaseUrl: values.DATABASE_URL,
     publicUrl,
     authSecret: values.BETTER_AUTH_SECRET,
-    trustedOrigins: [publicUrl, ...extraOrigins],
+    trustedOrigins,
+    authTrustedOrigins: alreadyListed ? trustedOrigins : [...trustedOrigins, APP_SCHEME_ORIGIN],
     expoAccessToken: values.EXPO_ACCESS_TOKEN ?? null,
     port: values.PORT,
     nodeEnv: values.NODE_ENV,

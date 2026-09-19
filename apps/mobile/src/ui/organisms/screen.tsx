@@ -1,0 +1,121 @@
+import type { ReactElement, ReactNode } from 'react';
+import {
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
+import { colors, spacing } from '../../design/tokens';
+import { PaperGrain } from '../illustrations/paper-grain';
+import { Sprig, type SprigKind } from '../illustrations/sprigs';
+
+export interface ScreenProps {
+  readonly children: ReactNode;
+  /** Wraps the content in a `ScrollView`. Off for full-bleed screens (scanner). */
+  readonly scroll?: boolean;
+  /** Which safe-area edges to inset. Tab screens leave `bottom` to the tab bar. */
+  readonly edges?: readonly Edge[];
+  /** A botanical anchored to the bottom corner (spec §6, "Texture"). */
+  readonly sprig?: SprigKind | null;
+  readonly sprigSide?: 'left' | 'right';
+  readonly padded?: boolean;
+  readonly onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  readonly testID?: string;
+}
+
+const DEFAULT_EDGES: readonly Edge[] = ['top', 'left', 'right'];
+
+/**
+ * Every screen starts here. It owns the three things that make Homy look like
+ * Homy and that no screen should have to remember: the paper background, the
+ * grain over it, and a botanical in the corner.
+ *
+ * The grain and the sprig sit between the background and the content, are
+ * `pointerEvents="none"`, and are hidden from screen readers — decoration has
+ * to be invisible to everything except the eye.
+ */
+export function Screen({
+  children,
+  scroll = true,
+  edges = DEFAULT_EDGES,
+  sprig = null,
+  sprigSide = 'right',
+  padded = true,
+  onScroll,
+  testID,
+}: ScreenProps): ReactElement {
+  const content = padded ? <View style={styles.padded}>{children}</View> : children;
+
+  return (
+    <View style={styles.root} testID={testID}>
+      <PaperGrain />
+      {sprig === null ? null : (
+        <View style={[styles.sprig, sprigSide === 'left' ? styles.sprigLeft : styles.sprigRight]}>
+          <Sprig
+            kind={sprig}
+            width={132}
+            height={176}
+            opacity={0.28}
+            flipped={sprigSide === 'left'}
+          />
+        </View>
+      )}
+      <SafeAreaView style={styles.safe} edges={[...edges]}>
+        {scroll ? (
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            onScroll={onScroll}
+            scrollEventThrottle={16}
+          >
+            {content}
+          </ScrollView>
+        ) : (
+          <View style={styles.static}>{content}</View>
+        )}
+      </SafeAreaView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: colors.paper,
+  },
+  safe: {
+    flex: 1,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: spacing.xxxl,
+  },
+  static: {
+    flex: 1,
+  },
+  padded: {
+    flex: 1,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    gap: spacing.xl,
+  },
+  sprig: {
+    position: 'absolute',
+    bottom: -24,
+    // In style, not as a prop: the `pointerEvents` prop is deprecated.
+    pointerEvents: 'none',
+  },
+  sprigLeft: {
+    left: -36,
+  },
+  sprigRight: {
+    right: -36,
+  },
+});
