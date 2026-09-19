@@ -5,7 +5,9 @@ import { meRouter } from './me/router.js';
 import { notificationsRouter } from './notifications/router.js';
 import { createCallerFactory, router } from './platform/trpc.js';
 import { pointsRouter } from './points/router.js';
+
 import { tasksRouter } from './schedule/router.js';
+import { statsRouter } from './stats/router.js';
 import { trackingRouter } from './tracking/router.js';
 
 export const appRouter = router({
@@ -16,6 +18,7 @@ export const appRouter = router({
   tracking: trackingRouter,
   points: pointsRouter,
   activity: activityRouter,
+  stats: statsRouter,
   notifications: notificationsRouter,
 });
 

@@ -12,6 +12,7 @@ import type {
 import { createConsolePushSender } from '../notifications/infra/console-push-sender.js';
 import type { PointsRepository } from '../points/application/ports.js';
 import type { TaskRepository } from '../schedule/application/ports.js';
+import type { StatsRepository } from '../stats/application/ports.js';
 import type { ChoreLogRepository } from '../tracking/application/ports.js';
 import type { Clock } from './clock.js';
 import { systemClock } from './clock.js';
@@ -39,6 +40,7 @@ export interface Repositories {
   readonly feed: FeedRepository;
   readonly pushTokens: PushTokenRepository;
   readonly recipients: RecipientRepository;
+  readonly stats: StatsRepository;
 }
 
 /**

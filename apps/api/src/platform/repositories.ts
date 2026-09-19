@@ -8,6 +8,7 @@ import { createPushTokenRepository } from '../notifications/infra/push-token-rep
 import { createRecipientRepository } from '../notifications/infra/recipient-repository.js';
 import { createPointsRepository } from '../points/infra/points-repository.js';
 import { createTaskRepository } from '../schedule/infra/task-repository.js';
+import { createStatsRepository } from '../stats/infra/stats-repository.js';
 import { createChoreLogRepository } from '../tracking/infra/chore-log-repository.js';
 import type { Database } from './db/types.js';
 import type { Repositories } from './deps.js';
@@ -26,5 +27,6 @@ export function createRepositories(db: Database): Repositories {
     feed: createFeedRepository(db),
     pushTokens: createPushTokenRepository(db),
     recipients: createRecipientRepository(db),
+    stats: createStatsRepository(db),
   };
 }

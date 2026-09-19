@@ -39,6 +39,8 @@ export type AppErrorReason =
   | 'log_not_found'
   /** Kudos on a log that was taken back: it is not in anybody's feed any more. */
   | 'log_undone'
+  /** A stats period that runs backwards or is longer than this API reads. */
+  | 'invalid_period'
   | 'invalid_assignment';
 
 export const unauthenticated = (): AppError => new AppError('UNAUTHORIZED', 'not_authenticated');

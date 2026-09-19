@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "test:pg": "vitest run --passWithNoTests test/integration",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "seed": "tsx src/seed/cli.ts"
   },
   "dependencies": {
     "@better-auth/expo": "1.7.5",

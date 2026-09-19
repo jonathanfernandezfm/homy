@@ -17,6 +17,29 @@ docker compose up db
 pnpm dev:api
 ```
 
+## Demo data
+
+`pnpm --filter @homy/api seed` fills a local database with a household called
+"Casa Demo": three people, eight weeks of chore history, tasks, passes and
+kudos. Pass `--reset` to replace an existing demo.
+
+The seed writes fake people into whatever database it is pointed at, so it
+refuses to start unless all of the following hold:
+
+- `NODE_ENV` is not `production`.
+- `PUBLIC_URL` is a loopback address — `localhost`, `127.0.0.1` or `[::1]`.
+  There is no override: a demo belongs on the machine you are sitting at.
+- The database holds no accounts other than the demo's own three. Pass
+  `--allow-existing-users` to seed one that does.
+
+There is no built-in password. Set `SEED_PASSWORD` (12 characters or more) to
+choose one, or leave it unset and the seed generates a random password for that
+run and prints it once when it finishes — it is stored nowhere else.
+
+```sh
+SEED_PASSWORD=your-local-demo-password pnpm --filter @homy/api seed --reset
+```
+
 ## Scripts
 
 | Script | Description |
