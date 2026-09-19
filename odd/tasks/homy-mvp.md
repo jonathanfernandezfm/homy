@@ -1,0 +1,67 @@
+# ODD Feature: homy-mvp
+
+Locator: `odd/tasks/homy-mvp.md` · Engram mirror topic: `odd/homy-mvp/tasks` · Spec: `docs/superpowers/specs/2026-09-19-homy-mvp-design.md`
+
+## Objective
+
+Build the Homy MVP: a cozy, self-hostable household-chore tracker (Expo mobile app + Hono/tRPC/Postgres API)
+with one-tap logging, QR stickers, recurring/rotating chores, points + passes, stats, and push notifications.
+
+## Problem / Why
+
+Chores at home are unevenly distributed and invisible. Tracking must be effortless (one tap / one scan) and
+the result must make fairness visible and nudge kindly. Built for the owner's family first, public product later.
+
+## Scope
+
+Everything in spec §1 "MVP scope". Out of scope: spec §1 "Out of MVP" list (goes to `docs/roadmap.md`).
+
+## Constraints
+
+- Empty repo on Windows 11, Node 22, pnpm 10, Docker available, **no Android SDK / no macOS** → native builds
+  cannot be verified locally; mobile is verified through Expo web + typecheck + web export.
+- Artifacts in English. Conventional commits, no AI attribution. One writer at a time.
+- Architecture: hexagonal API, pure domain package, container/presentational + atomic design on mobile.
+- ~400 changed lines per task is an advisory planning heuristic only, never a cap or reason to split/minify.
+
+## TDD
+
+Mode: **ON** for `packages/domain` and `apps/api` (source: owner delegated open decisions to the orchestrator's
+recommendation, 2026-09-19). Runner: Vitest — `pnpm --filter @homy/domain test`, `pnpm --filter @homy/api test`.
+Mobile: functional checks (`tsc --noEmit`, Biome, `expo export --platform web`, visual web preview).
+
+## Tasks
+
+- [ ] **T1 Workspace scaffold** — pnpm workspace, tsconfig base, Biome, Vitest, root scripts, `.gitignore`, `.env.example`, compose file with Postgres. Check: `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm test` all green on empty packages.
+- [ ] **T2 Domain package (TDD)** — spec §3.1 entirely: local-date helpers, recurrence, assignment/rotation, logging/pass point math, streaks, fairness, reminders eligibility, invite codes, QR payload parsing, entitlements, catalog, zod schemas. Check: domain tests green, typecheck.
+- [ ] **T3 API foundation + households (TDD)** — Drizzle schema + migrations for all tables, PGlite test harness, config, better-auth, tRPC context/middlewares, `me` + `households` routers, Hono server with `/health`. Check: api tests green, server boots against compose Postgres, `/health` 200.
+- [ ] **T4 Chores + tracking + points + activity (TDD)** — `chores`, `tracking` (log/logByQr/undo), `points`, `activity` routers and use-cases, `/q/:token` landing. Check: api tests green.
+- [ ] **T5 Schedule (TDD)** — task materialization, rotation, pass, reminders eligibility wiring, `tasks` router, scheduler tick + runner with advisory lock. Check: api tests green.
+- [ ] **T6 Notifications + stats (TDD)** — push tokens, prefs, composer (en/es), Expo + console senders, activity/streak/pass/kudos/reminder dispatch, `stats.summary`. Check: api tests green.
+- [ ] **T7 Mobile foundation** — Expo app, design tokens, fonts, atoms/molecules, mascot + botanical SVGs, i18n, tRPC + auth clients, navigation skeleton, a `/_design` gallery route. Check: typecheck, web export, visual review of gallery.
+- [ ] **T8 Auth + onboarding** — welcome, sign in/up, create/join household, pick starter chores, notification primer. Check: end-to-end in web preview against local API.
+- [ ] **T9 Home + logging + scan + deep link** — Today tasks, quick-log grid, optimistic log, success sheet, undo, scanner, `q/[token]`. Check: web preview flow; typecheck.
+- [ ] **T10 Chore management + stickers** — chore detail/editor (recurrence, assignment, reminder), icon picker, QR display, printable sticker sheet. Check: web preview flow; typecheck.
+- [ ] **T11 Activity + stats + passes UI** — feed with kudos/undo, stats charts, pass flow, points ledger. Check: web preview with seeded data; typecheck.
+- [ ] **T12 Household + settings + push registration** — members, invite share, switcher, create/join extra households, notification prefs, profile, push token registration + notification tap routing. Check: web preview; typecheck.
+- [ ] **T13 Android widget + quick actions (best effort)** — config plugins, widget UI, deep-link clicks. Check: typecheck, `expo config` resolves plugins; device verification pending (no SDK).
+- [ ] **T14 Hosting + docs** — API Dockerfile, compose (db+api), `docs/self-hosting.md`, `docs/building-mobile.md`, `docs/assets-needed.md`, `docs/roadmap.md`, README. Check: `docker compose up --build` → `/health` 200.
+- [ ] **T15 Final verification + native review** — full `pnpm typecheck && pnpm lint && pnpm test`, end-to-end walkthrough, RDD lifecycle at the deliverable boundary.
+
+## Acceptance criteria
+
+1. A new user can sign up, create a household, pick chores, and log a chore in under a minute.
+2. A second user can join by code; both see logs, balances, feed, stats.
+3. Scanning/opening a chore QR logs it for the current user with timestamp and source.
+4. Recurring chores produce tasks with correct due dates and rotation; passing costs points and yields two-in-a-row.
+5. Notifications are composed for activity/streak/reminder/pass/kudos and respect preferences.
+6. `docker compose up` runs API + DB; mobile points to it via `EXPO_PUBLIC_API_URL`.
+7. All automated checks green; unverifiable items (native widget, real push delivery) reported honestly.
+
+## Progress / evidence
+
+- 2026-09-19: Spec written. Ledger created. No code yet.
+
+## Next step
+
+T1.
