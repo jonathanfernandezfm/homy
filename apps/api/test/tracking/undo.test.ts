@@ -318,6 +318,153 @@ describe('tracking.undo', () => {
     expect(again.nextTask?.assigneeId).toBe(other.member.id);
   });
 
+  // The successor a log withdraws is the one *that log* created by completing a
+  // task. A log that closed nothing created nothing, so whatever is open came
+  // from somewhere else and is none of its business.
+  it('leaves a task the log never created alone', async () => {
+    const { deps } = harness();
+    const { household, owner } = await seedHousehold(harness());
+    const caller = callerFor(deps, owner.user.id);
+    // A one-off chore has no task at all, so logging it closes nothing.
+    const chore = await caller.chores.create({
+      householdId: household.id,
+      ...DISHES,
+      recurrence: null,
+    });
+    const logged = await caller.tracking.log({ choreId: chore.chore.id, source: 'app' });
+    expect(logged.log.taskId).toBeNull();
+    // Making it repeat is what puts a task on the calendar.
+    const edited = await caller.chores.update({
+      householdId: household.id,
+      choreId: chore.chore.id,
+      ...DISHES,
+    });
+    expect(edited.openTask?.id).toBeTypeOf('string');
+
+    const undone = await caller.tracking.undo({ logId: logged.log.id });
+
+    expect(undone).toMatchObject({ pointsReversed: 10, balance: 0, removedTaskId: null });
+    expect(undone.reopenedTask).toBeNull();
+    // A repeating chore that is not archived always has exactly one open task.
+    expect(await deps.repos.tasks.findOpenByChore(chore.chore.id)).toMatchObject({
+      id: edited.openTask?.id,
+      status: 'open',
+    });
+  });
+
+  describe('undoing two logs of the same chore in either order', () => {
+    const ROTATING = {
+      ...DISHES,
+      recurrence: { kind: 'interval', everyDays: 1 },
+    } satisfies ChoreInput;
+
+    /**
+     * A logs now and B logs backdated, so B's log is written last but reads as
+     * the older completion. Undoing them in either order has to land on the same
+     * calendar: the occurrence A closed, open again and still A's turn.
+     */
+    async function twoLogsOneChore() {
+      const { deps, clock } = harness();
+      const { household, owner, members } = await seedHousehold(harness(), { extraMembers: 1 });
+      const other = members[0];
+      if (other === undefined) throw new Error('expected another member');
+      const first = callerFor(deps, owner.user.id);
+      const second = callerFor(deps, other.user.id);
+      const chore = await first.chores.create({
+        householdId: household.id,
+        ...ROTATING,
+        assignment: {
+          mode: 'rotate',
+          memberIds: [owner.member.id, other.member.id],
+          period: 'occurrence',
+        },
+      });
+      const original = chore.openTask;
+      const cursorAtStart = (await deps.repos.chores.findById(chore.chore.id))?.rotationCursor;
+
+      const mine = await first.tracking.log({ choreId: chore.chore.id, source: 'app' });
+      clock.advance(60 * 1000);
+      const theirs = await second.tracking.log({
+        choreId: chore.chore.id,
+        source: 'app',
+        doneAt: new Date(clock.now().getTime() - 2 * DAY_MS),
+      });
+
+      return { deps, chore, original, cursorAtStart, mine, theirs, first, second, owner };
+    }
+
+    /** The calendar both undo orders have to arrive at. */
+    async function expectRestored(context: Awaited<ReturnType<typeof twoLogsOneChore>>) {
+      const { deps, chore, original, cursorAtStart, owner } = context;
+
+      expect(await deps.repos.tasks.findOpenByChore(chore.chore.id)).toMatchObject({
+        id: original?.id,
+        dueOn: original?.dueOn,
+        assigneeId: owner.member.id,
+        status: 'open',
+        completedLogId: null,
+      });
+      expect((await deps.repos.chores.findById(chore.chore.id))?.rotationCursor).toBe(
+        cursorAtStart,
+      );
+    }
+
+    it('restores the first occurrence when the newer log is undone first', async () => {
+      const context = await twoLogsOneChore();
+
+      await context.second.tracking.undo({ logId: context.theirs.log.id });
+      await context.first.tracking.undo({ logId: context.mine.log.id });
+
+      await expectRestored(context);
+    });
+
+    it('restores the first occurrence when the older log is undone first', async () => {
+      const context = await twoLogsOneChore();
+
+      await context.first.tracking.undo({ logId: context.mine.log.id });
+      await context.second.tracking.undo({ logId: context.theirs.log.id });
+
+      await expectRestored(context);
+    });
+
+    it('stops rewinding at a task somebody paid to pass on', async () => {
+      const { deps, clock } = harness();
+      const { household, owner, members } = await seedHousehold(harness(), { extraMembers: 1 });
+      const other = members[0];
+      if (other === undefined) throw new Error('expected another member');
+      const first = callerFor(deps, owner.user.id);
+      const second = callerFor(deps, other.user.id);
+      const rotation = {
+        mode: 'rotate',
+        memberIds: [owner.member.id, other.member.id],
+        period: 'occurrence',
+      } satisfies ChoreInput['assignment'];
+      // Points for the pass, earned somewhere the rewind cannot reach.
+      await first.chores
+        .create({ householdId: household.id, ...ERRAND })
+        .then((errand) => second.tracking.log({ choreId: errand.chore.id, source: 'app' }));
+      const chore = await first.chores.create({
+        householdId: household.id,
+        ...ROTATING,
+        assignment: rotation,
+      });
+      const mine = await first.tracking.log({ choreId: chore.chore.id, source: 'app' });
+      const successor = mine.nextTask;
+      // The successor is handed on, and paid for, before anything is undone.
+      await second.tasks.pass({ taskId: successor?.id ?? '' });
+
+      clock.advance(60 * 1000);
+      const undone = await first.tracking.undo({ logId: mine.log.id });
+
+      expect(undone).toMatchObject({ pointsReversed: 10, removedTaskId: null });
+      expect(undone.reopenedTask).toBeNull();
+      expect(await deps.repos.tasks.findOpenByChore(chore.chore.id)).toMatchObject({
+        id: successor?.id,
+        passedFromId: other.member.id,
+      });
+    });
+  });
+
   it('leaves the schedule alone when a later log is the one holding it', async () => {
     const { deps, clock } = harness();
     const { household, owner, members } = await seedHousehold(harness(), { extraMembers: 1 });

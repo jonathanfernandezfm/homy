@@ -159,6 +159,16 @@ type Assignment =
   - The schedule is only restored when this is the chore's most recently *written* active log, and only while the
     chore still repeats and is not archived; otherwise the points are reversed and the calendar is left alone.
     Withdrawing a successor task gives its turn back to the rotation (`rotationCursor` rewinds).
+  - A log only withdraws a successor when it **completed a task of its own** (`taskId` is set). A log that closed
+    nothing created nothing, so whatever is open came from somewhere else — an edit that made a one-off chore
+    repeat, say — and is none of that log's business.
+  - A task somebody paid to pass on (`passedFromId` set) is **never** deleted by an undo, neither as a successor
+    nor by the rewind below.
+  - **Order independence.** Backdating means the newest completion is not the newest log, so two logs of one
+    chore can be undone in either order. When the latest active log is undone, its own task is reopened and then
+    the chain is rewound while the reopened task's predecessor was completed by a log that is *also* undone:
+    the open task is deleted, the turn is given back, and the predecessor is reopened. Both orders therefore end
+    on the same calendar — the same single open task, `dueOn`, assignee and `rotationCursor`.
 
 **Pass (spend points)**
 
@@ -189,7 +199,10 @@ type Assignment =
   `chore.reminderTime ?? household.defaultReminderTime`. Recipient: assignee, or every member when unassigned;
   filtered by `notifyReminders`. First day = "due today", later days = "still waiting" copy.
 
-**Invite codes**: 6 chars from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, case-insensitive on input.
+**Invite codes**: 8 chars from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (~8.5e11 codes), drawn with
+`crypto.randomInt`. Input is case-insensitive and forgives spaces and dashes; `formatInviteCode`
+renders the display form `XXXX-XXXX`. A code is rotated whenever it is regenerated **and whenever a
+member is removed** (§3.2), so the code a removed member still has in their chat history is dead.
 
 **QR payload**: `{PUBLIC_URL}/q/{qrToken}`. `parseQrPayload(text)` accepts that URL (any host), `homy://q/{token}`,
 or a bare token, and returns the token or `null`.
@@ -200,6 +213,23 @@ or a bare token, and returns the token or `null`.
 **Catalog**: ~24 default chores `{ key, nameKey (i18n), iconKey, area, points }` across areas `kitchen`, `laundry`,
 `cleaning`, `bathroom`, `outdoor`, `pets`, `errands`. Effort→points: 1→5, 2→10, 3→15, 4→20, 5→30.
 
+### 3.2 Membership rules
+
+- Joining is idempotent: the same person tapping the same code twice — even at the same instant — ends
+  up with one membership. Leaving and re-joining reuses it.
+- A household with no active owner makes its next joiner the owner; an owner who leaves hands the role
+  to the longest-standing remaining member.
+- **Removing a member rotates the household's invite code in the same transaction**, and the new code is
+  returned to the owner who did the removing. Without it the removed person simply retypes the code they
+  were let in with.
+- `join`, `leave` and `removeMember` take a `FOR NO KEY UPDATE` lock on the `household` row first (§9), so
+  concurrent departures and arrivals cannot leave a household with members and no owner, or with two owners.
+- `join` looks the code up before it holds that row, so it **re-checks the code against the locked row** and
+  answers `invalid_invite_code` when it no longer matches. Without that, a removed member whose `join(oldCode)`
+  was already waiting on the lock would be let back in and handed the freshly rotated code.
+- A user row cannot be deleted while a membership references it (`ON DELETE RESTRICT`): a membership is
+  the root of that person's chore log and points, which are the household's history.
+
 ## 4. API surface (tRPC)
 
 All procedures except `health` require a session. Household-scoped procedures take `householdId` and pass
@@ -209,7 +239,7 @@ regenerate invite, delete household.
 | Router | Procedures |
 |--------|-----------|
 | `me` | `get`, `update({name, avatarKey, avatarColor, locale})`, `registerPushToken`, `unregisterPushToken` |
-| `households` | `list`, `create({name, timezone, catalogKeys[]})`, `join({code})`, `get`, `update`, `members`, `regenerateInvite`, `removeMember`, `leave` |
+| `households` | `list`, `create({name, timezone, catalogKeys[]})`, `join({code})`, `get`, `update`, `members`, `regenerateInvite`, `removeMember` → the household with its **rotated** invite code (§3.2), `leave` |
 | `chores` | `list`, `get`, `create`, `update`, `archive`, `setFavorite` |
 | `tracking` | `log({choreId, source, doneAt?})`, `logByQr({token, source})`, `undo({logId})` |
 | `tasks` | `list({householdId})` → overdue/today/upcoming with assignee, `pass({taskId})` |
@@ -225,7 +255,10 @@ HTTP extras: `GET /health`; `GET /q/:token` → minimal cozy HTML page that redi
 with a fallback message; `/api/auth/*` → better-auth.
 
 Errors: domain errors map to tRPC codes (`NOT_FOUND`, `FORBIDDEN`, `BAD_REQUEST` with a stable `reason`
-string such as `insufficient_points`, `not_assignee`, `already_passed`, `invalid_invite_code`).
+string such as `insufficient_points`, `not_assignee`, `already_passed`, `invalid_invite_code`). Anything
+else — a driver error, a bug — reaches the client as `INTERNAL_SERVER_ERROR` with the message
+`internal_error` and no `reason`; the real error is logged server-side. Stack traces are never sent, in
+any environment, and ids carrying control characters are refused as `BAD_REQUEST` at the input schema.
 
 Procedures that take a `householdId` answer `FORBIDDEN not_a_member` when the caller is not in it — the caller
 named the household, so nothing is given away. Procedures reached by a bare id or token (`tracking.log`,
@@ -326,8 +359,28 @@ working vector placeholder so the app ships without them.
 ## 7. Hosting & config
 
 - `apps/api/Dockerfile` (multi-stage, pnpm deploy), root `docker-compose.yml` (postgres + api), `.env.example`.
-- Env: `DATABASE_URL`, `PUBLIC_URL`, `BETTER_AUTH_SECRET`, `TRUSTED_ORIGINS`, `EXPO_ACCESS_TOKEN?`, `PORT`.
-- Migrations applied automatically on boot. `GET /health` for probes.
+- Env: `DATABASE_URL`, `PUBLIC_URL`, `BETTER_AUTH_SECRET`, `TRUSTED_ORIGINS`, `EXPO_ACCESS_TOKEN?`, `PORT`,
+  `TRUST_PROXY?`.
+- `BETTER_AUTH_SECRET` must be ≥32 characters (`openssl rand -base64 32`); production refuses the known
+  placeholder values. `TRUSTED_ORIGINS` is an exact list — a wildcard entry such as `*` is refused in every
+  environment.
+- `TRUST_PROXY` (default `false`) decides where the client address comes from, and every rate limit —
+  better-auth's included — keys on that one address:
+  - `false`: forwarding headers are ignored entirely and the socket peer address is used. This is correct
+    when the API is reachable directly; a client can then neither dodge a limit by rotating
+    `X-Forwarded-For` nor drop everyone into one shared bucket by sending a multi-valued one.
+  - `true`: assumes **exactly one** reverse proxy hop in front that appends the address it saw to
+    `X-Forwarded-For`. Only the **rightmost** entry is read — raw, before any validation — because that is the
+    one the proxy wrote and everything a client can forge stays to its left. Its brackets and port are stripped,
+    so the `1.2.3.4:5678` and `[2001:db8::1]:443` forms Azure Application Gateway and IIS ARR append are
+    understood; if it still does not parse, the socket peer is used and **never** an entry further left. Only
+    turn it on when the origin is unreachable except through that proxy. More than one hop is not supported:
+    with two proxies the rightmost entry is the inner proxy, not the client.
+- Rate limits key on the IPv6 **/64** rather than the full address (IPv4 stays whole), because one subscriber
+  owns that whole prefix and can pick a fresh address inside it per connection. better-auth normalizes its own
+  keys the same way, so both limiters count one client as one client.
+- Migrations applied automatically on boot, under a `pg_advisory_lock` held on its own connection, so two
+  instances starting against the same empty database do not both run them. `GET /health` for probes.
 - Mobile reads `EXPO_PUBLIC_API_URL`. Builds through EAS (`eas.json` with development / preview / production profiles).
 - Dev: `docker compose up db`, `pnpm dev` (api + expo). `pnpm dev:web` for browser preview.
 
@@ -345,8 +398,34 @@ working vector placeholder so the app ships without them.
 - Every household-scoped query filters by `householdId` validated against the caller's membership.
 - An id is never an existence oracle: a caller who is not an active member of the owning household gets the same
   `NOT_FOUND` answer for a real chore/task/log id as for one that does not exist (§4).
-- Writes that decide a chore's one open task (`tracking.log`, `tracking.undo`, `chores.update`) serialize on a
-  locked `chore` row; passing locks the task and the passer's membership, so points cannot be spent twice.
+- **One global lock order, for every transaction: `household` → `membership` → `chore` → `chore_log` → `task`.**
+  A transaction takes only the locks it needs, but never out of this order. Two transactions taking the same
+  rows in opposite orders is the whole of what a deadlock is, and Postgres answers one of them with a 500.
+  - `household` and `membership` rows are locked `FOR NO KEY UPDATE`, **never** `FOR UPDATE`. Inserting a
+    `points_entry`, `chore_log` or `task` takes an implicit foreign-key `FOR KEY SHARE` lock on the household
+    and membership rows it references; `FOR UPDATE` conflicts with `KEY SHARE` and `FOR NO KEY UPDATE` does not.
+    The weaker strength gives the same mutual exclusion without the cycle. (A pass writing `points_entry` while
+    a departure held the household `FOR UPDATE` was exactly that cycle.)
+  - **One exception, order-sensitive:** `removeMember` rotates `invite_code`, a key column (unique index), which
+    escalates its household lock to `FOR UPDATE` late in the transaction. This is safe **only** because it marks
+    the member left *before* rotating the code, so it never holds the stronger lock while waiting on a membership
+    row. Rotating first deadlocks against a concurrent `tasks.pass` (`40P01`, reproduced on Postgres 17).
+  - Per flow: `join`/`leave`/`removeMember` take `household` → `membership`; `tracking.log` and `chores.update`
+    take `chore` (then write its `chore_log`/`task`); `tracking.undo` takes `membership` → `chore` →
+    `chore_log` → `task`; `tasks.pass` takes `membership` → `chore` → `task`.
+  - A use-case reached by an id that names no household — a task id, a log id — reads that row **once without a
+    lock**, purely to learn which member and chore it concerns, then takes the locks in order and **re-reads and
+    re-validates everything** underneath them. Nothing read before the locks decides anything.
+- Writes that decide a chore's one open task (`tracking.log`, `tracking.undo`, `chores.update`, `tasks.pass`)
+  serialize on a locked `chore` row; `tracking.undo` and `tasks.pass` additionally lock the member's
+  `membership` row, so the same points cannot be spent or reversed twice.
+- Writes that decide who is in a household and who owns it (`join`, `leave`, `removeMember`) serialize on a
+  locked `household` row (§3.2).
 - QR tokens are unguessable (≥96 bits) but only usable by authenticated members of that chore's household.
-- Rate limit auth + join endpoints (in-memory limiter for MVP). Invite code regenerable.
+- Rate limit auth + join endpoints (in-memory limiter for MVP; it resets on restart and does not hold across
+  replicas — a shared store is the roadmap item). `households.join` counts **failed** guesses only, against
+  three keys at once: the caller, the client address (§7), and one global budget, because accounts are free
+  and a code can be swept from many of them. A refusal is `TOO_MANY_REQUESTS rate_limited`; a wrong code is
+  always the same `NOT_FOUND invalid_invite_code`, whether or not it is even shaped like a code.
+- Invite codes are regenerable and rotate on member removal (§3.2).
 - No secrets in the repo; `.env` git-ignored.

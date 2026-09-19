@@ -13,6 +13,15 @@ export interface LeaveHouseholdInput {
  */
 export async function leaveHousehold(deps: AppDeps, input: LeaveHouseholdInput): Promise<void> {
   await deps.transaction(async (repos) => {
+    // Hold the household first: an owner and their heir leaving at the same
+    // moment would otherwise both read the other as still active, and the
+    // household would end up with members but nobody who can manage it. The
+    // membership rows below are only ever touched after it, which is the global
+    // order every transaction follows (household → membership → chore →
+    // chore_log → task, spec §9).
+    const household = await repos.households.lockById(input.householdId);
+    if (household === null) throw notFound('household_not_found');
+
     const member = await repos.members.findById(input.memberId);
     if (member === null || member.householdId !== input.householdId || member.leftAt !== null) {
       throw notFound('member_not_found');

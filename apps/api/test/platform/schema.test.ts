@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import * as schema from '../../src/platform/db/schema.js';
 import type { Database } from '../../src/platform/db/types.js';
@@ -37,9 +38,9 @@ describe('database schema', () => {
   });
 
   it('refuses a duplicate invite code', async () => {
-    await makeHousehold(db, { inviteCode: 'ABC234' });
+    await makeHousehold(db, { inviteCode: 'ABC23456' });
 
-    await expect(makeHousehold(db, { inviteCode: 'ABC234' })).rejects.toThrow();
+    await expect(makeHousehold(db, { inviteCode: 'ABC23456' })).rejects.toThrow();
   });
 
   it('refuses the same user joining one household twice', async () => {
@@ -90,6 +91,47 @@ describe('database schema', () => {
     await db.insert(schema.task).values({ id: 'task-3', ...openTask, status: 'done' });
 
     await expect(db.insert(schema.task).values({ id: 'task-4', ...openTask })).rejects.toThrow();
+  });
+
+  it('refuses to delete a user who still belongs to a household', async () => {
+    const household = await makeHousehold(db);
+    const user = await makeUser(db);
+    await makeMember(db, { householdId: household.id, userId: user.id });
+
+    // Memberships carry the whole history of who did what; a deleted account
+    // must not silently take the household's chore log and points with it.
+    await expect(db.delete(schema.user).where(eq(schema.user.id, user.id))).rejects.toThrow();
+    expect(await db.select().from(schema.membership)).toHaveLength(1);
+    expect(await db.select().from(schema.user)).toHaveLength(1);
+  });
+
+  it('still lets a user with no membership go', async () => {
+    const user = await makeUser(db);
+
+    await db.delete(schema.user).where(eq(schema.user.id, user.id));
+
+    expect(await db.select().from(schema.user)).toHaveLength(0);
+  });
+
+  it('still cascades a user deletion into the tables better-auth owns', async () => {
+    const user = await makeUser(db);
+    await db.insert(schema.session).values({
+      id: 'session-1',
+      token: 'token-1',
+      userId: user.id,
+      expiresAt: new Date('2026-09-20T10:00:00.000Z'),
+    });
+    await db.insert(schema.account).values({
+      id: 'account-1',
+      accountId: user.id,
+      providerId: 'credential',
+      userId: user.id,
+    });
+
+    await db.delete(schema.user).where(eq(schema.user.id, user.id));
+
+    expect(await db.select().from(schema.session)).toHaveLength(0);
+    expect(await db.select().from(schema.account)).toHaveLength(0);
   });
 
   it('cascades household deletion to its memberships', async () => {

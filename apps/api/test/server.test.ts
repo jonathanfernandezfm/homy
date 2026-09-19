@@ -1,9 +1,11 @@
 import { createTRPCClient, httpBatchLink, TRPCClientError } from '@trpc/client';
+import { sql } from 'drizzle-orm';
 import type { Hono } from 'hono';
 import superjson from 'superjson';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createAuth } from '../src/auth/auth.js';
 import { createFakeClock } from '../src/platform/clock.js';
+import { session, user } from '../src/platform/db/schema.js';
 import { createDeps } from '../src/platform/deps.js';
 import { createFakeIds } from '../src/platform/ids.js';
 import { createFakeTokens } from '../src/platform/tokens.js';
@@ -12,6 +14,15 @@ import { createServer } from '../src/server.js';
 import { createTestDatabase, type TestDatabase } from './support/database.js';
 
 const ORIGIN = 'http://localhost:3000';
+
+/**
+ * What `@hono/node-server` puts on the context for a real connection. Passing
+ * it to `app.request` gives these in-process requests a socket address, which
+ * is what the API keys its rate limits on when `TRUST_PROXY` is off.
+ */
+const CONNECTION = {
+  incoming: { socket: { remoteAddress: '198.51.100.4', remotePort: 4242, remoteFamily: 'IPv4' } },
+};
 
 let testDb: TestDatabase;
 let app: Hono;
@@ -192,5 +203,115 @@ describe('auth wiring', () => {
       );
 
     expect((error as TRPCClientError<AppRouter>).data?.code).toBe('UNAUTHORIZED');
+  });
+
+  it('refuses a session that has expired', async () => {
+    const { cookie } = await signUp('expired@homy.test', 'Expired');
+    expect(await clientWithCookie(cookie).me.get.query()).toMatchObject({ name: 'Expired' });
+
+    await testDb.db
+      .update(session)
+      .set({ expiresAt: new Date('2020-01-01T00:00:00.000Z') })
+      .where(sql`true`);
+
+    const error = await clientWithCookie(cookie)
+      .me.get.query()
+      .then(
+        () => null,
+        (caught: unknown) => caught,
+      );
+
+    expect((error as TRPCClientError<AppRouter>).data?.code).toBe('UNAUTHORIZED');
+  });
+
+  it('refuses a session the user signed out of', async () => {
+    const { cookie } = await signUp('bye@homy.test', 'Bye');
+
+    const signedOut = await app.request(`${ORIGIN}/api/auth/sign-out`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: ORIGIN, cookie },
+      body: '{}',
+    });
+    expect(signedOut.status, await signedOut.clone().text()).toBe(200);
+
+    const error = await clientWithCookie(cookie)
+      .me.get.query()
+      .then(
+        () => null,
+        (caught: unknown) => caught,
+      );
+
+    expect((error as TRPCClientError<AppRouter>).data?.code).toBe('UNAUTHORIZED');
+  });
+});
+
+describe('origins the API does not know', () => {
+  it('refuses a cookie-carrying request posted from an origin nobody trusts', async () => {
+    const { cookie } = await signUp('victim@homy.test', 'Victim');
+
+    // The shape of a cross-site request that rides on a victim's cookies.
+    const response = await app.request(
+      `${ORIGIN}/api/auth/sign-up/email`,
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: 'https://evil.example',
+          cookie,
+        },
+        body: JSON.stringify({
+          email: 'evil@homy.test',
+          password: 'correct-horse-battery',
+          name: 'Evil',
+        }),
+      },
+      CONNECTION,
+    );
+
+    expect(response.status).toBe(403);
+    expect((await testDb.db.select().from(user)).map((row) => row.email)).toEqual([
+      'victim@homy.test',
+    ]);
+  });
+
+  it('does not echo an untrusted origin back as allowed', async () => {
+    const response = await app.request(
+      `${ORIGIN}/health`,
+      { headers: { origin: 'https://evil.example' } },
+      CONNECTION,
+    );
+
+    expect(response.headers.get('access-control-allow-origin')).not.toBe('https://evil.example');
+  });
+});
+
+describe('rate limiting the credential doors', () => {
+  /** One wrong password attempt, announcing whatever forwarded address it likes. */
+  function attemptSignIn(forwardedFor: string) {
+    return app.request(
+      `${ORIGIN}/api/auth/sign-in/email`,
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: ORIGIN,
+          'x-forwarded-for': forwardedFor,
+        },
+        body: JSON.stringify({ email: 'nobody@homy.test', password: 'not-the-password' }),
+      },
+      CONNECTION,
+    );
+  }
+
+  it('answers 429 and cannot be dodged by rotating X-Forwarded-For', async () => {
+    const statuses: number[] = [];
+    // Every attempt claims a different client address; with TRUST_PROXY off
+    // they all belong to the one socket they actually came from.
+    for (let attempt = 1; attempt <= 12; attempt += 1) {
+      statuses.push((await attemptSignIn(`203.0.113.${attempt}`)).status);
+    }
+
+    expect(statuses.slice(0, 10)).not.toContain(429);
+    expect(statuses.slice(10)).toEqual([429, 429]);
   });
 });

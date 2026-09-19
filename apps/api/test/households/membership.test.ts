@@ -9,11 +9,36 @@ import { regenerateInvite } from '../../src/households/application/regenerate-in
 import { removeMember } from '../../src/households/application/remove-member.js';
 import { updateHousehold } from '../../src/households/application/update-household.js';
 import { pointsEntry } from '../../src/platform/db/schema.js';
+import type { AppDeps, Repositories } from '../../src/platform/deps.js';
 import { makeUser } from '../support/factories.js';
 import { useHarness } from '../support/harness.js';
 import { seedHousehold } from './fixtures.js';
 
 const harness = useHarness();
+
+/**
+ * Deps whose first membership lookup reports nothing, the way a transaction
+ * that started before a concurrent joiner committed would. Every later lookup
+ * tells the truth, so the use-case can recover from the unique violation it
+ * walks into.
+ */
+function blindToFirstLookup(deps: AppDeps): AppDeps {
+  let lookups = 0;
+  const blind = (repos: Repositories): Repositories => ({
+    ...repos,
+    members: {
+      ...repos.members,
+      findByHouseholdAndUser: (householdId, userId) => {
+        lookups += 1;
+        return lookups === 1
+          ? Promise.resolve(null)
+          : repos.members.findByHouseholdAndUser(householdId, userId);
+      },
+    },
+  });
+
+  return { ...deps, transaction: (body) => deps.transaction((repos) => body(blind(repos))) };
+}
 
 async function expectReason(promise: Promise<unknown>, reason: string): Promise<void> {
   await expect(promise).rejects.toSatisfy(
@@ -26,10 +51,10 @@ async function expectReason(promise: Promise<unknown>, reason: string): Promise<
 describe('joinHousehold', () => {
   it('adds the user as a plain member using a code typed with spaces and lowercase', async () => {
     const { deps, db } = harness();
-    const { household } = await seedHousehold(harness(), { inviteCode: 'ABC234' });
+    const { household } = await seedHousehold(harness(), { inviteCode: 'ABC23456' });
     const newcomer = await makeUser(db, { name: 'Lin' });
 
-    const result = await joinHousehold(deps, { userId: newcomer.id, code: ' abc-234 ' });
+    const result = await joinHousehold(deps, { userId: newcomer.id, code: ' abc-2345 6 ' });
 
     expect(result.household.id).toBe(household.id);
     expect(result.member.role).toBe('member');
@@ -38,11 +63,11 @@ describe('joinHousehold', () => {
 
   it('is idempotent: joining twice returns the same membership', async () => {
     const { deps, db } = harness();
-    const { household } = await seedHousehold(harness(), { inviteCode: 'ABC234' });
+    const { household } = await seedHousehold(harness(), { inviteCode: 'ABC23456' });
     const newcomer = await makeUser(db);
 
-    const first = await joinHousehold(deps, { userId: newcomer.id, code: 'ABC234' });
-    const second = await joinHousehold(deps, { userId: newcomer.id, code: 'ABC234' });
+    const first = await joinHousehold(deps, { userId: newcomer.id, code: 'ABC23456' });
+    const second = await joinHousehold(deps, { userId: newcomer.id, code: 'ABC23456' });
 
     expect(second.member.id).toBe(first.member.id);
     expect(await deps.repos.members.listActive(household.id)).toHaveLength(2);
@@ -50,13 +75,13 @@ describe('joinHousehold', () => {
 
   it('reactivates a membership after the member left', async () => {
     const { deps, db } = harness();
-    const { household } = await seedHousehold(harness(), { inviteCode: 'ABC234' });
+    const { household } = await seedHousehold(harness(), { inviteCode: 'ABC23456' });
     const newcomer = await makeUser(db);
-    const joined = await joinHousehold(deps, { userId: newcomer.id, code: 'ABC234' });
+    const joined = await joinHousehold(deps, { userId: newcomer.id, code: 'ABC23456' });
     await leaveHousehold(deps, { householdId: household.id, memberId: joined.member.id });
 
     harness().clock.advance(24 * 60 * 60 * 1000);
-    const rejoined = await joinHousehold(deps, { userId: newcomer.id, code: 'ABC234' });
+    const rejoined = await joinHousehold(deps, { userId: newcomer.id, code: 'ABC23456' });
 
     expect(rejoined.member.id).toBe(joined.member.id);
     expect(rejoined.member.leftAt).toBeNull();
@@ -65,24 +90,42 @@ describe('joinHousehold', () => {
 
   it('promotes the joiner when the household has no active owner left', async () => {
     const { deps, db } = harness();
-    const { household, owner } = await seedHousehold(harness(), { inviteCode: 'ABC234' });
+    const { household, owner } = await seedHousehold(harness(), { inviteCode: 'ABC23456' });
     await leaveHousehold(deps, { householdId: household.id, memberId: owner.member.id });
     const newcomer = await makeUser(db);
 
-    const result = await joinHousehold(deps, { userId: newcomer.id, code: 'ABC234' });
+    const result = await joinHousehold(deps, { userId: newcomer.id, code: 'ABC23456' });
 
     expect(result.member.role).toBe('owner');
   });
 
   it('rejects a code that matches no household', async () => {
     const { deps, db } = harness();
-    await seedHousehold(harness(), { inviteCode: 'ABC234' });
+    await seedHousehold(harness(), { inviteCode: 'ABC23456' });
     const newcomer = await makeUser(db);
 
     await expectReason(
-      joinHousehold(deps, { userId: newcomer.id, code: 'ZZZZZZ' }),
+      joinHousehold(deps, { userId: newcomer.id, code: 'ZZZZZZZZ' }),
       'invalid_invite_code',
     );
+  });
+
+  it('treats a membership another writer inserted first as an ordinary join', async () => {
+    const { deps, db } = harness();
+    const { household } = await seedHousehold(harness(), { inviteCode: 'ABC23456' });
+    const newcomer = await makeUser(db);
+    const joined = await joinHousehold(deps, { userId: newcomer.id, code: 'ABC23456' });
+
+    // The row is already there, but this attempt looks for it before the other
+    // writer's transaction is visible, so it goes on to insert its own.
+    const result = await joinHousehold(blindToFirstLookup(deps), {
+      userId: newcomer.id,
+      code: 'ABC23456',
+    });
+
+    expect(result.member.id).toBe(joined.member.id);
+    expect(result.member.leftAt).toBeNull();
+    expect(await deps.repos.members.listActive(household.id)).toHaveLength(2);
   });
 
   it('rejects a code that is not even shaped like one', async () => {
@@ -149,6 +192,100 @@ describe('removeMember', () => {
     expect(await deps.repos.members.listActive(household.id)).toHaveLength(1);
   });
 
+  it('rotates the invite code so the removed member cannot walk straight back in', async () => {
+    const { deps, db } = harness();
+    const { household, owner, members } = await seedHousehold(harness(), {
+      inviteCode: 'ABC23456',
+      extraMembers: 1,
+    });
+    const target = members[0];
+    if (target === undefined) throw new Error('expected an extra member');
+
+    harness().setInviteCodes(['MNP34567']);
+    await removeMember(deps, {
+      householdId: household.id,
+      actorMemberId: owner.member.id,
+      memberId: target.member.id,
+    });
+
+    await expectReason(
+      joinHousehold(deps, { userId: target.user.id, code: 'ABC23456' }),
+      'invalid_invite_code',
+    );
+    // Nobody else who was handed the old code can use it either.
+    const stranger = await makeUser(db);
+    await expectReason(
+      joinHousehold(deps, { userId: stranger.id, code: 'ABC23456' }),
+      'invalid_invite_code',
+    );
+  });
+
+  it('hands the new code back to the owner who did the removing', async () => {
+    const { deps } = harness();
+    const { household, owner, members } = await seedHousehold(harness(), {
+      inviteCode: 'ABC23456',
+      extraMembers: 1,
+    });
+    const target = members[0];
+    if (target === undefined) throw new Error('expected an extra member');
+
+    harness().setInviteCodes(['MNP34567']);
+    const updated = await removeMember(deps, {
+      householdId: household.id,
+      actorMemberId: owner.member.id,
+      memberId: target.member.id,
+    });
+
+    expect(updated.inviteCode).toBe('MNP34567');
+    expect(await deps.repos.households.findById(household.id)).toMatchObject({
+      inviteCode: 'MNP34567',
+    });
+  });
+
+  it('draws again when the rotated code collides with another household', async () => {
+    const { deps } = harness();
+    await seedHousehold(harness(), { inviteCode: 'TAKEN234' });
+    const { household, owner, members } = await seedHousehold(harness(), {
+      inviteCode: 'ABC23456',
+      extraMembers: 1,
+    });
+    const target = members[0];
+    if (target === undefined) throw new Error('expected an extra member');
+
+    harness().setInviteCodes(['TAKEN234', 'FREE3456']);
+    const updated = await removeMember(deps, {
+      householdId: household.id,
+      actorMemberId: owner.member.id,
+      memberId: target.member.id,
+    });
+
+    expect(updated.inviteCode).toBe('FREE3456');
+    // The removal and the rotation land together or not at all.
+    expect(await deps.repos.members.listActive(household.id)).toHaveLength(1);
+  });
+
+  it('leaves the code alone when the removal is refused', async () => {
+    const { deps } = harness();
+    const { household, owner } = await seedHousehold(harness(), {
+      inviteCode: 'ABC23456',
+      extraMembers: 1,
+    });
+    const other = await seedHousehold(harness(), { inviteCode: 'BBB23456' });
+
+    await expectReason(
+      removeMember(deps, {
+        householdId: household.id,
+        actorMemberId: owner.member.id,
+        memberId: other.owner.member.id,
+      }),
+      'member_not_found',
+    );
+
+    expect(await deps.repos.households.findById(household.id)).toMatchObject({
+      inviteCode: 'ABC23456',
+    });
+  });
+
   it('refuses to remove yourself: that is what leaving is for', async () => {
     const { deps } = harness();
     const { household, owner } = await seedHousehold(harness(), { extraMembers: 1 });
@@ -165,8 +302,8 @@ describe('removeMember', () => {
 
   it('refuses to remove someone from another household', async () => {
     const { deps } = harness();
-    const { household, owner } = await seedHousehold(harness(), { inviteCode: 'AAA234' });
-    const other = await seedHousehold(harness(), { inviteCode: 'BBB234' });
+    const { household, owner } = await seedHousehold(harness(), { inviteCode: 'AAA23456' });
+    const other = await seedHousehold(harness(), { inviteCode: 'BBB23456' });
 
     await expectReason(
       removeMember(deps, {
@@ -230,11 +367,11 @@ describe('listMembers', () => {
 describe('listHouseholds', () => {
   it('lists the households a user belongs to with their role and member count', async () => {
     const { deps, db } = harness();
-    const first = await seedHousehold(harness(), { inviteCode: 'AAA234', extraMembers: 1 });
-    const second = await seedHousehold(harness(), { inviteCode: 'BBB234' });
+    const first = await seedHousehold(harness(), { inviteCode: 'AAA23456', extraMembers: 1 });
+    const second = await seedHousehold(harness(), { inviteCode: 'BBB23456' });
     const nomad = await makeUser(db);
-    await joinHousehold(deps, { userId: nomad.id, code: 'AAA234' });
-    await joinHousehold(deps, { userId: nomad.id, code: 'BBB234' });
+    await joinHousehold(deps, { userId: nomad.id, code: 'AAA23456' });
+    await joinHousehold(deps, { userId: nomad.id, code: 'BBB23456' });
 
     const list = await listHouseholds(deps, { userId: nomad.id });
 
@@ -245,9 +382,9 @@ describe('listHouseholds', () => {
 
   it('forgets households the user has left', async () => {
     const { deps, db } = harness();
-    await seedHousehold(harness(), { inviteCode: 'AAA234' });
+    await seedHousehold(harness(), { inviteCode: 'AAA23456' });
     const nomad = await makeUser(db);
-    const joined = await joinHousehold(deps, { userId: nomad.id, code: 'AAA234' });
+    const joined = await joinHousehold(deps, { userId: nomad.id, code: 'AAA23456' });
     await leaveHousehold(deps, {
       householdId: joined.household.id,
       memberId: joined.member.id,
@@ -289,30 +426,30 @@ describe('getHousehold and updateHousehold', () => {
 describe('regenerateInvite', () => {
   it('replaces the invite code so an old one stops working', async () => {
     const { deps, db } = harness();
-    const { household } = await seedHousehold(harness(), { inviteCode: 'ABC234' });
+    const { household } = await seedHousehold(harness(), { inviteCode: 'ABC23456' });
 
-    harness().setInviteCodes(['MNP345']);
+    harness().setInviteCodes(['MNP34567']);
     const updated = await regenerateInvite(deps, { householdId: household.id });
     const newcomer = await makeUser(db);
 
-    expect(updated.inviteCode).toBe('MNP345');
+    expect(updated.inviteCode).toBe('MNP34567');
     await expectReason(
-      joinHousehold(deps, { userId: newcomer.id, code: 'ABC234' }),
+      joinHousehold(deps, { userId: newcomer.id, code: 'ABC23456' }),
       'invalid_invite_code',
     );
     await expect(
-      joinHousehold(deps, { userId: newcomer.id, code: 'MNP345' }),
+      joinHousehold(deps, { userId: newcomer.id, code: 'MNP34567' }),
     ).resolves.toMatchObject({ household: { id: household.id } });
   });
 
   it('draws again when the new code collides with another household', async () => {
     const { deps } = harness();
-    await seedHousehold(harness(), { inviteCode: 'TAKEN2' });
-    const { household } = await seedHousehold(harness(), { inviteCode: 'ABC234' });
+    await seedHousehold(harness(), { inviteCode: 'TAKEN234' });
+    const { household } = await seedHousehold(harness(), { inviteCode: 'ABC23456' });
 
-    harness().setInviteCodes(['TAKEN2', 'FREE34']);
+    harness().setInviteCodes(['TAKEN234', 'FREE3456']);
     const updated = await regenerateInvite(deps, { householdId: household.id });
 
-    expect(updated.inviteCode).toBe('FREE34');
+    expect(updated.inviteCode).toBe('FREE3456');
   });
 });

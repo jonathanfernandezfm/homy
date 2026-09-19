@@ -55,6 +55,10 @@ interface Outcome {
  * passed task), closes the open task and puts the next one on the calendar —
  * all in one transaction over a locked chore row, so two taps landing together
  * queue up behind each other instead of racing for the chore's one open task.
+ *
+ * The chore is the only row this takes an explicit lock on, and everything it
+ * writes afterwards belongs to the chore or the task, which come later in the
+ * global order (household → membership → chore → chore_log → task, spec §9).
  */
 export async function logChore(deps: AppDeps, input: LogChoreInput): Promise<LogChoreResult> {
   const outcome = await deps.transaction(async (repos): Promise<Outcome> => {

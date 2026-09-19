@@ -9,6 +9,11 @@ export interface RequestContext {
   readonly deps: AppDeps;
   /** Resolved from the better-auth session; `null` for anonymous callers. */
   readonly userId: string | null;
+  /**
+   * The client address resolved once per request (`TRUST_PROXY`, §7); `null`
+   * when there is no socket to ask. Rate limits key on it.
+   */
+  readonly clientIp: string | null;
 }
 
 /**
@@ -47,10 +52,37 @@ function reasonOf(error: TRPCError): FailureReason | null {
   return failureOf(error.cause)?.reason ?? null;
 }
 
+/** All a client learns about a failure this API did not plan for. */
+const INTERNAL_ERROR = 'internal_error';
+
+/**
+ * Whether the error was authored for a client. Everything else — a driver
+ * error carrying the failed SQL and its parameters, a filesystem path, a
+ * library's internals — is an implementation detail the caller must not see.
+ */
+function isClientSafe(error: TRPCError): boolean {
+  if (failureOf(error.cause) !== null) return true;
+  // Input rejected before any use-case ran: the message names the field.
+  return error.code === 'BAD_REQUEST' && error.cause instanceof z.ZodError;
+}
+
 const t = initTRPC.context<RequestContext>().create({
   transformer: superjson,
+  // Stack traces leak filesystem paths and library versions. Not in any
+  // environment: a staging deployment is as public as a production one.
+  isDev: false,
   errorFormatter({ shape, error }) {
-    return { ...shape, data: { ...shape.data, reason: reasonOf(error) } };
+    if (isClientSafe(error)) {
+      return { ...shape, data: { ...shape.data, reason: reasonOf(error) } };
+    }
+
+    // The operator still gets the whole thing, on the server, where it belongs.
+    console.error('[trpc] unhandled failure', shape.data.path ?? '<unknown path>', error);
+    return {
+      ...shape,
+      message: INTERNAL_ERROR,
+      data: { ...shape.data, reason: null },
+    };
   },
 });
 
@@ -78,7 +110,19 @@ const requireUser = t.middleware(({ ctx, next }) => {
   return next({ ctx: { userId: ctx.userId } });
 });
 
-const householdInput = z.object({ householdId: z.string().min(1) });
+/**
+ * Every id this API accepts from a client. Control characters are rejected
+ * here: no id the API ever issues contains one, and Postgres refuses a NUL
+ * outright, which would otherwise turn a typo into a 500 carrying the
+ * statement that failed.
+ */
+export const idSchema = z
+  .string()
+  .min(1)
+  .max(128)
+  .refine((value) => !/\p{Cc}/u.test(value), { message: 'must not contain control characters' });
+
+const householdInput = z.object({ householdId: idSchema });
 
 export const router = t.router;
 export const createCallerFactory = t.createCallerFactory;

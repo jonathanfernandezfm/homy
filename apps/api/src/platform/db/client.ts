@@ -19,7 +19,7 @@ export function connectDatabase(databaseUrl: string): DatabaseConnection {
 
   return {
     db,
-    migrate: () => applyMigrations(db),
+    migrate: () => applyMigrations(db, pool),
     close: () => pool.end(),
   };
 }

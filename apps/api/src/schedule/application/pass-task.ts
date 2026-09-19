@@ -19,27 +19,36 @@ export interface PassTaskResult {
 }
 
 /**
- * Spending points to hand a task on. The whole thing is one transaction over a
- * locked task row: two people tapping "pass" on the same task at the same
- * moment must not both pay, and the second one must be told it is already gone.
- * The passer's own membership row is locked too, so one person passing two
- * different tasks at once cannot spend the same points twice.
+ * Spending points to hand a task on.
+ *
+ * The task id is all the caller gives, so the task is read once without any
+ * lock — purely to learn which member and which chore this is about — and then
+ * every lock is taken in the household → membership → chore → chore_log → task
+ * order every transaction in this API follows (spec §9). Nothing read before
+ * those locks is trusted afterwards: the task is read again underneath them and
+ * `evaluatePass` re-decides it is still open, still the caller's, not already
+ * passed, and still affordable. The membership lock is what stops one person
+ * passing two tasks at once from spending the same points twice; the chore lock
+ * is what keeps a pass from racing a log or an undo of the same chore.
  */
 export async function passTask(deps: AppDeps, input: PassTaskInput): Promise<PassTaskResult> {
   const result = await deps.transaction(async (repos) => {
-    const task = await repos.tasks.lockById(input.taskId);
-    if (task === null) throw notFound('task_not_found');
+    const found = await repos.tasks.findById(input.taskId);
+    if (found === null) throw notFound('task_not_found');
 
     const member = await requireActiveMember(
       repos,
-      task.householdId,
+      found.householdId,
       input.userId,
       'task_not_found',
     );
-    const chore = await repos.chores.findById(task.choreId);
-    if (chore === null) throw notFound('chore_not_found');
 
     await repos.members.lockById(member.id);
+    const chore = await repos.chores.lockById(found.choreId);
+    if (chore === null) throw notFound('chore_not_found');
+    const task = await repos.tasks.lockById(found.id);
+    if (task === null) throw notFound('task_not_found');
+
     const balance = await repos.points.balanceOf(member.id);
     const active = await repos.members.listActive(task.householdId);
     const evaluation = evaluatePass({

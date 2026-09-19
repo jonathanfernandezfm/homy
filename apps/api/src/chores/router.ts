@@ -1,6 +1,6 @@
 import { choreInputSchema } from '@homy/domain';
 import { z } from 'zod';
-import { memberProcedure, router } from '../platform/trpc.js';
+import { idSchema, memberProcedure, router } from '../platform/trpc.js';
 import { archiveChore } from './application/archive-chore.js';
 import { createChore } from './application/create-chore.js';
 import { getChore } from './application/get-chore.js';
@@ -8,7 +8,7 @@ import { listChores } from './application/list-chores.js';
 import { setFavorite } from './application/set-favorite.js';
 import { updateChore } from './application/update-chore.js';
 
-const choreRef = z.object({ choreId: z.string().min(1) });
+const choreRef = z.object({ choreId: idSchema });
 
 export const choresRouter = router({
   list: memberProcedure.query(({ ctx, input }) =>

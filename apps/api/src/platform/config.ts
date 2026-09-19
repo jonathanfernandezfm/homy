@@ -1,6 +1,18 @@
 import { z } from 'zod';
 
-const MIN_SECRET_LENGTH = 16;
+/** 32 characters is the shortest secret worth calling one for HMAC signing. */
+const MIN_SECRET_LENGTH = 32;
+
+/**
+ * The values `.env.example` and copy-paste tutorials ship with. Long enough to
+ * pass the length check and public enough to forge every session in the world,
+ * so production refuses them outright.
+ */
+const PLACEHOLDER_SECRETS = [/change[-_ ]?me/i, /^your[-_ ]?secret/i, /^(?:secret|changeit)$/i];
+
+function isPlaceholderSecret(secret: string): boolean {
+  return PLACEHOLDER_SECRETS.some((pattern) => pattern.test(secret));
+}
 
 /** `a, b ,,c` → `['a', 'b', 'c']`. */
 function splitList(value: string): string[] {
@@ -14,15 +26,52 @@ function stripTrailingSlash(value: string): string {
   return value.replace(/\/+$/, '');
 }
 
-const envSchema = z.object({
-  DATABASE_URL: z.string().min(1),
-  PUBLIC_URL: z.string().url().default('http://localhost:3000'),
-  BETTER_AUTH_SECRET: z.string().min(MIN_SECRET_LENGTH),
-  TRUSTED_ORIGINS: z.string().default(''),
-  EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
-  PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-});
+/** `.env` spells booleans as words; anything else is a typo worth failing on. */
+const booleanFlag = z
+  .string()
+  .default('false')
+  .transform((value) => value.trim().toLowerCase())
+  .refine((value) => value === 'true' || value === 'false', {
+    message: 'must be either "true" or "false"',
+  })
+  .transform((value) => value === 'true');
+
+const envSchema = z
+  .object({
+    DATABASE_URL: z.string().min(1),
+    PUBLIC_URL: z.string().url().default('http://localhost:3000'),
+    BETTER_AUTH_SECRET: z.string().min(MIN_SECRET_LENGTH),
+    TRUSTED_ORIGINS: z.string().default(''),
+    EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
+    PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    /**
+     * Whether exactly one reverse proxy in front of this API may be believed
+     * about the client address. Off by default: forwarding headers are written
+     * by whoever connects, and every rate limit is keyed on that address.
+     */
+    TRUST_PROXY: booleanFlag,
+  })
+  .superRefine((values, ctx) => {
+    if (values.NODE_ENV === 'production' && isPlaceholderSecret(values.BETTER_AUTH_SECRET)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['BETTER_AUTH_SECRET'],
+        message: 'is a placeholder; generate one with `openssl rand -base64 32`',
+      });
+    }
+
+    // better-auth accepts `*` as "any origin", which would let any page on the
+    // internet drive sign-up and sign-in against this deployment.
+    const wildcard = splitList(values.TRUSTED_ORIGINS).find((origin) => origin.includes('*'));
+    if (wildcard !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TRUSTED_ORIGINS'],
+        message: `must list exact origins; ${JSON.stringify(wildcard)} is a wildcard`,
+      });
+    }
+  });
 
 export interface Config {
   readonly databaseUrl: string;
@@ -34,6 +83,8 @@ export interface Config {
   readonly expoAccessToken: string | null;
   readonly port: number;
   readonly nodeEnv: 'development' | 'test' | 'production';
+  /** Whether the client address may be read from the forwarded chain (§7). */
+  readonly trustProxy: boolean;
 }
 
 /**
@@ -66,5 +117,6 @@ export function loadConfig(env: NodeJS.ProcessEnv | Record<string, string | unde
     expoAccessToken: values.EXPO_ACCESS_TOKEN ?? null,
     port: values.PORT,
     nodeEnv: values.NODE_ENV,
+    trustProxy: values.TRUST_PROXY,
   };
 }

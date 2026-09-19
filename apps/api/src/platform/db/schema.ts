@@ -130,9 +130,14 @@ export const membership = pgTable(
     householdId: text('household_id')
       .notNull()
       .references(() => household.id, { onDelete: 'cascade' }),
+    /**
+     * `restrict`, not `cascade`: a membership is the root of that person's
+     * chore log and points, which are the household's history and not theirs
+     * alone. Deleting the account has to deal with the membership first.
+     */
     userId: text('user_id')
       .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+      .references(() => user.id, { onDelete: 'restrict' }),
     role: text('role').$type<MembershipRole>().notNull().default('member'),
     joinedAt: instant('joined_at').notNull().defaultNow(),
     /** Set when the member leaves; re-joining clears it again. */

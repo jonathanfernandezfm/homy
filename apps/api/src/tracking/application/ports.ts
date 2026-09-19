@@ -58,6 +58,16 @@ export interface ChoreLogRepository {
    * the last log written is.
    */
   findLatestCreated(choreId: string): Promise<ChoreLogRecord | null>;
+  /**
+   * The log of this chore written immediately before `before`, undone ones
+   * included. It names the occurrence that came just before — the task `before`
+   * closed was created when *this* log closed its own — which is what an undo
+   * follows when it rewinds a chain of logs that were undone out of order.
+   */
+  findPreviousCreated(
+    choreId: string,
+    before: { readonly id: string; readonly createdAt: Date },
+  ): Promise<ChoreLogRecord | null>;
   /** Newest first, undone logs excluded — exactly what `currentStreak` expects. */
   listRecentByChore(choreId: string, limit: number): Promise<ChoreLogRecord[]>;
   /** The latest active log of every chore in the household, one row per chore. */

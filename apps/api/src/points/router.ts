@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { memberProcedure, router } from '../platform/trpc.js';
+import { idSchema, memberProcedure, router } from '../platform/trpc.js';
 import { listBalances } from './application/list-balances.js';
 import { listLedger } from './application/list-ledger.js';
 
@@ -14,7 +14,7 @@ export const pointsRouter = router({
   ledger: memberProcedure
     .input(
       z.object({
-        cursor: z.string().min(1).nullish(),
+        cursor: idSchema.nullish(),
         limit: z.int().min(1).max(PAGE_SIZE_MAX).optional(),
       }),
     )

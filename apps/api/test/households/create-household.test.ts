@@ -22,7 +22,7 @@ describe('createHousehold', () => {
 
     expect(result.household.name).toBe('Casa Verde');
     expect(result.household.timezone).toBe('Europe/Madrid');
-    expect(result.household.inviteCode).toMatch(/^[A-Z2-9]{6}$/);
+    expect(result.household.inviteCode).toMatch(/^[A-Z2-9]{8}$/);
     expect(result.member.role).toBe('owner');
     expect(result.member.userId).toBe(user.id);
   });
@@ -72,7 +72,7 @@ describe('createHousehold', () => {
     const first = await makeUser(db);
     const second = await makeUser(db);
 
-    harness().setInviteCodes(['ABC234']);
+    harness().setInviteCodes(['ABC23456']);
     const taken = await createHousehold(deps, {
       userId: first.id,
       name: 'First',
@@ -80,7 +80,7 @@ describe('createHousehold', () => {
       catalogKeys: [],
     });
 
-    harness().setInviteCodes(['ABC234', 'XYZ789']);
+    harness().setInviteCodes(['ABC23456', 'XYZ78923']);
     const retried = await createHousehold(deps, {
       userId: second.id,
       name: 'Second',
@@ -88,8 +88,8 @@ describe('createHousehold', () => {
       catalogKeys: [],
     });
 
-    expect(taken.household.inviteCode).toBe('ABC234');
-    expect(retried.household.inviteCode).toBe('XYZ789');
+    expect(taken.household.inviteCode).toBe('ABC23456');
+    expect(retried.household.inviteCode).toBe('XYZ78923');
   });
 
   it('rolls back the household when seeding fails', async () => {

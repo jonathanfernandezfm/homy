@@ -1,3 +1,5 @@
+import { randomInt } from 'node:crypto';
+import type { RandomIndex } from '@homy/domain';
 import type { ChoreRepository } from '../chores/application/ports.js';
 import type { HouseholdRepository, MemberRepository } from '../households/application/ports.js';
 import type { UserRepository } from '../me/application/ports.js';
@@ -39,31 +41,77 @@ export interface AppDeps {
   readonly clock: Clock;
   readonly ids: IdGenerator;
   readonly tokens: TokenGenerator;
-  /** Injected so invite-code generation is deterministic in tests. */
-  readonly random: () => number;
+  /**
+   * Unbiased random indexes for invite codes. `crypto.randomInt` in production;
+   * injected so tests can script the codes a household is given.
+   */
+  readonly random: RandomIndex;
   /** Where use-cases announce what happened, once it is durable. */
   readonly events: EventPublisher;
-  readonly limits: {
-    readonly join: RateLimiter;
-  };
+  readonly limits: JoinLimits;
 }
 
-/** Joining is guessing an invite code; 10 tries per 10 minutes is generous. */
-const JOIN_LIMIT = 10;
-const JOIN_WINDOW_MS = 10 * 60 * 1000;
+/**
+ * Joining is guessing an invite code, the one brute-forceable door behind a
+ * session. Only *failed* guesses are counted, on three keys at once: the caller
+ * (accounts are free, so this alone is not enough), the client IP, and one
+ * global budget that caps a distributed sweep.
+ *
+ * All three are in-memory and reset when the process restarts, which is enough
+ * for a single-node MVP; a shared store is the roadmap item that makes them
+ * hold across replicas and restarts (spec §9).
+ */
+export interface JoinLimits {
+  readonly byUser: RateLimiter;
+  readonly byIp: RateLimiter;
+  readonly global: RateLimiter;
+}
+
+/** How many failed guesses each key tolerates inside one window. */
+export interface JoinLimitBudgets {
+  /** A person who mistypes a code from a group chat is still fine. */
+  readonly user: number;
+  /** A household onboarding several people from one Wi-Fi is still fine. */
+  readonly ip: number;
+  /**
+   * The whole deployment's failure budget. Far above real usage and far below
+   * what an 8-character code needs: 300 wrong guesses per 10 minutes is ~43k a
+   * day against ~8.5e11 codes. It is also the one limiter a determined
+   * attacker can use to slow everyone else down, which is the price of having
+   * a ceiling at all.
+   */
+  readonly global: number;
+  readonly windowMs: number;
+}
+
+export const DEFAULT_JOIN_LIMITS: JoinLimitBudgets = {
+  user: 10,
+  ip: 30,
+  global: 300,
+  windowMs: 10 * 60 * 1000,
+};
+
+/** The key the global budget counts on; one bucket for the whole process. */
+export const JOIN_GLOBAL_KEY = 'all';
+/** The key callers with no resolvable address share, so they cannot dodge. */
+export const JOIN_UNKNOWN_IP_KEY = 'unknown-ip';
 
 export interface CreateDepsOptions {
   readonly db: Database;
   readonly clock?: Clock;
   readonly ids?: IdGenerator;
   readonly tokens?: TokenGenerator;
-  readonly random?: () => number;
+  readonly random?: RandomIndex;
   readonly events?: EventPublisher;
+  /** Smaller budgets for tests that would otherwise need hundreds of calls. */
+  readonly joinLimits?: Partial<JoinLimitBudgets>;
 }
 
 export function createDeps(options: CreateDepsOptions): AppDeps {
   const { db } = options;
   const clock = options.clock ?? systemClock;
+  const budgets: JoinLimitBudgets = { ...DEFAULT_JOIN_LIMITS, ...options.joinLimits };
+  const windowMs = budgets.windowMs;
 
   return {
     repos: createRepositories(db),
@@ -71,10 +119,12 @@ export function createDeps(options: CreateDepsOptions): AppDeps {
     clock,
     ids: options.ids ?? uuidV7Ids,
     tokens: options.tokens ?? cryptoTokens,
-    random: options.random ?? Math.random,
+    random: options.random ?? ((exclusiveMax) => randomInt(exclusiveMax)),
     events: options.events ?? noopEvents,
     limits: {
-      join: createRateLimiter({ limit: JOIN_LIMIT, windowMs: JOIN_WINDOW_MS, clock }),
+      byUser: createRateLimiter({ limit: budgets.user, windowMs, clock }),
+      byIp: createRateLimiter({ limit: budgets.ip, windowMs, clock }),
+      global: createRateLimiter({ limit: budgets.global, windowMs, clock }),
     },
   };
 }

@@ -1,3 +1,4 @@
+import { INVITE_CODE_LENGTH } from '@homy/domain';
 import type { MemberRecord } from '../../src/households/application/ports.js';
 import type { UserRow } from '../../src/platform/db/schema.js';
 import { makeUser } from '../support/factories.js';
@@ -31,7 +32,8 @@ export async function seedHousehold(harness: Harness, options: SeedHouseholdOpti
     inviteCode:
       options.inviteCode ??
       id
-        .slice(-6)
+        .slice(-INVITE_CODE_LENGTH)
+        .padStart(INVITE_CODE_LENGTH, 'X')
         .toUpperCase()
         .replace(/[^A-Z2-9]/g, 'X'),
   });

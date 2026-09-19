@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNull, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, lt, lte, or } from 'drizzle-orm';
 import { choreLog } from '../../platform/db/schema.js';
 import type { Database } from '../../platform/db/types.js';
 import type {
@@ -59,6 +59,27 @@ export function createChoreLogRepository(db: Database): ChoreLogRepository {
           .select()
           .from(choreLog)
           .where(and(eq(choreLog.choreId, choreId), isNull(choreLog.undoneAt)))
+          .orderBy(desc(choreLog.createdAt), desc(choreLog.id))
+          .limit(1),
+      );
+    },
+
+    async findPreviousCreated(choreId, before) {
+      return first(
+        await db
+          .select()
+          .from(choreLog)
+          .where(
+            and(
+              eq(choreLog.choreId, choreId),
+              // The same write order `findLatestCreated` reads, stepped back one:
+              // the id breaks the tie between logs written in the same instant.
+              or(
+                lt(choreLog.createdAt, before.createdAt),
+                and(eq(choreLog.createdAt, before.createdAt), lt(choreLog.id, before.id)),
+              ),
+            ),
+          )
           .orderBy(desc(choreLog.createdAt), desc(choreLog.id))
           .limit(1),
       );

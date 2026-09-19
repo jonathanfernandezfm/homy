@@ -5,22 +5,42 @@ import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { joinHousehold } from '../../src/households/application/join-household.js';
+import { leaveHousehold } from '../../src/households/application/leave-household.js';
+import { removeMember } from '../../src/households/application/remove-member.js';
 import { createFakeClock, type FakeClock } from '../../src/platform/clock.js';
-import { MIGRATIONS_FOLDER } from '../../src/platform/db/migrate.js';
+import { applyMigrations, MIGRATIONS_FOLDER } from '../../src/platform/db/migrate.js';
 import { type AppDeps, createDeps } from '../../src/platform/deps.js';
 import { createFakeIds } from '../../src/platform/ids.js';
 import { createFakeTokens } from '../../src/platform/tokens.js';
+import { passTask } from '../../src/schedule/application/pass-task.js';
+import { logChore } from '../../src/tracking/application/log-chore.js';
+import { undoLog } from '../../src/tracking/application/undo-log.js';
 import { seedHousehold } from '../households/fixtures.js';
 import { callerFor } from '../support/caller.js';
 import { truncateAll } from '../support/database.js';
 import { createRecordingEvents } from '../support/events.js';
+import { makeUser } from '../support/factories.js';
 import { type Harness, TEST_NOW } from '../support/harness.js';
+import {
+  createPause,
+  deadlocksAmong,
+  pausableDeps,
+  waitUntilBlocked,
+} from '../support/interleave.js';
 
 const DATABASE_URL = process.env.TEST_DATABASE_URL;
 
 /** Enough pooled clients for every writer in a race to hold one at the same time. */
 const POOL_SIZE = 8;
 const SETUP_TIMEOUT_MS = 60_000;
+/**
+ * How long a test waits for the second writer to park on a lock. It is an
+ * upper bound, not a delay: the wait ends the moment the block is observed, and
+ * a writer that never blocks — which is what a broken lock order looks like —
+ * is exactly what the test then goes on to demonstrate.
+ */
+const BLOCK_TIMEOUT_MS = 3_000;
 
 const DISHES = {
   name: 'Wash the dishes',
@@ -101,6 +121,123 @@ describe.skipIf(DATABASE_URL === undefined)('concurrent writers on real Postgres
     // one, which hands the first writer a head start and hides the very overlap
     // these tests exist to create.
     await Promise.all(Array.from({ length: POOL_SIZE }, () => pool.query('select 1')));
+  });
+
+  it(
+    'lets two instances migrate the same empty database on boot',
+    async () => {
+      const bootName = `homy_boot_${randomUUID().replaceAll('-', '')}`;
+      await onAdmin(`create database "${bootName}"`);
+      // Two pools, the way two containers starting at once would connect.
+      const pools = [
+        new Pool({ connectionString: urlFor(bootName), max: 2 }),
+        new Pool({ connectionString: urlFor(bootName), max: 2 }),
+      ];
+
+      try {
+        await Promise.all(pools.map((booting) => booting.query('select 1')));
+
+        const outcomes = await Promise.allSettled(
+          pools.map((booting) => applyMigrations(drizzle(booting), booting)),
+        );
+
+        expect(outcomes.filter((outcome) => outcome.status === 'rejected')).toEqual([]);
+        // Each committed migration ran exactly once, not once per instance.
+        const applied = await pools[0]?.query<{ tag: string }>(
+          'select hash from drizzle.__drizzle_migrations order by created_at',
+        );
+        expect(applied?.rowCount).toBe(2);
+      } finally {
+        await Promise.all(pools.map((booting) => booting.end()));
+        await onAdmin(`drop database if exists "${bootName}"`);
+      }
+    },
+    SETUP_TIMEOUT_MS,
+  );
+
+  it('leaves exactly one owner when the owner and the heir leave at once', async () => {
+    const { household, owner, members } = await seedHousehold(harness, { extraMembers: 2 });
+    const heir = members[0];
+    if (heir === undefined) throw new Error('expected an heir');
+
+    const outcomes = await Promise.allSettled([
+      leaveHousehold(deps, { householdId: household.id, memberId: owner.member.id }),
+      leaveHousehold(deps, { householdId: household.id, memberId: heir.member.id }),
+    ]);
+
+    expect(outcomes.filter((outcome) => outcome.status === 'rejected')).toEqual([]);
+    const active = await deps.repos.members.listActive(household.id);
+    expect(active).toHaveLength(1);
+    expect(active.filter((member) => member.role === 'owner')).toHaveLength(1);
+  });
+
+  it('hands ownership over exactly once when a leave and a removal race', async () => {
+    const { household, owner, members } = await seedHousehold(harness, { extraMembers: 2 });
+    const [heir, other] = members;
+    if (heir === undefined || other === undefined) throw new Error('expected two members');
+
+    // The owner walks out while removing somebody who is not the heir: in
+    // either order the heir must end up owning the household, alone.
+    const outcomes = await Promise.allSettled([
+      leaveHousehold(deps, { householdId: household.id, memberId: owner.member.id }),
+      removeMember(deps, {
+        householdId: household.id,
+        actorMemberId: owner.member.id,
+        memberId: other.member.id,
+      }),
+    ]);
+
+    expect(outcomes.filter((outcome) => outcome.status === 'rejected')).toEqual([]);
+    const active = await deps.repos.members.listActive(household.id);
+    expect(active.map((member) => member.id)).toEqual([heir.member.id]);
+    expect(active.filter((member) => member.role === 'owner')).toHaveLength(1);
+  });
+
+  it('makes exactly one owner when two people join an ownerless household at once', async () => {
+    // Deliberately set up with the fewest possible statements: the closer
+    // together the two joins start, the more of their transactions genuinely
+    // overlap, which is the whole point of this file.
+    await db.execute(
+      sql.raw(
+        `insert into "household" (id, name, timezone, invite_code)
+         values ('household-empty', 'Casa Sola', 'UTC', 'ABC23456')`,
+      ),
+    );
+    await db.execute(
+      sql.raw(
+        `insert into "user" (id, name, email)
+         values ('joiner-1', 'First', 'first@homy.test'), ('joiner-2', 'Second', 'second@homy.test')`,
+      ),
+    );
+
+    const outcomes = await Promise.allSettled([
+      joinHousehold(deps, { userId: 'joiner-1', code: 'ABC23456' }),
+      joinHousehold(deps, { userId: 'joiner-2', code: 'ABC23456' }),
+    ]);
+
+    expect(outcomes.filter((outcome) => outcome.status === 'rejected')).toEqual([]);
+    const active = await deps.repos.members.listActive('household-empty');
+    expect(active).toHaveLength(2);
+    // Whoever the lock lets in first inherits the empty household; the other
+    // one arrives to a household that already has an owner.
+    expect(active.filter((member) => member.role === 'owner')).toHaveLength(1);
+  });
+
+  it('answers two simultaneous first joins with the same single membership', async () => {
+    const { household } = await seedHousehold(harness, { inviteCode: 'ABC23456' });
+    const newcomer = await makeUser(db);
+
+    const outcomes = await Promise.allSettled([
+      joinHousehold(deps, { userId: newcomer.id, code: 'ABC23456' }),
+      joinHousehold(deps, { userId: newcomer.id, code: 'ABC23456' }),
+    ]);
+
+    expect(outcomes.filter((outcome) => outcome.status === 'rejected')).toEqual([]);
+    const memberships = outcomes.flatMap((outcome) =>
+      outcome.status === 'fulfilled' ? [outcome.value.member.id] : [],
+    );
+    expect(new Set(memberships).size).toBe(1);
+    expect(await deps.repos.members.listActive(household.id)).toHaveLength(2);
   });
 
   it('compensates a log once when two undos of it run at the same time', async () => {
@@ -189,5 +326,244 @@ describe.skipIf(DATABASE_URL === undefined)('concurrent writers on real Postgres
     expect(outcomes.filter((outcome) => outcome.status === 'rejected')).toEqual([]);
     expect(await deps.repos.tasks.findOpenByChore(chore.chore.id)).not.toBeNull();
     expect(await deps.repos.logs.listRecentByChore(chore.chore.id, 10)).toHaveLength(2);
+  });
+
+  interface PassSetup {
+    readonly passerIsOwner: boolean;
+  }
+
+  /**
+   * A member with exactly one pass worth of points and a task of their own to
+   * spend them on: the errand pays 20, the rotating chore costs 2 × 10.
+   */
+  async function readyToPass({ passerIsOwner }: PassSetup) {
+    const { household, owner, members } = await seedHousehold(harness, { extraMembers: 1 });
+    const other = members[0];
+    if (other === undefined) throw new Error('expected another member');
+    const passer = passerIsOwner ? owner : other;
+    const receiver = passerIsOwner ? other : owner;
+
+    const ownerCaller = callerFor(deps, owner.user.id);
+    const errand = await ownerCaller.chores.create({ householdId: household.id, ...ERRAND });
+    const funding = await callerFor(deps, passer.user.id).tracking.log({
+      choreId: errand.chore.id,
+      source: 'app',
+    });
+    const chore = await ownerCaller.chores.create({
+      householdId: household.id,
+      ...DISHES,
+      name: 'Sweep',
+      assignment: {
+        mode: 'rotate',
+        memberIds: [passer.member.id, receiver.member.id],
+        period: 'occurrence',
+      },
+    });
+    expect(chore.openTask?.assigneeId).toBe(passer.member.id);
+    expect(await deps.repos.points.balanceOf(passer.member.id)).toBe(20);
+
+    return { household, owner, other, passer, receiver, chore, funding, task: chore.openTask };
+  }
+
+  // Passing writes a `points_entry`, which takes a foreign-key lock on the
+  // household row. A departure that held that row for update at the same moment
+  // closed the cycle, and Postgres broke it with a 500 in somebody's face.
+  it('lets a member pass a task while they are walking out of the household', async () => {
+    const { household, passer, task } = await readyToPass({ passerIsOwner: true });
+    const pause = createPause();
+
+    const passing = passTask(pausableDeps(deps, db, { afterMemberLock: pause.hold }), {
+      taskId: task?.id ?? '',
+      userId: passer.user.id,
+    });
+    await pause.reached;
+    const leaving = leaveHousehold(deps, {
+      householdId: household.id,
+      memberId: passer.member.id,
+    });
+    // The departure parks on the membership row the pass is holding.
+    expect(await waitUntilBlocked(pool, BLOCK_TIMEOUT_MS)).toBe(true);
+    pause.release();
+
+    const outcomes = await Promise.allSettled([passing, leaving]);
+
+    expect(deadlocksAmong(outcomes)).toEqual([]);
+    expect(outcomes.filter((outcome) => outcome.status === 'rejected')).toEqual([]);
+    expect(await deps.repos.members.listActive(household.id)).toHaveLength(1);
+  });
+
+  it('lets a member pass a task while the owner is removing them', async () => {
+    const { household, owner, passer, task } = await readyToPass({ passerIsOwner: false });
+    const pause = createPause();
+
+    const passing = passTask(pausableDeps(deps, db, { afterMemberLock: pause.hold }), {
+      taskId: task?.id ?? '',
+      userId: passer.user.id,
+    });
+    await pause.reached;
+    const removing = removeMember(deps, {
+      householdId: household.id,
+      actorMemberId: owner.member.id,
+      memberId: passer.member.id,
+    });
+    expect(await waitUntilBlocked(pool, BLOCK_TIMEOUT_MS)).toBe(true);
+    pause.release();
+
+    const outcomes = await Promise.allSettled([passing, removing]);
+
+    expect(deadlocksAmong(outcomes)).toEqual([]);
+    expect(outcomes.filter((outcome) => outcome.status === 'rejected')).toEqual([]);
+    expect(await deps.repos.members.listActive(household.id)).toHaveLength(1);
+  });
+
+  // Both of these spend the same member's points, and each read the balance
+  // before the other wrote: whichever order they land in, only one can be paid
+  // for, and the member can never end up owing the household.
+  it('lets a member either undo a log or pay for a pass, never both', async () => {
+    const { owner, task, funding } = await readyToPass({ passerIsOwner: true });
+    const pause = createPause();
+
+    const undoing = undoLog(pausableDeps(deps, db, { afterBalanceRead: pause.hold }), {
+      logId: funding.log.id,
+      userId: owner.user.id,
+    });
+    await pause.reached;
+    const passing = passTask(deps, { taskId: task?.id ?? '', userId: owner.user.id });
+    await waitUntilBlocked(pool, BLOCK_TIMEOUT_MS);
+    pause.release();
+
+    const outcomes = await Promise.allSettled([undoing, passing]);
+
+    expect(deadlocksAmong(outcomes)).toEqual([]);
+    expect(outcomes.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1);
+    expect(await deps.repos.points.balanceOf(owner.member.id)).toBe(0);
+  });
+
+  // The undo withdraws the successor its own log created; the pass pays for
+  // that very task. Nobody may be charged for a task that is then deleted.
+  it('never withdraws a task while somebody is paying to pass it on', async () => {
+    const { household, owner, members } = await seedHousehold(harness, { extraMembers: 1 });
+    const passer = members[0];
+    if (passer === undefined) throw new Error('expected another member');
+    const ownerCaller = callerFor(deps, owner.user.id);
+    const passerCaller = callerFor(deps, passer.user.id);
+    // One pass worth of points for the member the next occurrence will fall to.
+    const errand = await ownerCaller.chores.create({ householdId: household.id, ...ERRAND });
+    await passerCaller.tracking.log({ choreId: errand.chore.id, source: 'app' });
+    const chore = await ownerCaller.chores.create({
+      householdId: household.id,
+      ...DISHES,
+      name: 'Sweep',
+      assignment: {
+        mode: 'rotate',
+        memberIds: [owner.member.id, passer.member.id],
+        period: 'occurrence',
+      },
+    });
+    // The owner's log hands the next occurrence to the passer, who can afford it.
+    const logged = await ownerCaller.tracking.log({ choreId: chore.chore.id, source: 'app' });
+    const successor = logged.nextTask;
+    expect(successor?.assigneeId).toBe(passer.member.id);
+    const pause = createPause();
+
+    const undoing = undoLog(pausableDeps(deps, db, { beforeTaskDelete: pause.hold }), {
+      logId: logged.log.id,
+      userId: owner.user.id,
+    });
+    await pause.reached;
+    const passing = passTask(deps, { taskId: successor?.id ?? '', userId: passer.user.id });
+    await waitUntilBlocked(pool, BLOCK_TIMEOUT_MS);
+    pause.release();
+
+    const outcomes = await Promise.allSettled([undoing, passing]);
+
+    expect(deadlocksAmong(outcomes)).toEqual([]);
+    const ledger = await deps.repos.points.listForMember({
+      householdId: household.id,
+      memberId: passer.member.id,
+      limit: 50,
+    });
+    const paid = ledger.entries.filter((entry) => entry.reason === 'pass_spent');
+    // Every pass that was charged for still has the task it bought.
+    for (const entry of paid) {
+      expect(await deps.repos.tasks.findById(entry.refId ?? '')).not.toBeNull();
+    }
+  });
+
+  it('does not deadlock when a chore is logged while its task is passed', async () => {
+    const { chore, passer, receiver, task } = await readyToPass({ passerIsOwner: true });
+    const pause = createPause();
+
+    const logging = logChore(pausableDeps(deps, db, { afterChoreLock: pause.hold }), {
+      choreId: chore.chore.id,
+      userId: receiver.user.id,
+      source: 'app',
+    });
+    await pause.reached;
+    const passing = passTask(deps, { taskId: task?.id ?? '', userId: passer.user.id });
+    await waitUntilBlocked(pool, BLOCK_TIMEOUT_MS);
+    pause.release();
+
+    const outcomes = await Promise.allSettled([logging, passing]);
+
+    expect(deadlocksAmong(outcomes)).toEqual([]);
+    expect(outcomes[0]?.status).toBe('fulfilled');
+  });
+
+  it('does not deadlock when a chore is logged while an older log is undone', async () => {
+    const { household, owner, members } = await seedHousehold(harness, { extraMembers: 1 });
+    const other = members[0];
+    if (other === undefined) throw new Error('expected another member');
+    const caller = callerFor(deps, owner.user.id);
+    const chore = await caller.chores.create({ householdId: household.id, ...DISHES });
+    const logged = await caller.tracking.log({ choreId: chore.chore.id, source: 'app' });
+    const pause = createPause();
+
+    const logging = logChore(pausableDeps(deps, db, { afterChoreLock: pause.hold }), {
+      choreId: chore.chore.id,
+      userId: other.user.id,
+      source: 'app',
+    });
+    await pause.reached;
+    const undoing = undoLog(deps, { logId: logged.log.id, userId: owner.user.id });
+    expect(await waitUntilBlocked(pool, BLOCK_TIMEOUT_MS)).toBe(true);
+    pause.release();
+
+    const outcomes = await Promise.allSettled([logging, undoing]);
+
+    expect(deadlocksAmong(outcomes)).toEqual([]);
+    expect(outcomes.filter((outcome) => outcome.status === 'rejected')).toEqual([]);
+    // One log stands, one is undone, and the chore still has its single task.
+    expect(await deps.repos.tasks.findOpenByChore(chore.chore.id)).not.toBeNull();
+  });
+
+  // The code is looked up before the household row is held, so a removal that
+  // commits in between hands the joiner a household whose code has changed —
+  // the very code the removal exists to take away from them.
+  it('keeps a removed member out when their old code was already in flight', async () => {
+    const { household, owner, members } = await seedHousehold(harness, {
+      inviteCode: 'ABC23456',
+      extraMembers: 1,
+    });
+    const target = members[0];
+    if (target === undefined) throw new Error('expected a member to remove');
+    const pause = createPause();
+
+    const joining = joinHousehold(pausableDeps(deps, db, { afterInviteLookup: pause.hold }), {
+      userId: target.user.id,
+      code: 'ABC23456',
+    });
+    await pause.reached;
+    const rotated = await removeMember(deps, {
+      householdId: household.id,
+      actorMemberId: owner.member.id,
+      memberId: target.member.id,
+    });
+    pause.release();
+
+    await expect(joining).rejects.toMatchObject({ reason: 'invalid_invite_code' });
+    expect(rotated.inviteCode).not.toBe('ABC23456');
+    const active = await deps.repos.members.listActive(household.id);
+    expect(active.map((member) => member.id)).toEqual([owner.member.id]);
   });
 });

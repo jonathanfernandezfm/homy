@@ -29,6 +29,18 @@ export function createHouseholdRepository(db: Database): HouseholdRepository {
       return first(await db.select().from(household).where(eq(household.id, id)).limit(1));
     },
 
+    async lockById(id) {
+      // `no key update`, never `update`: inserting a `points_entry`, `chore_log`
+      // or `task` takes a foreign-key `key share` lock on the household row, and
+      // `for update` conflicts with that while `for no key update` does not.
+      // One flow does change a key column afterwards: `removeMember` rotates
+      // `invite_code` (unique), which escalates this lock late in its
+      // transaction. See the ordering note there and spec §9.
+      return first(
+        await db.select().from(household).where(eq(household.id, id)).limit(1).for('no key update'),
+      );
+    },
+
     async findByInviteCode(inviteCode) {
       return first(
         await db.select().from(household).where(eq(household.inviteCode, inviteCode)).limit(1),

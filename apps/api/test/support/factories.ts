@@ -1,4 +1,4 @@
-import type { MemberColor } from '@homy/domain';
+import { INVITE_CODE_LENGTH, type MemberColor } from '@homy/domain';
 import * as schema from '../../src/platform/db/schema.js';
 import type { Database } from '../../src/platform/db/types.js';
 import { createFakeIds } from '../../src/platform/ids.js';
@@ -56,7 +56,8 @@ export async function makeHousehold(db: Database, overrides: HouseholdOverrides 
       inviteCode:
         overrides.inviteCode ??
         id
-          .slice(-6)
+          .slice(-INVITE_CODE_LENGTH)
+          .padStart(INVITE_CODE_LENGTH, 'X')
           .toUpperCase()
           .replace(/[^A-Z0-9]/g, 'X'),
     })

@@ -39,6 +39,12 @@ export interface HouseholdSummary {
 export interface HouseholdRepository {
   insert(household: NewHousehold): Promise<HouseholdRecord>;
   findById(id: string): Promise<HouseholdRecord | null>;
+  /**
+   * Reads the household and holds its row until the transaction ends. Every
+   * write that decides who is in the household and who owns it takes this
+   * lock first, so two of them can never run on the same stale picture.
+   */
+  lockById(id: string): Promise<HouseholdRecord | null>;
   findByInviteCode(inviteCode: string): Promise<HouseholdRecord | null>;
   update(id: string, patch: HouseholdPatch): Promise<HouseholdRecord | null>;
   setInviteCode(id: string, inviteCode: string): Promise<HouseholdRecord | null>;

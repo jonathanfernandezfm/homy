@@ -3,7 +3,7 @@ import { loadConfig } from '../../src/platform/config.js';
 
 const validEnv = {
   DATABASE_URL: 'postgres://homy:homy@localhost:5432/homy',
-  BETTER_AUTH_SECRET: 'a-secret-long-enough-for-hmac',
+  BETTER_AUTH_SECRET: 'jJ2v8sQ1pL6mZ0rT4yB7nX3wC5dF9gH1',
 };
 
 describe('loadConfig', () => {
@@ -53,10 +53,77 @@ describe('loadConfig', () => {
       /DATABASE_URL/,
     );
   });
+});
 
-  it('rejects a secret that is too short to be worth having', () => {
-    expect(() => loadConfig({ ...validEnv, BETTER_AUTH_SECRET: 'short' })).toThrow(
-      /BETTER_AUTH_SECRET/,
+describe('loadConfig and the auth secret', () => {
+  it('rejects a secret shorter than 32 characters', () => {
+    expect(() =>
+      loadConfig({ ...validEnv, BETTER_AUTH_SECRET: 'a-secret-long-enough-for-hmac' }),
+    ).toThrow(/BETTER_AUTH_SECRET/);
+  });
+
+  it('accepts a secret of exactly 32 characters', () => {
+    const secret = 'a'.repeat(32);
+
+    expect(loadConfig({ ...validEnv, BETTER_AUTH_SECRET: secret }).authSecret).toBe(secret);
+  });
+
+  it('refuses to boot production with the placeholder secret from .env.example', () => {
+    expect(() =>
+      loadConfig({
+        ...validEnv,
+        BETTER_AUTH_SECRET: 'change-me-to-a-long-random-secret-value',
+        NODE_ENV: 'production',
+      }),
+    ).toThrow(/BETTER_AUTH_SECRET/);
+  });
+
+  it.each(['CHANGE-ME-to-a-long-random-secret-value', 'your-secret-goes-right-here-okay!!'])(
+    'refuses the production placeholder %o whatever its spelling',
+    (secret) => {
+      expect(() =>
+        loadConfig({ ...validEnv, BETTER_AUTH_SECRET: secret, NODE_ENV: 'production' }),
+      ).toThrow(/BETTER_AUTH_SECRET/);
+    },
+  );
+
+  it('still lets a developer run with the placeholder outside production', () => {
+    const secret = 'change-me-to-a-long-random-secret-value';
+
+    expect(loadConfig({ ...validEnv, BETTER_AUTH_SECRET: secret }).authSecret).toBe(secret);
+  });
+});
+
+describe('loadConfig and trusted origins', () => {
+  it.each(['*', 'https://homy.example.com,*', 'https://*.example.com'])(
+    'rejects the wildcard entry in %o in development',
+    (origins) => {
+      expect(() => loadConfig({ ...validEnv, TRUSTED_ORIGINS: origins })).toThrow(
+        /TRUSTED_ORIGINS/,
+      );
+    },
+  );
+
+  it('rejects a wildcard in production too', () => {
+    expect(() => loadConfig({ ...validEnv, TRUSTED_ORIGINS: '*', NODE_ENV: 'production' })).toThrow(
+      /TRUSTED_ORIGINS/,
     );
+  });
+});
+
+describe('loadConfig and TRUST_PROXY', () => {
+  it('does not trust forwarding headers unless it is told to', () => {
+    expect(loadConfig(validEnv).trustProxy).toBe(false);
+    expect(loadConfig({ ...validEnv, TRUST_PROXY: '' }).trustProxy).toBe(false);
+    expect(loadConfig({ ...validEnv, TRUST_PROXY: 'false' }).trustProxy).toBe(false);
+  });
+
+  it('trusts the proxy in front when asked, whatever the casing', () => {
+    expect(loadConfig({ ...validEnv, TRUST_PROXY: 'true' }).trustProxy).toBe(true);
+    expect(loadConfig({ ...validEnv, TRUST_PROXY: 'TRUE' }).trustProxy).toBe(true);
+  });
+
+  it('refuses a value it cannot read as a yes or a no', () => {
+    expect(() => loadConfig({ ...validEnv, TRUST_PROXY: 'maybe' })).toThrow(/TRUST_PROXY/);
   });
 });

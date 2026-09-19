@@ -52,27 +52,50 @@ describe('rate limiter', () => {
     const clock = createFakeClock('2026-09-19T08:00:00.000Z');
     const limiter = createRateLimiter({ limit: 2, windowMs: 60_000, clock });
 
-    expect(limiter.consume('a')).toEqual({ allowed: true, retryAfterMs: 0 });
-    expect(limiter.consume('a')).toEqual({ allowed: true, retryAfterMs: 0 });
-    expect(limiter.consume('a')).toEqual({ allowed: false, retryAfterMs: 60_000 });
+    expect(limiter.check('a')).toEqual({ allowed: true, retryAfterMs: 0 });
+    limiter.record('a');
+    expect(limiter.check('a')).toEqual({ allowed: true, retryAfterMs: 0 });
+    limiter.record('a');
+    expect(limiter.check('a')).toEqual({ allowed: false, retryAfterMs: 60_000 });
+  });
+
+  it('never counts a call that was not recorded', () => {
+    const clock = createFakeClock('2026-09-19T08:00:00.000Z');
+    const limiter = createRateLimiter({ limit: 1, windowMs: 60_000, clock });
+
+    for (let call = 0; call < 5; call += 1) {
+      expect(limiter.check('a').allowed).toBe(true);
+    }
   });
 
   it('counts each key separately', () => {
     const clock = createFakeClock('2026-09-19T08:00:00.000Z');
     const limiter = createRateLimiter({ limit: 1, windowMs: 60_000, clock });
 
-    expect(limiter.consume('a').allowed).toBe(true);
-    expect(limiter.consume('b').allowed).toBe(true);
+    limiter.record('a');
+    expect(limiter.check('a').allowed).toBe(false);
+    expect(limiter.check('b').allowed).toBe(true);
   });
 
   it('forgets a key once its window has passed', () => {
     const clock = createFakeClock('2026-09-19T08:00:00.000Z');
     const limiter = createRateLimiter({ limit: 1, windowMs: 60_000, clock });
 
-    expect(limiter.consume('a').allowed).toBe(true);
+    limiter.record('a');
     clock.advance(59_000);
-    expect(limiter.consume('a')).toEqual({ allowed: false, retryAfterMs: 1_000 });
+    expect(limiter.check('a')).toEqual({ allowed: false, retryAfterMs: 1_000 });
     clock.advance(1_000);
-    expect(limiter.consume('a').allowed).toBe(true);
+    expect(limiter.check('a').allowed).toBe(true);
+  });
+
+  it('starts a fresh window on the first strike after one expired', () => {
+    const clock = createFakeClock('2026-09-19T08:00:00.000Z');
+    const limiter = createRateLimiter({ limit: 1, windowMs: 60_000, clock });
+
+    limiter.record('a');
+    clock.advance(60_000);
+    limiter.record('a');
+
+    expect(limiter.check('a')).toEqual({ allowed: false, retryAfterMs: 60_000 });
   });
 });

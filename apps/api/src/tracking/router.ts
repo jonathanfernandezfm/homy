@@ -1,6 +1,6 @@
 import { logSourceSchema } from '@homy/domain';
 import { z } from 'zod';
-import { authedProcedure, router } from '../platform/trpc.js';
+import { authedProcedure, idSchema, router } from '../platform/trpc.js';
 import { logByQr } from './application/log-by-qr.js';
 import { logChore } from './application/log-chore.js';
 import { undoLog } from './application/undo-log.js';
@@ -16,7 +16,7 @@ export const trackingRouter = router({
   log: authedProcedure
     .input(
       z.object({
-        choreId: z.string().min(1),
+        choreId: idSchema,
         source: logSourceSchema,
         doneAt: z.date().nullish(),
       }),
@@ -37,6 +37,6 @@ export const trackingRouter = router({
     ),
 
   undo: authedProcedure
-    .input(z.object({ logId: z.string().min(1) }))
+    .input(z.object({ logId: idSchema }))
     .mutation(({ ctx, input }) => undoLog(ctx.deps, { logId: input.logId, userId: ctx.userId })),
 });

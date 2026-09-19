@@ -50,13 +50,17 @@ export function createMemberRepository(db: Database): MemberRepository {
     },
 
     async lockById(id) {
+      // `no key update`, never `update`: a `points_entry`, `chore_log` or `task`
+      // referencing this membership takes a foreign-key `key share` lock on it,
+      // which `for update` would block and `for no key update` does not. Nothing
+      // that takes this lock changes the membership's key columns (spec §9).
       return first(
         await db
           .select(memberColumns)
           .from(membership)
           .where(eq(membership.id, id))
           .limit(1)
-          .for('update'),
+          .for('no key update'),
       );
     },
 

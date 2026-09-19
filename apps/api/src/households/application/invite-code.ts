@@ -1,8 +1,8 @@
-import { generateInviteCode } from '@homy/domain';
+import { generateInviteCode, type RandomIndex } from '@homy/domain';
 import { isUniqueViolation } from '../../platform/db/errors.js';
 import { AppError } from '../../platform/errors.js';
 
-/** Six random characters collide rarely; ten tries makes it a non-event. */
+/** Eight random characters collide rarely; ten tries makes it a non-event. */
 const MAX_ATTEMPTS = 10;
 
 /**
@@ -10,7 +10,7 @@ const MAX_ATTEMPTS = 10;
  * checking first, which would still race two households created at once.
  */
 export async function withFreshInviteCode<T>(
-  random: () => number,
+  random: RandomIndex,
   write: (inviteCode: string) => Promise<T>,
 ): Promise<T> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {

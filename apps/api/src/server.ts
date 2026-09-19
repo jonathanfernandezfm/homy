@@ -1,10 +1,12 @@
 import { isQrToken } from '@homy/domain';
+import { getConnInfo } from '@hono/node-server/conninfo';
 import { trpcServer } from '@hono/trpc-server';
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import { cors } from 'hono/cors';
 import type { Auth } from './auth/auth.js';
 import { resolveUserId } from './auth/session.js';
 import { renderQrLanding, renderQrNotFound } from './chores/infra/qr-landing.js';
+import { CLIENT_IP_HEADER, resolveClientIp } from './platform/client-ip.js';
 import type { AppDeps } from './platform/deps.js';
 import { appRouter } from './router.js';
 import { API_VERSION } from './version.js';
@@ -13,15 +15,52 @@ export interface ServerOptions {
   readonly deps: AppDeps;
   readonly auth: Auth;
   readonly trustedOrigins: readonly string[];
+  /** `TRUST_PROXY`; off means forwarding headers are ignored entirely (§7). */
+  readonly trustProxy?: boolean;
   readonly version?: string;
+}
+
+/** The peer address of the connection, or `null` when there is no socket. */
+function socketAddress(c: Context): string | null {
+  try {
+    return getConnInfo(c).remote.address ?? null;
+  } catch {
+    // An in-process request (`app.request()`) has no connection to ask.
+    return null;
+  }
+}
+
+/**
+ * Hands the resolved address to better-auth on a header of our own, and drops
+ * any copy the caller sent: better-auth reads exactly this header, so its rate
+ * limiter and ours end up keyed on the same client.
+ */
+function withClientIp(request: Request, clientIp: string | null): Request {
+  const headers = new Headers(request.headers);
+  headers.delete(CLIENT_IP_HEADER);
+  if (clientIp !== null) headers.set(CLIENT_IP_HEADER, clientIp);
+  return new Request(request, { headers });
 }
 
 /**
  * The HTTP surface, built from its dependencies so tests can drive the whole
  * app — auth included — through `app.request()` without opening a socket.
  */
-export function createServer({ deps, auth, trustedOrigins, version }: ServerOptions): Hono {
+export function createServer({
+  deps,
+  auth,
+  trustedOrigins,
+  trustProxy = false,
+  version,
+}: ServerOptions): Hono {
   const app = new Hono();
+
+  const clientIpOf = (c: Context): string | null =>
+    resolveClientIp({
+      headers: c.req.raw.headers,
+      remoteAddress: socketAddress(c),
+      trustProxy,
+    });
 
   app.use(
     '*',
@@ -44,7 +83,9 @@ export function createServer({ deps, auth, trustedOrigins, version }: ServerOpti
     return c.html(renderQrLanding(token));
   });
 
-  app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
+  app.on(['GET', 'POST'], '/api/auth/*', (c) =>
+    auth.handler(withClientIp(c.req.raw, clientIpOf(c))),
+  );
 
   app.use(
     '/trpc/*',
@@ -54,6 +95,7 @@ export function createServer({ deps, auth, trustedOrigins, version }: ServerOpti
       createContext: async (_opts, c) => ({
         deps,
         userId: await resolveUserId(auth, c.req.raw.headers),
+        clientIp: clientIpOf(c),
       }),
     }),
   );

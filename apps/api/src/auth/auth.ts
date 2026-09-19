@@ -1,6 +1,7 @@
 import { expo } from '@better-auth/expo';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { CLIENT_IP_HEADER } from '../platform/client-ip.js';
 import { account, session, user, verification } from '../platform/db/schema.js';
 import type { Database } from '../platform/db/types.js';
 
@@ -35,6 +36,19 @@ export function createAuth(options: AuthOptions) {
       provider: 'pg',
       schema: { user, session, account, verification },
     }),
+    advanced: {
+      // better-auth would otherwise read `X-Forwarded-For` itself, which any
+      // client can write: a rotating value dodges the limits below, and a
+      // multi-valued one resolves to no address at all and drops every caller
+      // into one shared bucket. `createServer` resolves the address once — from
+      // the socket, or from the proxy chain when `TRUST_PROXY` is on — and
+      // hands it over on this header, which it strips from incoming requests.
+      ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
+      // better-auth turns the origin check off by itself when `NODE_ENV` says
+      // `test`. Pinning it keeps the CSRF rule identical everywhere, including
+      // in the tests that prove a foreign origin is refused.
+      disableOriginCheck: false,
+    },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: MIN_PASSWORD_LENGTH,

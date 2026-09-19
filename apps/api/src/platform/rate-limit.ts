@@ -2,12 +2,20 @@ import type { Clock } from './clock.js';
 
 export interface RateLimitVerdict {
   readonly allowed: boolean;
-  /** How long the caller must wait; `0` when the call was allowed. */
+  /** How long the caller must wait; `0` when the call is allowed. */
   readonly retryAfterMs: number;
 }
 
+/**
+ * Deliberately split in two: the caller asks `check` *before* doing the work
+ * and `record` only when the work failed, so a limiter can count failures
+ * without charging the people who get it right.
+ */
 export interface RateLimiter {
-  consume(key: string): RateLimitVerdict;
+  /** The verdict for `key`, counting nothing. */
+  check(key: string): RateLimitVerdict;
+  /** Counts one strike against `key`. */
+  record(key: string): void;
 }
 
 export interface RateLimiterOptions {
@@ -23,27 +31,34 @@ interface Window {
 
 /**
  * Fixed-window counter held in this process only. Enough for a self-hosted
- * single-node MVP; a shared store is the obvious upgrade when the API scales out.
+ * single-node MVP; a shared store is the obvious upgrade when the API scales
+ * out, because these counters reset whenever the process restarts.
  */
 export function createRateLimiter({ limit, windowMs, clock }: RateLimiterOptions): RateLimiter {
   const windows = new Map<string, Window>();
 
+  /** The live window for `key`, or `undefined` once it has rolled over. */
+  function currentWindow(key: string, now: number): Window | undefined {
+    const window = windows.get(key);
+    if (window === undefined || now - window.startedAt >= windowMs) return undefined;
+    return window;
+  }
+
   return {
-    consume(key) {
+    check(key) {
       const now = clock.now().getTime();
-      const window = windows.get(key);
+      const window = currentWindow(key, now);
 
-      if (window === undefined || now - window.startedAt >= windowMs) {
-        windows.set(key, { count: 1, startedAt: now });
-        return { allowed: true, retryAfterMs: 0 };
-      }
+      if (window === undefined || window.count < limit) return { allowed: true, retryAfterMs: 0 };
+      return { allowed: false, retryAfterMs: window.startedAt + windowMs - now };
+    },
 
-      if (window.count >= limit) {
-        return { allowed: false, retryAfterMs: window.startedAt + windowMs - now };
-      }
+    record(key) {
+      const now = clock.now().getTime();
+      const window = currentWindow(key, now);
 
-      window.count += 1;
-      return { allowed: true, retryAfterMs: 0 };
+      if (window === undefined) windows.set(key, { count: 1, startedAt: now });
+      else window.count += 1;
     },
   };
 }

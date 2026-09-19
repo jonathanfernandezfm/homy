@@ -73,7 +73,9 @@ export async function updateChore(deps: AppDeps, input: UpdateChoreInput): Promi
 
   return deps.transaction(async (repos) => {
     // Held for the whole edit, so an edit and a log of the same chore cannot
-    // both decide what its one open task should be.
+    // both decide what its one open task should be. The chore comes before its
+    // tasks in the global lock order (household → membership → chore →
+    // chore_log → task, spec §9) and this edit takes nothing before it.
     await repos.chores.lockById(choreId);
     const before = await requireChore(repos, householdId, choreId);
     await assertAssignable(repos, householdId, values.assignment);

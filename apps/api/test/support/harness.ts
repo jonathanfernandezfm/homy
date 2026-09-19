@@ -1,4 +1,5 @@
-import { INVITE_CODE_ALPHABET, INVITE_CODE_LENGTH } from '@homy/domain';
+import { randomInt } from 'node:crypto';
+import { INVITE_CODE_ALPHABET, INVITE_CODE_LENGTH, type RandomIndex } from '@homy/domain';
 import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { createFakeClock, type FakeClock } from '../../src/platform/clock.js';
 import type { Database } from '../../src/platform/db/types.js';
@@ -26,16 +27,17 @@ interface ScriptedRandom {
 }
 
 /**
- * Turns scripted invite codes into the `[0, 1)` stream `generateInviteCode`
+ * Turns scripted invite codes into the index stream `generateInviteCode`
  * consumes, so a test can force a code collision without stubbing the domain.
+ * Once the script runs out the draws are random again.
  */
-function scriptedRandom(state: ScriptedRandom): () => number {
-  return () => {
+function scriptedRandom(state: ScriptedRandom): RandomIndex {
+  return (exclusiveMax) => {
     const code = state.codes[Math.floor(state.draws / INVITE_CODE_LENGTH)];
     const charIndex = state.draws % INVITE_CODE_LENGTH;
     state.draws += 1;
-    if (code === undefined) return Math.random();
-    return INVITE_CODE_ALPHABET.indexOf(code.charAt(charIndex)) / INVITE_CODE_ALPHABET.length;
+    if (code === undefined) return randomInt(exclusiveMax);
+    return INVITE_CODE_ALPHABET.indexOf(code.charAt(charIndex));
   };
 }
 

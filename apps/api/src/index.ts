@@ -21,6 +21,7 @@ async function main(): Promise<void> {
       trustedOrigins: config.trustedOrigins,
     }),
     trustedOrigins: config.trustedOrigins,
+    trustProxy: config.trustProxy,
   });
 
   const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
