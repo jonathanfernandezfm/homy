@@ -32,18 +32,25 @@ export function fairnessLabel(balanceScore: number): FairnessLabel {
  * silent member visibly tilts the household.
  */
 export function fairness(efforts: readonly MemberEffort[]): Fairness {
-  const total = efforts.reduce((sum, entry) => sum + entry.effort, 0);
-  const shares = efforts.map((entry) => ({
+  // A negative effort should never happen, but a caller passing one through
+  // must not be able to drag another member's share below zero or above one.
+  const credited = efforts.map((entry) => Math.max(0, entry.effort));
+  const total = credited.reduce((sum, value) => sum + value, 0);
+  const validTotal = Number.isFinite(total) && total > 0;
+  const shares = efforts.map((entry, index) => ({
     memberId: entry.memberId,
     effort: entry.effort,
-    share: total === 0 ? 0 : entry.effort / total,
+    share: validTotal ? (credited[index] ?? 0) / total : 0,
   }));
 
   const memberCount = efforts.length;
-  if (memberCount < 2 || total === 0) return { shares, balanceScore: null, label: null };
+  if (memberCount < 2 || !validTotal) return { shares, balanceScore: null, label: null };
 
   const fairShare = 1 / memberCount;
   const deviation = shares.reduce((sum, entry) => sum + Math.abs(entry.share - fairShare), 0);
-  const balanceScore = Math.round(100 * (1 - deviation / (2 * (1 - fairShare))));
+  const rawScore = Math.round(100 * (1 - deviation / (2 * (1 - fairShare))));
+  // Clamping through Math.max/Math.min also folds a rounding artifact of -0
+  // into a plain +0.
+  const balanceScore = Math.min(100, Math.max(0, rawScore));
   return { shares, balanceScore, label: fairnessLabel(balanceScore) };
 }

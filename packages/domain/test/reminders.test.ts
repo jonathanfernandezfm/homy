@@ -45,6 +45,18 @@ describe('isRemindable', () => {
       false,
     );
   });
+
+  it('refuses a malformed dueOn instead of nudging on a NaN day count', () => {
+    expect(remindable({ dueOn: 'garbage' as unknown as typeof dueOn })).toBe(false);
+  });
+
+  it('refuses a malformed today instead of nudging on a NaN day count', () => {
+    expect(remindable({ today: 'garbage' as unknown as typeof dueOn })).toBe(false);
+  });
+
+  it('refuses a malformed lastRemindedOn', () => {
+    expect(remindable({ lastRemindedOn: 'garbage' as unknown as typeof dueOn })).toBe(false);
+  });
 });
 
 describe('reminderTone', () => {

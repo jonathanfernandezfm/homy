@@ -47,9 +47,17 @@ export const AVATAR_KEYS = [
 export const avatarKeySchema = z.enum(AVATAR_KEYS);
 export type AvatarKey = z.infer<typeof avatarKeySchema>;
 
+/**
+ * IANA zone names are `Area/Location[/Location...]`, or the special `UTC`.
+ * This rejects fixed offsets (`+05:00`, `-0330`) and abbreviations (`EST`,
+ * `CET`) that `Intl.DateTimeFormat` otherwise accepts as a loose alias.
+ */
+const TIME_ZONE_SHAPE = /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)+$|^UTC$/;
+
 /** The runtime is the only authority on which IANA zones it actually knows. */
 export function isTimeZone(value: unknown): boolean {
   if (typeof value !== 'string' || value.length === 0) return false;
+  if (!TIME_ZONE_SHAPE.test(value)) return false;
   try {
     new Intl.DateTimeFormat('en-US', { timeZone: value });
     return true;

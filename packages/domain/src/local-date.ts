@@ -221,10 +221,24 @@ export function toLocalDate(instant: Date, timeZone: string): LocalDate {
   return localDateOf(year, month, day);
 }
 
+const HOURS_PER_DAY = 24;
+
 /** The wall-clock `HH:mm` an instant falls on in `timeZone`. */
 export function localTimeOf(instant: Date, timeZone: string): LocalTime {
+  // `hourCycle: 'h23'` asks for a 00-23 clock, but an engine that ignores it
+  // (seen on Hermes) answers with a 12-hour clock and a `dayPeriod` part
+  // instead. Reading `hour` off that silently would misread noon as midnight,
+  // so this fails loudly rather than guessing which 12 hours were meant.
+  const hasDayPeriod = zonedFormatter(timeZone)
+    .formatToParts(instant)
+    .some((part) => part.type === 'dayPeriod');
+  if (hasDayPeriod) {
+    throw new RangeError(`Zone ${timeZone} produced a 12-hour clock; hourCycle 'h23' was ignored`);
+  }
+
   const { hour, minute } = zonedPartsOf(instant, timeZone);
-  return `${pad(hour, 2)}:${pad(minute, 2)}`;
+  // Defensive: some engines report midnight as hour 24 even under 'h23'.
+  return `${pad(hour % HOURS_PER_DAY, 2)}:${pad(minute, 2)}`;
 }
 
 const LOCAL_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;

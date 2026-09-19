@@ -28,10 +28,12 @@ function wants(recipient: Recipient, pref: PrefKey | null): boolean {
 }
 
 /**
- * A chore was logged. Everybody else in the household hears about it — unless
- * the logger is on a run, in which case the nudge **replaces** that notification
- * for every other member and answers to the fairness switch instead of the
- * activity one (spec §5).
+ * A chore was logged. Everybody else in the household hears about it. A
+ * logger on a run additionally earns each recipient a nudge instead of the
+ * plain notification, but only for a recipient whose fairness switch is on;
+ * one whose fairness switch is off still hears the plain activity notice as
+ * long as that switch is on, so nudging never leaves them with nothing
+ * (spec §5). Either way, a recipient hears about one log exactly once.
  */
 async function onChoreLogged(deps: AppDeps, event: ChoreLoggedEvent): Promise<void> {
   const [chore, household, members] = await Promise.all([
@@ -47,14 +49,17 @@ async function onChoreLogged(deps: AppDeps, event: ChoreLoggedEvent): Promise<vo
     threshold: household.streakThreshold,
     memberCount: members.length,
   });
-  const pref: PrefKey = nudging ? 'notifyFairness' : 'notifyActivity';
   const others = members.filter(
-    (member) => member.memberId !== event.memberId && wants(member, pref),
+    (member) =>
+      member.memberId !== event.memberId &&
+      (nudging
+        ? member.notifyFairness || wants(member, 'notifyActivity')
+        : wants(member, 'notifyActivity')),
   );
 
   const actorName = actor?.name ?? '';
-  await deliverNotifications(deps, others, () =>
-    nudging
+  await deliverNotifications(deps, others, (recipient) =>
+    nudging && recipient.notifyFairness
       ? {
           kind: 'streak_nudge',
           householdId: event.householdId,

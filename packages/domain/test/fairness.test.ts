@@ -80,6 +80,37 @@ describe('fairness', () => {
     expect(result.label).toBe(label);
   });
 
+  it('normalizes a -0 balance score to a plain 0', () => {
+    const result = fairness([
+      { memberId: 'a', effort: 1 },
+      { memberId: 'b', effort: 0 },
+      { memberId: 'c', effort: 0 },
+      { memberId: 'd', effort: 0 },
+      { memberId: 'e', effort: 0 },
+      { memberId: 'f', effort: 0 },
+    ]);
+    expect(Object.is(result.balanceScore, 0)).toBe(true);
+  });
+
+  it('treats a negative effort as zero instead of dragging the score below 0', () => {
+    const result = fairness([
+      { memberId: 'a', effort: -10 },
+      { memberId: 'b', effort: 20 },
+    ]);
+    expect(result.balanceScore).not.toBeNull();
+    expect(result.balanceScore).toBeGreaterThanOrEqual(0);
+    expect(result.balanceScore).toBeLessThanOrEqual(100);
+  });
+
+  it('has nothing to say when the total is not finite', () => {
+    const result = fairness([
+      { memberId: 'a', effort: Number.NaN },
+      { memberId: 'b', effort: 5 },
+    ]);
+    expect(result.balanceScore).toBeNull();
+    expect(result.label).toBeNull();
+  });
+
   it('keeps shares in the order they were given and sums them to one', () => {
     const result = fairness([
       { memberId: 'c', effort: 30 },

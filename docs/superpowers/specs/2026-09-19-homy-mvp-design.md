@@ -183,8 +183,11 @@ type Assignment =
 **Streak nudge**
 
 - `currentStreak(logs, choreId)`: number of most-recent consecutive logs of that chore by the same member.
-- When a log makes `streak ≥ threshold` and `streak % threshold === 0`, and the household has ≥2 members,
-  other members (with `notifyFairness`) get a nudge instead of the plain activity notification.
+- When a log makes `streak ≥ threshold` and `streak % threshold === 0`, and the household has ≥2 members, each
+  other member is offered the nudge instead of the plain activity notification, but only actually gets it if
+  their `notifyFairness` is on. A recipient whose `notifyFairness` is off still gets the plain activity
+  notification as long as their `notifyActivity` is on; one with both off gets neither. Either way, a recipient
+  hears about one log at most once.
 
 **Fairness**
 
@@ -271,7 +274,7 @@ household, exactly as they answer for an id nobody ever issued.
 | Kind | Trigger | Recipients | Pref |
 |------|---------|-----------|------|
 | activity | chore logged | other members | `notifyActivity` |
-| streak nudge | streak hits threshold multiple | other members (replaces activity) | `notifyFairness` |
+| streak nudge | streak hits threshold multiple | other members with `notifyFairness` on (replaces activity for them only; a member with it off still gets plain activity if `notifyActivity` is on) | `notifyFairness` |
 | reminder | scheduler tick, §3.1 | assignee / all | `notifyReminders` |
 | pass | task passed | receiver | always |
 | kudos | reaction added | log author | `notifyKudos` |

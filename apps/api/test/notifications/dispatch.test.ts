@@ -155,7 +155,7 @@ describe('streak nudges', () => {
     expect(push.sent.map((message) => message.data.kind)).toEqual(['activity', 'streak_nudge']);
   });
 
-  it('is gated by the fairness switch, and replaces activity even then', async () => {
+  it('falls back to the plain activity notification when fairness is off but activity stays on', async () => {
     const { deps, push } = harness();
     const { household, owner, members } = await seedWithDevices(1);
     const other = members[0];
@@ -171,8 +171,57 @@ describe('streak nudges', () => {
     push.clear();
     await logTimes(owner.user.id, chore.chore.id, 1);
 
-    // The nudge is what this log was going to say; with fairness off it says nothing.
+    // The nudge is what this log was going to say; with fairness off it falls
+    // back to the plain activity notification, since that switch is still on.
+    expect(push.sent.map((message) => message.data.kind)).toEqual(['activity']);
+    expect(push.sent[0]?.token).toBe(`device-${other.user.id}`);
+  });
+
+  it('sends nothing for a nudging log when both fairness and activity are off', async () => {
+    const { deps, push } = harness();
+    const { household, owner, members } = await seedWithDevices(1);
+    const other = members[0];
+    if (other === undefined) throw new Error('expected another member');
+    await callerFor(deps, other.user.id).notifications.setPrefs({
+      householdId: household.id,
+      notifyFairness: false,
+      notifyActivity: false,
+    });
+    const caller = callerFor(deps, owner.user.id);
+    const chore = await caller.chores.create({ householdId: household.id, ...DISHES });
+
+    await logTimes(owner.user.id, chore.chore.id, 2);
+    push.clear();
+    await logTimes(owner.user.id, chore.chore.id, 1);
+
     expect(push.sent).toEqual([]);
+  });
+
+  it('sends each recipient exactly one notification, chosen by their own switches', async () => {
+    const { deps, push } = harness();
+    const { household, owner, members } = await seedWithDevices(2);
+    const [nudged, activityOnly] = members;
+    if (nudged === undefined || activityOnly === undefined) {
+      throw new Error('expected two other members');
+    }
+    await callerFor(deps, activityOnly.user.id).notifications.setPrefs({
+      householdId: household.id,
+      notifyFairness: false,
+    });
+    const caller = callerFor(deps, owner.user.id);
+    const chore = await caller.chores.create({ householdId: household.id, ...DISHES });
+
+    await logTimes(owner.user.id, chore.chore.id, 2);
+    push.clear();
+    await logTimes(owner.user.id, chore.chore.id, 1);
+
+    expect(push.sent).toHaveLength(2);
+    expect(push.sent.find((message) => message.token === `device-${nudged.user.id}`)).toMatchObject(
+      { data: { kind: 'streak_nudge' } },
+    );
+    expect(
+      push.sent.find((message) => message.token === `device-${activityOnly.user.id}`),
+    ).toMatchObject({ data: { kind: 'activity' } });
   });
 
   it('never nudges a household of one', async () => {

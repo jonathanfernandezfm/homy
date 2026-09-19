@@ -86,7 +86,13 @@ describe('localTimeSchema', () => {
 });
 
 describe('householdInputSchema', () => {
-  it.each(['Europe/Madrid', 'America/New_York', 'UTC'])('accepts the %o timezone', (timezone) => {
+  it.each([
+    'Europe/Madrid',
+    'America/New_York',
+    'UTC',
+    'America/Argentina/Buenos_Aires',
+    'Etc/GMT+5',
+  ])('accepts the %o timezone', (timezone) => {
     expect(householdInputSchema.parse({ name: 'Home', timezone })).toEqual({
       name: 'Home',
       timezone,
@@ -101,9 +107,12 @@ describe('householdInputSchema', () => {
     expect(householdInputSchema.safeParse({ name, timezone: 'UTC' }).success).toBe(false);
   });
 
-  it.each(['Not/A_Zone', 'Madrid', ''])('rejects the timezone %o', (timezone) => {
-    expect(householdInputSchema.safeParse({ name: 'Home', timezone }).success).toBe(false);
-  });
+  it.each(['Not/A_Zone', 'Madrid', '', '+05:00', '-0330', '+05', 'EST', 'CET'])(
+    'rejects the timezone %o',
+    (timezone) => {
+      expect(householdInputSchema.safeParse({ name: 'Home', timezone }).success).toBe(false);
+    },
+  );
 });
 
 describe('choreInputSchema', () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as domain from '../src/index.js';
 
 const date = (value: string) => domain.parseLocalDate(value);
@@ -81,5 +81,36 @@ describe('local dates', () => {
   it('rejects invalid instants and zones', () => {
     expect(() => domain.toLocalDate(new Date(Number.NaN), 'UTC')).toThrow();
     expect(() => domain.localTimeOf(new Date(), 'Not/A_Zone')).toThrow();
+  });
+
+  describe('localTimeOf hardening against an engine that ignores hourCycle', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('folds an hour of 24 back to 00, never returning "24:00"', () => {
+      vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts').mockReturnValue([
+        { type: 'year', value: '2024' },
+        { type: 'month', value: '01' },
+        { type: 'day', value: '01' },
+        { type: 'hour', value: '24' },
+        { type: 'minute', value: '00' },
+      ] as Intl.DateTimeFormatPart[]);
+
+      expect(domain.localTimeOf(new Date('2024-01-01T00:00:00Z'), 'UTC')).toBe('00:00');
+    });
+
+    it('throws a clear error when a dayPeriod part shows the clock is 12-hour', () => {
+      vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts').mockReturnValue([
+        { type: 'year', value: '2024' },
+        { type: 'month', value: '01' },
+        { type: 'day', value: '01' },
+        { type: 'dayPeriod', value: 'AM' },
+        { type: 'hour', value: '12' },
+        { type: 'minute', value: '00' },
+      ] as Intl.DateTimeFormatPart[]);
+
+      expect(() => domain.localTimeOf(new Date('2024-01-01T00:00:00Z'), 'UTC')).toThrow(RangeError);
+    });
   });
 });

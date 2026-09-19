@@ -42,6 +42,16 @@ describe('buildQrPayload', () => {
   it('refuses to print a payload for an unusable token', () => {
     expect(() => buildQrPayload('https://homy.example.com', 'short')).toThrow(RangeError);
   });
+
+  it('trims a huge run of trailing slashes without quadratic backtracking', () => {
+    const publicUrl = `${'/'.repeat(100000)}x`;
+    const start = Date.now();
+    const payload = buildQrPayload(publicUrl, token);
+    const elapsed = Date.now() - start;
+
+    expect(elapsed).toBeLessThan(200);
+    expect(payload).toBe(`${publicUrl}/q/${token}`);
+  });
 });
 
 describe('parseQrPayload', () => {

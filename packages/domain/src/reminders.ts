@@ -27,8 +27,10 @@ export function isRemindable({
   reminderTime,
 }: RemindableInput): boolean {
   const age = diffDays(dueOn, today);
+  if (!Number.isInteger(age)) return false;
   if (age < 0 || age > REMINDER_TRAIL_DAYS) return false;
   if (lastRemindedOn !== null && lastRemindedOn !== undefined) {
+    if (!Number.isInteger(diffDays(lastRemindedOn, today))) return false;
     if (compareLocalDate(lastRemindedOn, today) >= 0) return false;
   }
   return compareLocalTime(localTime, reminderTime) >= 0;

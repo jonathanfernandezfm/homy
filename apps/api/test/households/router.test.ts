@@ -1,3 +1,4 @@
+import { TRPCError } from '@trpc/server';
 import { describe, expect, it } from 'vitest';
 import { joinHousehold } from '../../src/households/application/join-household.js';
 import { type AppDeps, createDeps, type JoinLimitBudgets } from '../../src/platform/deps.js';
@@ -415,6 +416,28 @@ describe('households router', () => {
       'TOO_MANY_REQUESTS',
       'rate_limited',
     );
+  });
+
+  it('validates defaultReminderTime as HH:mm before it reaches the database', async () => {
+    const { deps } = harness();
+    const { household, owner } = await seedHousehold(harness());
+    const caller = callerFor(deps, owner.user.id);
+
+    for (const badTime of ['9:00', '24:00', '12:60']) {
+      const error = await caller.households
+        .update({ householdId: household.id, patch: { defaultReminderTime: badTime as never } })
+        .then(() => null)
+        .catch((caught: unknown) => caught);
+      expect(error, `expected ${badTime} to be rejected`).toBeInstanceOf(TRPCError);
+      expect((error as TRPCError).code).toBe('BAD_REQUEST');
+    }
+
+    await expect(
+      caller.households.update({
+        householdId: household.id,
+        patch: { defaultReminderTime: '09:00' },
+      }),
+    ).resolves.toMatchObject({ defaultReminderTime: '09:00' });
   });
 
   it('exposes the failure reason to clients in the error data', async () => {
