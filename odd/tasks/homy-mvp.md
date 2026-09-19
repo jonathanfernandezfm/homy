@@ -32,7 +32,7 @@ Mobile: functional checks (`tsc --noEmit`, Biome, `expo export --platform web`, 
 
 ## Tasks
 
-- [ ] **T1 Workspace scaffold** — pnpm workspace, tsconfig base, Biome, Vitest, root scripts, `.gitignore`, `.env.example`, compose file with Postgres. Check: `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm test` all green on empty packages.
+- [x] **T1 Workspace scaffold** — pnpm workspace, tsconfig base, Biome, Vitest, root scripts, `.gitignore`, `.env.example`, compose file with Postgres. Check: `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm test` all green on empty packages.
 - [ ] **T2 Domain package (TDD)** — spec §3.1 entirely: local-date helpers, recurrence, assignment/rotation, logging/pass point math, streaks, fairness, reminders eligibility, invite codes, QR payload parsing, entitlements, catalog, zod schemas. Check: domain tests green, typecheck.
 - [ ] **T3 API foundation + households (TDD)** — Drizzle schema + migrations for all tables, PGlite test harness, config, better-auth, tRPC context/middlewares, `me` + `households` routers, Hono server with `/health`. Check: api tests green, server boots against compose Postgres, `/health` 200.
 - [ ] **T4 Chores + tracking + points + activity (TDD)** — `chores`, `tracking` (log/logByQr/undo), `points`, `activity` routers and use-cases, `/q/:token` landing. Check: api tests green.
@@ -61,7 +61,8 @@ Mobile: functional checks (`tsc --noEmit`, Biome, `expo export --platform web`, 
 ## Progress / evidence
 
 - 2026-09-19: Spec written. Ledger created. No code yet.
+- 2026-09-19: T1 done — install/typecheck/lint/test green (TypeScript 7.0.2, Vitest 5, Biome 2.5, zod 4.6). Parent spot-check: `pnpm test` green. Asset research saved to `docs/research/asset-sources.md`.
 
 ## Next step
 
-T1.
+T2.
