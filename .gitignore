@@ -1,0 +1,16 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+.expo
+coverage
+*.tsbuildinfo
+.turbo
+
+# native build outputs (apps/mobile, once created)
+apps/mobile/android
+apps/mobile/ios
+
+# agent tooling
+.atl/
