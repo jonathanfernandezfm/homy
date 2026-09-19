@@ -1,16 +1,7 @@
 import type { ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Placeholder } from '../../src/features/scaffold/placeholder';
+import { SignInContainer } from '../../src/features/auth/sign-in-container';
 
-/** Email + password sign-in. Filled in by T8. */
+/** Email + password sign-in. */
 export default function SignInRoute(): ReactElement {
-  const { t } = useTranslation();
-  return (
-    <Placeholder
-      title={t('auth.signIn')}
-      caption={t('auth.welcomeCaption')}
-      body={t('auth.welcomeBody')}
-      sprig="fern"
-    />
-  );
+  return <SignInContainer />;
 }

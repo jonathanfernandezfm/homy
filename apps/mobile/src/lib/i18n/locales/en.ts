@@ -52,6 +52,36 @@ export const en = {
     name: 'Your name',
     haveAccount: 'Already have an account?',
     noAccount: 'New here?',
+    signInTitle: 'Welcome back',
+    signInCaption: 'verb · to step through your own front door',
+    signUpTitle: 'Make yourself at home',
+    signUpCaption: 'noun · the first of a household',
+    namePlaceholder: 'Ana',
+    emailPlaceholder: 'you@example.com',
+    passwordHint: 'At least {{count}} characters.',
+    signOut: 'Sign out',
+    notYou: 'Not you?',
+    /** Field-level problems, keyed by `CredentialProblem`. */
+    validation: {
+      nameRequired: 'Homy needs something to call you.',
+      nameTooLong: 'A little shorter, please — {{count}} characters at most.',
+      emailRequired: 'Your email address goes here.',
+      emailInvalid: 'That does not look like an email address.',
+      emailTooLong: 'That address is too long to be real.',
+      passwordRequired: 'Your password goes here.',
+      passwordTooShort: 'At least {{count}} characters, to keep the house shut.',
+    },
+    /** Answers from `/api/auth/*`, keyed by `AuthErrorKey`. */
+    errors: {
+      invalidCredentials: 'That email and password do not go together.',
+      emailTaken: 'There is already an account with that address. Sign in instead?',
+      invalidEmail: 'That address was refused. Check it for a typo.',
+      passwordTooShort: 'That password is shorter than this home allows.',
+      passwordTooLong: 'That password is longer than this home allows.',
+      rateLimited: 'Too many tries. Give it a few minutes.',
+      unreachable: 'Homy cannot reach your home server. Check the connection and try again.',
+      generic: 'Something went wrong on our side. Try again in a moment.',
+    },
   },
 
   onboarding: {
@@ -62,15 +92,38 @@ export const en = {
     joinHousehold: 'Join with a code',
     joinHouseholdBody: 'Someone already started one and sent you eight letters.',
     householdName: 'What do you call home?',
+    householdNamePlaceholder: 'The Ruiz house',
+    householdNameRequired: 'Give your home a name — anything you all call it.',
     timezone: 'Time zone',
+    timezoneDetected: 'Taken from this device. You can change it in settings later.',
     pickChoresTitle: 'Pick your chores',
     pickChoresCaption: 'you can add, rename or retire any of them later',
+    pickChoresBody: 'The usual ones are already ticked. Tap to add or drop any of them.',
+    pickChoresCount: '{{count}} chosen',
+    pickChoresNone: 'Nothing ticked yet — you can also start empty and add chores later.',
+    createIt: 'Create our home',
     inviteCode: 'Invite code',
+    inviteCodePlaceholder: 'ABCD-EFGH',
+    inviteCodeHint: 'Eight letters and numbers. Dashes and capitals do not matter.',
+    inviteCodeRequired: 'Eight characters, as they were sent to you.',
+    joinIt: 'Join this home',
     notificationsTitle: 'Want a gentle nudge?',
     notificationsCaption: 'never more than one per chore, never at night',
     notificationsBody:
       'Homy can tell you when a chore is waiting for you, and when somebody thanks you.',
+    notificationsAsk: 'Your phone will ask for permission the next time you open Homy.',
+    notificationsWeb: 'Nudges travel to the phone app. This browser preview will not buzz.',
     enableNotifications: 'Yes, nudge me',
+  },
+
+  /** The session gate, when the API takes too long or does not answer at all. */
+  connection: {
+    loadingTitle: 'Opening up',
+    loadingBody: 'Getting your home in order.',
+    unreachableTitle: 'Cannot reach your home',
+    unreachableCaption: 'noun · a door that nobody is answering',
+    unreachableBody:
+      'Homy could not reach the server at {{url}}. It may be starting up, or the address may be wrong.',
   },
 
   home: {

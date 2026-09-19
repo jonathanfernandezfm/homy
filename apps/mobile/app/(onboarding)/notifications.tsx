@@ -1,17 +1,7 @@
 import type { ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Placeholder } from '../../src/features/scaffold/placeholder';
+import { NotificationPrimerContainer } from '../../src/features/onboarding/notification-primer-container';
 
-/** Asks before the OS does, so a "no" is not permanent. Filled in by T8. */
+/** Asks before the OS does, so a "no" is not permanent. */
 export default function NotificationPrimerRoute(): ReactElement {
-  const { t } = useTranslation();
-  return (
-    <Placeholder
-      title={t('onboarding.notificationsTitle')}
-      caption={t('onboarding.notificationsCaption')}
-      body={t('onboarding.notificationsBody')}
-      pose="sitting"
-      sprig="olive"
-    />
-  );
+  return <NotificationPrimerContainer />;
 }

@@ -1,17 +1,7 @@
 import type { ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Placeholder } from '../../src/features/scaffold/placeholder';
+import { OnboardingStartContainer } from '../../src/features/onboarding/start-container';
 
-/** Create a home or join one with a code. Filled in by T8. */
+/** Create a home or join one with a code. */
 export default function OnboardingStartRoute(): ReactElement {
-  const { t } = useTranslation();
-  return (
-    <Placeholder
-      title={t('onboarding.startTitle')}
-      caption={t('onboarding.startCaption')}
-      body={t('onboarding.createHouseholdBody')}
-      pose="peeking"
-      sprig="olive"
-    />
-  );
+  return <OnboardingStartContainer />;
 }

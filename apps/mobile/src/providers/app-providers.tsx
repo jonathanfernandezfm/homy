@@ -1,10 +1,14 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { ThemeProvider } from 'expo-router';
+import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { router, ThemeProvider } from 'expo-router';
 import { type ReactElement, type ReactNode, useState } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { navigationTheme } from '../design/theme';
+import { currentRouteSegment } from '../features/session/current-route';
+import { forgetPreviousIdentity } from '../features/session/identity';
+import { createUnauthorizedHandler } from '../features/session/unauthorized';
+import { authClient } from '../lib/auth-client';
 import { i18n, initI18n } from '../lib/i18n';
 import { createApiClient, createQueryClient, TRPCProvider } from '../lib/trpc';
 
@@ -30,10 +34,38 @@ import { createApiClient, createQueryClient, TRPCProvider } from '../lib/trpc';
 // scope is the only thing that runs before React does.
 initI18n();
 
+/**
+ * The query client, together with what the app does about a session the server
+ * has stopped accepting.
+ *
+ * They are built in one place because they need each other: the handler forgets
+ * the cache, and the cache is what reports the `UNAUTHORIZED` to the handler.
+ * The imperative `router` rather than `useRouter`, because the cache outlives
+ * any component that could hold a hook.
+ */
+function createAppQueryClient(): QueryClient {
+  let client: QueryClient | null = null;
+
+  const handleUnauthorized = createUnauthorizedHandler({
+    signOut: async () => {
+      await authClient.signOut();
+    },
+    forget: () => {
+      if (client !== null) forgetPreviousIdentity(client);
+    },
+    navigate: (href) => router.replace(href),
+    // Read at the moment of the failure, not when the handler was built.
+    currentSegment: currentRouteSegment,
+  });
+
+  client = createQueryClient(() => void handleUnauthorized());
+  return client;
+}
+
 export function AppProviders({ children }: { children: ReactNode }): ReactElement {
   // Created once per app launch. A `useState` initialiser rather than a module
   // constant, so Fast Refresh does not keep a client bound to a dead fetcher.
-  const [queryClient] = useState(createQueryClient);
+  const [queryClient] = useState(createAppQueryClient);
   const [apiClient] = useState(createApiClient);
 
   return (

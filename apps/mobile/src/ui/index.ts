@@ -22,10 +22,12 @@ export * from './illustrations/cat';
 export * from './illustrations/paper-grain';
 export * from './illustrations/sprigs';
 // molecules
+export * from './molecules/choice-card';
 export * from './molecules/empty-state';
 export * from './molecules/inline-notice';
 export * from './molecules/list-row';
 export * from './molecules/section-header';
+export * from './molecules/selectable-tile';
 export * from './molecules/toast';
 // organisms
 export * from './organisms/screen';

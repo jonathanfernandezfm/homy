@@ -1,16 +1,7 @@
 import type { ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Placeholder } from '../../src/features/scaffold/placeholder';
+import { SignUpContainer } from '../../src/features/auth/sign-up-container';
 
-/** Account creation. Filled in by T8. */
+/** Account creation. */
 export default function SignUpRoute(): ReactElement {
-  const { t } = useTranslation();
-  return (
-    <Placeholder
-      title={t('auth.signUp')}
-      caption={t('auth.welcomeCaption')}
-      body={t('auth.welcomeBody')}
-      sprig="lavender"
-    />
-  );
+  return <SignUpContainer />;
 }

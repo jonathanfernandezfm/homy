@@ -1,7 +1,9 @@
 import type { ReactElement, ReactNode } from 'react';
 import {
+  KeyboardAvoidingView,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -21,6 +23,13 @@ export interface ScreenProps {
   readonly sprig?: SprigKind | null;
   readonly sprigSide?: 'left' | 'right';
   readonly padded?: boolean;
+  /**
+   * Lifts the content above the on-screen keyboard. On for anything with a
+   * text field whose submit button sits at the bottom — a sign-in form, the
+   * invite-code screen — and off everywhere else, because an empty
+   * `KeyboardAvoidingView` still measures itself on every frame.
+   */
+  readonly avoidKeyboard?: boolean;
   readonly onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
   readonly testID?: string;
 }
@@ -43,10 +52,26 @@ export function Screen({
   sprig = null,
   sprigSide = 'right',
   padded = true,
+  avoidKeyboard = false,
   onScroll,
   testID,
 }: ScreenProps): ReactElement {
   const content = padded ? <View style={styles.padded}>{children}</View> : children;
+
+  const body = scroll ? (
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={styles.scrollContent}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+      onScroll={onScroll}
+      scrollEventThrottle={16}
+    >
+      {content}
+    </ScrollView>
+  ) : (
+    <View style={styles.static}>{content}</View>
+  );
 
   return (
     <View style={styles.root} testID={testID}>
@@ -63,19 +88,18 @@ export function Screen({
         </View>
       )}
       <SafeAreaView style={styles.safe} edges={[...edges]}>
-        {scroll ? (
-          <ScrollView
-            style={styles.scroll}
-            contentContainerStyle={styles.scrollContent}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            onScroll={onScroll}
-            scrollEventThrottle={16}
+        {avoidKeyboard ? (
+          // `padding` on iOS only. Android resizes the window itself when the
+          // keyboard opens (`adjustResize`), so naming a behaviour there fights
+          // the platform; on web there is no software keyboard at all.
+          <KeyboardAvoidingView
+            style={styles.safe}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           >
-            {content}
-          </ScrollView>
+            {body}
+          </KeyboardAvoidingView>
         ) : (
-          <View style={styles.static}>{content}</View>
+          body
         )}
       </SafeAreaView>
     </View>
@@ -86,6 +110,11 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: colors.paper,
+    // The sprig hangs 24 px past the bottom edge on purpose. On web that grew
+    // the *document* by the same 24 px, so any screen could be dragged down to
+    // reveal a white strip under the paper. Clipping it is what the design meant
+    // by "anchored to the screen bottom" anyway.
+    overflow: 'hidden',
   },
   safe: {
     flex: 1,

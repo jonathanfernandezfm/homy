@@ -1,17 +1,7 @@
 import type { ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Placeholder } from '../../src/features/scaffold/placeholder';
+import { JoinHouseholdContainer } from '../../src/features/onboarding/join-container';
 
-/** Eight characters, case-insensitive, dashes forgiven. Filled in by T8. */
+/** Eight characters, case-insensitive, dashes forgiven. */
 export default function JoinHouseholdRoute(): ReactElement {
-  const { t } = useTranslation();
-  return (
-    <Placeholder
-      title={t('onboarding.joinHousehold')}
-      caption={t('onboarding.startCaption')}
-      body={t('onboarding.joinHouseholdBody')}
-      pose="peeking"
-      sprig="lavender"
-    />
-  );
+  return <JoinHouseholdContainer />;
 }

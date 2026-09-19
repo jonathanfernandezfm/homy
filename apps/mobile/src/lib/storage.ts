@@ -14,13 +14,48 @@ const PREFIX = 'homy.';
 
 export type StorageKey = 'activeHouseholdId' | 'language' | 'notificationPrimerSeen';
 
+/**
+ * Static web rendering (`web.output: 'static'` in `app.config.ts`) runs this
+ * bundle in Node to produce the HTML shell — and there `AsyncStorage` reaches
+ * for `window.localStorage`, which does not exist. The reads happen anyway,
+ * because a persisted store rehydrates the moment its module is evaluated.
+ *
+ * So off the browser and off a device, storage is a Map that lives for the
+ * length of the render and is thrown away with it. Nothing is lost: the HTML
+ * shell carries no state, and the real values are read again in the browser.
+ */
+const HAS_HOST_STORAGE = typeof window !== 'undefined';
+
+const ephemeral = new Map<string, string>();
+
+async function getRaw(key: string): Promise<string | null> {
+  if (!HAS_HOST_STORAGE) return ephemeral.get(key) ?? null;
+  return AsyncStorage.getItem(key);
+}
+
+async function setRaw(key: string, value: string): Promise<void> {
+  if (!HAS_HOST_STORAGE) {
+    ephemeral.set(key, value);
+    return;
+  }
+  await AsyncStorage.setItem(key, value);
+}
+
+async function removeRaw(key: string): Promise<void> {
+  if (!HAS_HOST_STORAGE) {
+    ephemeral.delete(key);
+    return;
+  }
+  await AsyncStorage.removeItem(key);
+}
+
 function fullKey(key: StorageKey): string {
   return `${PREFIX}${key}`;
 }
 
 export async function readValue(key: StorageKey): Promise<string | null> {
   try {
-    return await AsyncStorage.getItem(fullKey(key));
+    return await getRaw(fullKey(key));
   } catch {
     // A full disk or a locked keystore is not worth a crash: the app simply
     // starts as if it had never run before.
@@ -30,7 +65,7 @@ export async function readValue(key: StorageKey): Promise<string | null> {
 
 export async function writeValue(key: StorageKey, value: string): Promise<void> {
   try {
-    await AsyncStorage.setItem(fullKey(key), value);
+    await setRaw(fullKey(key), value);
   } catch {
     // Same reasoning: losing a preference is survivable, losing the screen is not.
   }
@@ -38,7 +73,7 @@ export async function writeValue(key: StorageKey, value: string): Promise<void> 
 
 export async function removeValue(key: StorageKey): Promise<void> {
   try {
-    await AsyncStorage.removeItem(fullKey(key));
+    await removeRaw(fullKey(key));
   } catch {
     // Ignored, as above.
   }
@@ -46,8 +81,7 @@ export async function removeValue(key: StorageKey): Promise<void> {
 
 /** The `StateStorage` shape Zustand's `persist` middleware expects. */
 export const zustandStorage = {
-  getItem: (name: string): Promise<string | null> => AsyncStorage.getItem(`${PREFIX}${name}`),
-  setItem: (name: string, value: string): Promise<void> =>
-    AsyncStorage.setItem(`${PREFIX}${name}`, value),
-  removeItem: (name: string): Promise<void> => AsyncStorage.removeItem(`${PREFIX}${name}`),
+  getItem: (name: string): Promise<string | null> => getRaw(`${PREFIX}${name}`),
+  setItem: (name: string, value: string): Promise<void> => setRaw(`${PREFIX}${name}`, value),
+  removeItem: (name: string): Promise<void> => removeRaw(`${PREFIX}${name}`),
 };

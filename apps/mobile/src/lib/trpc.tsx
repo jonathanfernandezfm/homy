@@ -1,5 +1,5 @@
 import type { AppRouter } from '@homy/api/router';
-import { QueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { createTRPCClient, httpBatchLink, type TRPCClientErrorLike } from '@trpc/client';
 import { createTRPCContext } from '@trpc/tanstack-react-query';
 import { Platform } from 'react-native';
@@ -35,10 +35,10 @@ export function reasonOf(error: unknown): string | null {
 }
 
 /**
- * An unauthenticated answer. Used here to stop React Query retrying a call
- * that will keep failing; sending the person back to sign-in on one of these
- * is T8's job, once a screen actually fetches something — `SessionGate`
- * currently redirects on the *session*, not on a failed procedure.
+ * An unauthenticated answer: a session that was revoked, expired, or signed
+ * with a secret this server no longer has. Two things follow from one — React
+ * Query stops retrying a call that will keep failing, and the app forgets the
+ * dead session and shows the sign-in screen (`features/session/unauthorized.ts`).
  */
 export function isUnauthenticated(error: unknown): boolean {
   if (error === null || typeof error !== 'object') return false;
@@ -46,8 +46,22 @@ export function isUnauthenticated(error: unknown): boolean {
   return data?.code === 'UNAUTHORIZED';
 }
 
-export function createQueryClient(): QueryClient {
+/**
+ * Called once per `UNAUTHORIZED`, from whichever query or mutation saw it. The
+ * caller owns what happens; this module only recognises the answer.
+ */
+export type UnauthorizedListener = () => void;
+
+export function createQueryClient(onUnauthorized: UnauthorizedListener): QueryClient {
+  // Both caches, because a stale session surfaces through whichever call the
+  // person made — a screen loading its data, or the button they just pressed.
+  const notice = (error: unknown): void => {
+    if (isUnauthenticated(error)) onUnauthorized();
+  };
+
   return new QueryClient({
+    queryCache: new QueryCache({ onError: notice }),
+    mutationCache: new MutationCache({ onError: notice }),
     defaultOptions: {
       queries: {
         // Chores and balances change when somebody else in the house taps a
