@@ -1,49 +1,114 @@
 # Homy
 
-Homy is a cozy, self-hostable household-chore tracker. Members of a household log chores in one
-tap, earn points, and see fairness stats so chores even out over time.
+Homy is a self-hosted household-chore tracker for a family. Log a chore in one tap — from the home
+screen, an Android widget, a launcher shortcut, or by scanning a QR sticker stuck to the cupboard.
+Chores earn points, points feed a fairness view, and points can be spent to pass a chore to whoever
+is next in the rotation.
 
-## Prerequisites
+It runs on your own machine. The only third-party service it needs is Expo's push service, and only
+if you want notifications.
 
-- Node.js 22+
-- pnpm 10 (`corepack enable` recommended)
-- Docker (for the local Postgres database)
+- Email and password accounts; multiple households per person, joined by code.
+- A starter catalog of chores, plus your own; recurring schedules (every N days, weekdays, day of
+  month) and assignment that is fixed, open to anyone, or rotating.
+- Per-chore QR stickers, a printable A4 sheet, and an in-app scanner.
+- Points ledger, passes, activity feed with kudos, stats and streaks.
+- Push notifications for activity, streaks, reminders, passes and kudos — each one toggleable.
+- English and Spanish.
 
-## Getting started
+## Quick start
+
+You need Docker with the Compose plugin. That is all — Node and pnpm are only needed if you want to
+work on the code.
 
 ```sh
-pnpm install
-docker compose up db
-pnpm dev:api
+git clone <this repository> homy
+cd homy
+
+printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 24)"     >> .env
+printf 'BETTER_AUTH_SECRET=%s\n' "$(openssl rand -base64 32)" >> .env
+printf 'PUBLIC_URL=http://localhost:3000\n'                   >> .env
+
+docker compose -f docker-compose.prod.yml up --build -d
+curl http://127.0.0.1:3000/health
 ```
 
-## Demo data
+Two containers start, the database migrates itself on first boot, and `/health` answers
+`{"status":"ok","version":"0.1.0"}`. Compose refuses to start at all if any of the three variables
+is missing.
 
-`pnpm --filter @homy/api seed` fills a local database with a household called
-"Casa Demo": three people, eight weeks of chore history, tasks, passes and
-kudos. Pass `--reset` to replace an existing demo.
+`-hex` for the database password is not a style choice: it is pasted into `DATABASE_URL`, and a `/`
+from base64 makes the API die on `TypeError: Invalid URL`. Set `PUBLIC_URL` to the address phones
+actually use before printing any QR stickers — it is baked into every one of them.
 
-The seed writes fake people into whatever database it is pointed at, so it
-refuses to start unless all of the following hold:
+Next: put a reverse proxy in front of it and build the app —
+[`docs/self-hosting.md`](docs/self-hosting.md) and
+[`docs/building-mobile.md`](docs/building-mobile.md).
 
-- `NODE_ENV` is not `production`.
-- `PUBLIC_URL` is a loopback address — `localhost`, `127.0.0.1` or `[::1]`.
-  There is no override: a demo belongs on the machine you are sitting at.
-- The database holds no accounts other than the demo's own three. Pass
-  `--allow-existing-users` to seed one that does.
-
-There is no built-in password. Set `SEED_PASSWORD` (12 characters or more) to
-choose one, or leave it unset and the seed generates a random password for that
-run and prints it once when it finishes — it is stored nowhere else.
+## Working on the code
 
 ```sh
-SEED_PASSWORD=your-local-demo-password pnpm --filter @homy/api seed --reset
+corepack enable
+pnpm install
+docker compose up -d db          # the development database, separate from the stack above
+
+DATABASE_URL=postgres://homy:homy@localhost:5432/homy \
+BETTER_AUTH_SECRET=<at least 32 characters> \
+PUBLIC_URL=http://localhost:3000 \
+TRUSTED_ORIGINS=http://localhost:8099 \
+  pnpm dev:api
+
+pnpm --filter @homy/mobile exec expo start --web --port 8099
+```
+
+`TRUSTED_ORIGINS=http://localhost:8099` is required for the browser preview's sign-in to pass CORS.
+There is a component gallery at `/_design`.
+
+### Demo data
+
+`pnpm --filter @homy/api seed` fills a **development** database with "Casa Demo": three people,
+weeks of history, tasks, passes and kudos. It refuses to run unless `NODE_ENV` is not `production`,
+`PUBLIC_URL` is a loopback address, and the database holds no accounts it did not create
+(`--allow-existing-users` to override that last one). There is no built-in password: set
+`SEED_PASSWORD` (12 characters or more), or let it generate one and print it once.
+
+It is kept out of the production image entirely, and the build fails if it ever reaches it.
+
+The seed reads the same configuration the API does, so it needs the same variables in the shell:
+
+```sh
+DATABASE_URL=postgres://homy:homy@localhost:5432/homy \
+BETTER_AUTH_SECRET=<at least 32 characters> \
+PUBLIC_URL=http://localhost:3000 \
+SEED_PASSWORD=<at least 12 characters> \
+  pnpm --filter @homy/api seed --reset
+```
+
+Full details, including what each guard refuses and why, in
+[`docs/self-hosting.md`](docs/self-hosting.md#the-demo-seed).
+
+## Repository layout
+
+```
+apps/api/          Hono + tRPC + Drizzle over Postgres. Hexagonal: use-cases in
+                   <feature>/application, adapters in <feature>/infra.
+  drizzle/         Committed SQL migrations, applied on boot.
+  Dockerfile       Multi-stage; build it from the repository root.
+apps/mobile/       Expo (SDK 57) + expo-router. Screens are thin routes that render a
+                   container from src/features/<feature>/; shared UI in src/ui.
+  eas.json         development / preview / production build profiles.
+packages/domain/   Pure TypeScript: recurrence, rotation, points, streaks, fairness,
+                   QR payloads, schemas. No I/O, no framework.
+docs/              Self-hosting, mobile builds, assets, roadmap, design spec.
+odd/tasks/         The build ledger — what was done, decided and observed, task by task.
+docker-compose.yml         Development database only.
+docker-compose.prod.yml    The self-hosting stack: database + API.
 ```
 
 ## Scripts
 
 | Script | Description |
-|--------|-------------|
+|---|---|
 | `pnpm typecheck` | Type-check every package (`tsc --noEmit`) |
 | `pnpm lint` | Check formatting and lint rules with Biome |
 | `pnpm format` | Apply Biome formatting and safe lint fixes |
@@ -51,3 +116,23 @@ SEED_PASSWORD=your-local-demo-password pnpm --filter @homy/api seed --reset
 | `pnpm dev:api` | Run the API server in watch mode |
 | `pnpm dev:mobile` | Start the Expo dev server |
 | `pnpm dev:web` | Run the mobile app in the browser (Expo web) |
+| `pnpm --filter @homy/api seed` | Fill a development database with demo data |
+| `pnpm --filter @homy/api test:pg` | Integration tests against a real Postgres |
+
+## Documentation
+
+- [Self-hosting](docs/self-hosting.md) — requirements, environment reference, reverse proxy and
+  TLS, backups, upgrades, troubleshooting, security notes.
+- [Building the app](docs/building-mobile.md) — EAS profiles, pointing the app at your server, push
+  notifications, the widget, deep links, and the device checklist.
+- [Assets still needed](docs/assets-needed.md) — every missing image, with size and where it plugs
+  in.
+- [Roadmap](docs/roadmap.md) — what is out of scope, open decisions, and known defects.
+- [Design spec](docs/superpowers/specs/2026-09-19-homy-mvp-design.md) — the whole thing, as
+  designed.
+
+## Status
+
+MVP, built and verified on Windows with no Android SDK and no macOS. The API and the browser
+preview are exercised end to end; the Android widget, launcher shortcuts, push delivery, camera
+scanning and printing have never run on a device. Both documents above say exactly which.

@@ -11,6 +11,29 @@ import type { WithAndroidWidgetsParams } from 'react-native-android-widget';
 const DEFAULT_API_URL = 'http://localhost:3000';
 
 /**
+ * The EAS project this build belongs to, read from the environment so no real
+ * id is committed. `expo-notifications` needs it — `getExpoPushTokenAsync`
+ * asks Expo's push service which project a token belongs to, and a bare
+ * self-hosted build that has never been registered with EAS simply has none
+ * (`src/lib/push.ts` answers `null` there rather than retrying).
+ *
+ *   eas init            # writes the id into your own EAS account
+ *   EAS_PROJECT_ID=…    # then pass it to every build (see eas.json)
+ *
+ * Left unset, `extra.eas` is omitted entirely rather than carrying an empty
+ * string: `push.ts` treats "no id" and "empty id" the same, and an absent key
+ * is the honest description of a build with no Expo project behind it.
+ */
+const easProjectId = process.env.EAS_PROJECT_ID;
+
+/**
+ * The EAS account (or organisation) that owns the project. EAS requires it
+ * whenever the signed-in account is not the owner; it is a name, not a secret,
+ * but it is somebody's name, so it is read from the environment too.
+ */
+const easOwner = process.env.EXPO_OWNER;
+
+/**
  * The Android home-screen widget (spec §6, "Widgets & shortcuts").
  *
  * A 2×2 "Quick log" of up to four chores, each tile an `OPEN_URI` click to
@@ -190,7 +213,11 @@ const config: ExpoConfig = {
      * `src/lib/env.ts`).
      */
     defaultApiUrl: DEFAULT_API_URL,
+    ...(easProjectId !== undefined && easProjectId.length > 0
+      ? { eas: { projectId: easProjectId } }
+      : {}),
   },
+  ...(easOwner !== undefined && easOwner.length > 0 ? { owner: easOwner } : {}),
 };
 
 export default config;

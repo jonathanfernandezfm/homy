@@ -45,7 +45,7 @@ Mobile: functional checks (`tsc --noEmit`, Biome, `expo export --platform web`, 
 - [x] **T11 Activity + stats + passes UI** — feed with kudos/undo, stats charts, pass flow, points ledger. Check: web preview with seeded data; typecheck.
 - [x] **T12 Household + settings + push registration** — members, invite share, switcher, create/join extra households, notification prefs, profile, push token registration + notification tap routing. Check: web preview; typecheck.
 - [x] **T13 Android widget + quick actions (best effort)** — config plugins, widget UI, deep-link clicks. Check: typecheck, `expo config` resolves plugins; device verification pending (no SDK).
-- [ ] **T14 Hosting + docs** — API Dockerfile, compose (db+api), `docs/self-hosting.md`, `docs/building-mobile.md`, `docs/assets-needed.md`, `docs/roadmap.md`, README. Check: `docker compose up --build` → `/health` 200.
+- [x] **T14 Hosting + docs** — API Dockerfile, compose (db+api), `docs/self-hosting.md`, `docs/building-mobile.md`, `docs/assets-needed.md`, `docs/roadmap.md`, README. Check: `docker compose up --build` → `/health` 200.
 - [ ] **T15 Final verification + native review** — full `pnpm typecheck && pnpm lint && pnpm test`, end-to-end walkthrough, RDD lifecycle at the deliverable boundary.
 
 ## Acceptance criteria
@@ -499,6 +499,229 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
      household → a kind refusal, no log.
   10. TalkBack over the widget: each tile should read "\<chore name\>, \<n\> pts".
 
+- 2026-09-20: **T14 done (hosting + docs)** — writer self-verification.
+  **New files:** `apps/api/Dockerfile`, root `.dockerignore`, `docker-compose.prod.yml`,
+  `apps/mobile/eas.json`, `docs/self-hosting.md`, `docs/building-mobile.md`,
+  `docs/assets-needed.md`, `docs/roadmap.md`. **Rewritten:** `README.md`. **Touched:**
+  `apps/mobile/app.config.ts` (reads `EAS_PROJECT_ID` → `extra.eas.projectId` and `EXPO_OWNER` →
+  `owner`, both omitted when unset — no real id committed), `apps/api/package.json` (`tsx` moved
+  to `dependencies`), `docker-compose.yml` (header comment only), `pnpm-lock.yaml`.
+  **`.env.example` was NOT touched** — it is the owner's denied file; the lines it should carry are
+  listed under "T14 for the owner" below.
+  **Loader, not a build step, and why.** The image runs `node --import tsx src/index.ts`.
+  Compiling would mean compiling `packages/domain` too — it publishes `./src/index.ts` as its only
+  entry point and Metro resolves that same entry — so a second export surface would have to be
+  agreed by the mobile app as well. The loader ships exactly the code the test suite runs. That
+  makes `tsx` a runtime dependency of `@homy/api`, which is why it moved out of `devDependencies`.
+  **The image's real problem was `@better-auth/expo`.** A first working image was **1.28 GB**:
+  pnpm installs *optional* peers by default, and the API's production dependency on
+  `@better-auth/expo` (its server half, `src/auth/auth.ts`) drags in `expo`, `react-native`,
+  `expo-constants`, `expo-linking` and `expo-secure-store` — 790 MB of Expo, Hermes and React
+  Native in an image that loads none of it. Two things had to be true at once, and neither
+  `--filter` nor `pnpm deploy` gave both: pnpm's **frozen-lockfile install ignores `--filter` for
+  the virtual store** (measured: `--filter @homy/api... --prod` still installed 762 packages, and
+  a workspace pruned to api+domain still installed 696), while `pnpm deploy --legacy` prunes
+  correctly but **refuses to read the lockfile at all** and non-legacy deploy demands
+  `inject-workspace-packages=true` in the repo's own config. The recipe that works, entirely inside
+  the build: leave `apps/mobile` out of the context so `apps/*` resolves to the API alone, append
+  `auto-install-peers=false` to a build-local `.npmrc`, `pnpm install --lockfile-only
+  --prefer-offline` to re-derive a lockfile for **that** workspace (every specifier unchanged, so
+  the committed resolutions are reused), then `pnpm install --frozen-lockfile --prod` against it.
+  **55 packages, 65 MB of `node_modules`, 327 MB image.**
+  **Compose.** `docker-compose.prod.yml` is a separate file under its own project name
+  (`name: homy-prod`) rather than a profile: `docker-compose.yml` already owns the project `homy`,
+  and two files sharing a project would fight over the same `db` container and volume. Both stacks
+  were observed running side by side (`homy-db-1` and `homy-prod-db-1`). `BETTER_AUTH_SECRET` and
+  `POSTGRES_PASSWORD` use `${VAR:?message}` — no default, and `config` refuses before anything
+  starts. The db publishes no port; the API publishes `${API_BIND:-127.0.0.1}:${API_PORT:-3000}`.
+  **Observed evidence (all foreground, this machine):**
+  - `docker compose -f docker-compose.prod.yml config` — nothing set → exit 1, "required variable
+    POSTGRES_PASSWORD is missing a value"; `POSTGRES_PASSWORD` only → exit 1, "required variable
+    BETTER_AUTH_SECRET is missing a value"; both set → exit 0, full config.
+  - `up --build -d` → `api` and `db` both `healthy`. `curl /health` → **HTTP 200**
+    `{"status":"ok","version":"0.1.0"}`. Real sign-up over HTTP (`POST /api/auth/sign-up/email`)
+    → **HTTP 200** with a session token and a user row.
+  - Migrations: `drizzle.__drizzle_migrations` holds 2 rows after first boot; after a `down`, a
+    full rebuild and a fresh `up`, the same 2 rows with the **same `created_at`** — the second boot
+    applied nothing. 12 tables present.
+  - Inside the image: `NODE_ENV=production`, `uid=1000(node)`, PID 1 is
+    `node --import tsx src/index.ts`, `/app/apps` holds only `api`, `apps/api/src/seed` is absent
+    (the build `test`s for it and would fail), `apps/mobile` is absent, and `vitest`,
+    `drizzle-kit`, `typescript`, `@electric-sql/pglite`, `expo` and `react-native` are all absent
+    from `node_modules`. `/app` = 72.7 MB; **image = 327 MB**.
+  - **SIGTERM — the T5 gap, now closed.** `docker compose stop api` → **exit code 0 in 515 ms**
+    (Docker's grace period is 30 s; nothing was killed). Repeated with three idle keep-alive
+    sockets held open from the host → **exit code 0 in 507 ms**. The listener closes, the scheduler
+    stops and the pool drains. **The API prints no shutdown log line at all** — recorded as known
+    issue 10 below, because a hang that ends in SIGKILL would look identical in the log.
+  - Volume: the two accounts created before `down` were still there after the rebuild and
+    `up` (`t14@homy.test`, `t14b@homy.test`).
+  - Backup round trip, verified: `exec -T db pg_dump -U homy -Fc homy` → 31 990 bytes, restored
+    into a fresh `homy_restore_test` with `pg_restore --no-owner`, both users present, test
+    database dropped.
+  - `pnpm typecheck`, `pnpm lint` (exit 0; one pre-existing Biome deprecation *info* about
+    `linter.rules.recommended` in `biome.json`), `pnpm --filter @homy/api test` (339 passed,
+    21 skipped), `pnpm --filter @homy/mobile test` (613 passed), `pnpm --filter @homy/domain test`
+    (314 passed), `pnpm --filter @homy/mobile exec expo config --type public` (exit 0, with and
+    without `EAS_PROJECT_ID`/`EXPO_OWNER` — set, they surface as `extra.eas.projectId` and
+    `owner`; unset, both keys are absent).
+  - `docker compose up -d db` (the ledger's resume recipe) still starts `homy-db-1` on
+    `0.0.0.0:5432`, untouched.
+  - **Teardown:** the `homy-prod` stack was brought down and its volume
+    (`homy-prod_homy-db-data`, throwaway test data only) **removed**; the development `db` was left
+    as it was found. The `homy-prod-api:latest` image built by Compose was **kept** — no extra tag
+    was created.
+  **One defect found while containerising, in the repository rather than the API.** The committed
+  `pnpm-lock.yaml` was **out of date with `apps/mobile/package.json`**: T13 pinned
+  `expo-quick-actions` and `react-native-android-widget` to exact versions without re-locking, so
+  `pnpm install --frozen-lockfile` — every CI and every Docker build — refused with
+  `ERR_PNPM_OUTDATED_LOCKFILE` (reproduced against `git show HEAD:pnpm-lock.yaml`). Regenerating
+  the lockfile fixed it. **No package and no resolved version moved** — 864 `integrity` hashes
+  before and after, identical — but the regeneration was not a pure no-op: it swapped which
+  importer gets which peer context for `@better-auth/expo`, so `apps/api` now resolves it against
+  `@better-auth/utils@0.5.0` and `apps/mobile` against `0.4.2`, where the committed lockfile had
+  them the other way round. Both contexts already existed in the lockfile; pnpm's peer-resolution
+  order is simply not stable across runs. No behaviour change was needed anywhere in `apps/api` or
+  `packages/domain`, so nothing was written test-first.
+  **T14 decisions where the spec was silent:** `POSTGRES_PASSWORD` has no default either, because
+  a database is still a database; the API publishes on loopback by default because the expected
+  shape is a reverse proxy on the same host; the `development` EAS profile keeps
+  `developmentClient: true` and the docs say plainly that it needs `expo-dev-client` (not a
+  dependency here) — `preview` is named as the profile the T13 device checklist should be walked
+  with, because it needs nothing extra; `eas.json` carries obvious placeholder URLs
+  (`http://10.0.2.2:3000` for the emulator, `https://homy.change-me.example` for production) rather
+  than something that would silently half-work; `cli.appVersionSource` is `local`, so the version
+  in `app.config.ts` is the version, with no EAS account state involved.
+- **T14 for the owner — the exact `.env.example` lines.** The file is denied to agents and stays
+  the owner's unstaged change; `docs/self-hosting.md` § "Environment reference" carries the same
+  content as a table generated from `apps/api/src/platform/config.ts`. Lines to add:
+
+  ```dotenv
+  # --- API (apps/api) -------------------------------------------------------
+  # Required. Compose builds this from POSTGRES_PASSWORD; set it by hand for `pnpm dev:api`.
+  DATABASE_URL=postgres://homy:homy@localhost:5432/homy
+  # Required. At least 32 characters: `openssl rand -base64 32`.
+  # NODE_ENV=production refuses the known placeholders (change-me, your-secret, secret, changeit).
+  BETTER_AUTH_SECRET=
+  # The address people and phones actually reach the API at. QR sticker payloads are built from it,
+  # so set it before printing anything. `docker-compose.prod.yml` REQUIRES it (no default).
+  PUBLIC_URL=http://localhost:3000
+  # Extra browser origins for CORS, comma separated, exact (a `*` entry is refused at boot).
+  # The Expo web preview needs this one:
+  TRUSTED_ORIGINS=http://localhost:8099
+  PORT=3000
+  # development | test | production
+  NODE_ENV=development
+  # `true` only behind exactly one reverse proxy that appends to X-Forwarded-For. Literally true/false.
+  TRUST_PROXY=false
+  # Optional: only if your Expo account requires an access token for push.
+  EXPO_ACCESS_TOKEN=
+
+  # --- Production compose (docker-compose.prod.yml) -------------------------
+  # Required by compose, no default. MUST be URL-safe: it is pasted into DATABASE_URL and `pg`
+  # parses that with new URL(), so a `/` from base64 kills the API with ERR_INVALID_URL.
+  # Use `openssl rand -hex 24`, never `-base64`. Read only when the volume is first created.
+  POSTGRES_PASSWORD=
+  # Host interface and port the API is published on.
+  API_BIND=127.0.0.1
+  API_PORT=3000
+
+  # --- Demo seed (development only; absent from the production image) --------
+  # At least 12 characters. Unset, the seed generates one and prints it once.
+  SEED_PASSWORD=
+
+  # --- Mobile (apps/mobile) -------------------------------------------------
+  # Inlined by Metro AT BUILD TIME. The app's deep-link scheme is `homy://`:
+  #   homy://q/<token>                     a printed QR sticker
+  #   homy://log/<choreId>?source=widget   a widget tile or launcher shortcut
+  EXPO_PUBLIC_API_URL=http://localhost:3000
+  # From `eas init`. Push needs it: without it getExpoPushTokenAsync has no project and
+  # fetchPushToken answers null. Never commit a real id.
+  EAS_PROJECT_ID=
+  # The EAS account or organisation that owns the project.
+  EXPO_OWNER=
+  ```
+
+- 2026-09-20: **T14 verification + one scoped correction.** Independent verifier → **fail**, one
+  CONFIRMED high finding and seven follow-ups (V1–V8). All eight addressed in a single round; this
+  is the final round for T14 by the amended policy.
+  - **V1 (high, CONFIRMED) — fixed.** The quick start generated `POSTGRES_PASSWORD` with
+    `openssl rand -base64 24`, Compose pasted it raw into `DATABASE_URL`, and `pg` parses that with
+    `new URL()`. **Reproduced first:** with `POSTGRES_PASSWORD=ab/cd+ef…` the container went to
+    `Restarting (1)` with `TypeError: Invalid URL` … `at parse (pg-connection-string/index.js:30)`
+    … `at applyMigrations (…/migrate.ts:28)`, `code: 'ERR_INVALID_URL'`. Then reproduced the second
+    half: switching `.env` to a hex password **without removing the volume** fails differently —
+    `auth_failed`, because Postgres only reads `POSTGRES_PASSWORD` when the volume is initialised.
+    Fixed to `openssl rand -hex 24` in `README.md`, `docs/self-hosting.md`, the
+    `docker-compose.prod.yml` header and the `.env.example` owner block; both `${…:?}` messages now
+    say "URL-safe … `-hex 24`"; `docs/self-hosting.md` gained a paragraph on why (base64's alphabet
+    contains `/` and `+`) and two troubleshooting entries — fresh install → `down -v`, existing
+    data → `ALTER ROLE homy WITH PASSWORD …`. **After:** the hex flow boots both services healthy,
+    `/health` 200, sign-up 200.
+  - **V2 (medium, PLAUSIBLE) — fixed.** Checked against the EAS CLI's own source via context7.
+    Confirmed: a build's env is `{...serverEnvVars, ...buildProfile.env}` (`eas-cli`'s
+    `evaluateConfigWithEnvVarsAsync.ts`) — the shell is not in it — while a `--local` build merges
+    `process.env` on top (`build/local.ts`). So the old "override per build" shell command would
+    have been silently ignored by a cloud build. `docs/building-mobile.md` now has a "How variables
+    actually reach a build" section stating the three consequences, including that **`eas.json`'s
+    `env` overrides EAS server variables**, so `eas env:create EXPO_PUBLIC_API_URL` would be
+    ignored while the profile sets it, and that `EAS_PROJECT_ID`/`EXPO_OWNER` are *not* in any
+    `env` block and therefore are the right things to put on the server. `eas.json` gained an
+    explicit `environment` per profile (the field EAS reads; otherwise it is inferred from
+    `distribution`/`developmentClient`). **No `app.config.ts` fallback was added** — the docs
+    confirm no standard variable name for a dynamic config, so one would have been invented. The
+    page now states plainly that **no `eas` command on it has been run here**.
+  - **V3 (low, CONFIRMED) — fixed.** `README.md`'s seed command now carries `DATABASE_URL`,
+    `BETTER_AUTH_SECRET`, `PUBLIC_URL` and `SEED_PASSWORD`, and links to `docs/self-hosting.md`.
+  - **V4 (low, CONFIRMED) — fixed.** `apps/api/src/seed` moved into `.dockerignore`, so it never
+    enters the build context; the `RUN rm -rf` is gone and the `test ! -e` assertion stays (it now
+    guards the exclusion rather than the deletion). **Verified by layer inspection**, not by `ls`:
+    `docker save` → 11 layer tars scanned → **0 hits** for `apps/api/src/seed` or `apps/mobile/`,
+    with the same scan finding `app/apps/api/src/index.ts` to prove it was not a false negative.
+  - **V5 (low, CONFIRMED) — fixed.** The deps stage keeps the committed lockfile as
+    `/committed-pnpm-lock.yaml` and, after the `--lockfile-only` pass, asserts that every
+    `sha512-…` integrity in the derived lockfile is present in the committed one (subset, not
+    equality — pruning the mobile importer is the point). **Shown failing:** with
+    `hono` tampered to `4.13.7` the build stopped at that step, exit 1, naming the unpinned
+    integrity. **Shown passing** on the real tree: `lockfile guard: 200 integrities, every one
+    pinned by the committed lockfile`. Base images were **not** pinned to digests: floating
+    `node:22-alpine` / `postgres:17-alpine` keep picking up security patches, which is the right
+    default for a machine in somebody's house. Documented as an explicit trade-off in
+    `docs/self-hosting.md` § "How reproducible a rebuild is", with the two digests actually pulled
+    here and an instruction to verify them rather than trust the document.
+  - **V6 (low, CONFIRMED) — fixed.** "no resolved version moved" was true about packages (864
+    integrity hashes, unchanged) but hid that the regeneration swapped the `@better-auth/expo` peer
+    context between `apps/api` and `apps/mobile` (`@better-auth/utils` 0.5.0 ↔ 0.4.2). The T14
+    entry above now says so.
+  - **V7 (low, CONFIRMED) — fixed.** `TRUST_PROXY=false` now carries the Docker note: the peer
+    address is the bridge gateway, so every client through a published port shares one rate-limit
+    bucket — safe, but one person hitting a limit blocks everybody. Nits: the `TRUST_PROXY` row no
+    longer claims "literally true/false" (`config.ts:47` trims and lowercases, so `" TRUE "` is
+    accepted, while `1`/`yes`/`on` still fail); the troubleshooting entry no longer says the
+    config error prints "nothing else" — Node's stack trace follows it.
+  - **V8 (low, PLAUSIBLE) — fixed.** The compose header no longer says `cp .env.example .env` (it
+    would carry the development `TRUSTED_ORIGINS=http://localhost:8099` into production); it lists
+    the four variables to write instead and says explicitly not to copy that file. **`PUBLIC_URL`
+    is now required** in `docker-compose.prod.yml` (`${PUBLIC_URL:?…}`), on the recommendation in
+    the finding: a wrong value is printed into every QR sticker and is only discovered after the
+    stickers are on the furniture. `docs/self-hosting.md` gained a "`PUBLIC_URL` is printed on your
+    furniture" section with a table for the try-it-out / LAN / reverse-proxy cases, and the LAN
+    path now says to set `API_BIND=0.0.0.0` **and** a matching `PUBLIC_URL`.
+  - **Verification, observed:** `config` — nothing set → exit 1 naming `POSTGRES_PASSWORD`; with
+    the password only → exit 1 naming `BETTER_AUTH_SECRET`; with password + secret → exit 1 naming
+    `PUBLIC_URL`; all three → exit 0. (Compose evaluates a service's keys alphabetically, so
+    `BETTER_AUTH_SECRET` is reported before `PUBLIC_URL`; each was confirmed individually.)
+    `up --build -d` → both `healthy`; `/health` **HTTP 200**; sign-up **HTTP 200**; image **326 MB**;
+    `NODE_ENV=production`, user `node`, `/app/apps` = `api` only, seed absent.
+    `pnpm install --frozen-lockfile` **exit 0** (the T14 regression stays closed),
+    `pnpm typecheck` exit 0, `pnpm lint` exit 0 (same pre-existing Biome *info*),
+    `pnpm --filter @homy/api test` **339 passed / 21 skipped**,
+    `expo config --type public` exit 0. Teardown: `down -v` removed the throwaway
+    `homy-prod_homy-db-data`; the development `db` volume was not touched; the throwaway
+    `homy-guard-test` image built for the V5 demonstration was removed.
+  - **No API or domain source changed in this round**, so nothing was written test-first; every fix
+    is configuration or documentation.
+
 ## Known issues (recorded, deliberately NOT fixed — no further correction round)
 
 1. **Low.** `tracking/application/undo-log.ts:156-158` rewinds a rotation cursor that an assignment edit already reset. Sequence: log → edit to one-off → edit back to rotate → undo ⇒ first task open for member 0 with cursor 0; that member can get two turns in a row.
@@ -511,6 +734,7 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
 7. **Low (seed).** Reset's decision reads (`demo-store.ts:90-112`) run outside the delete transaction (`:122`): a real user joining Casa Demo in that millisecond gap loses their membership/log/points (account survives). Loopback dev databases only.
 8. **Low (seed).** Once any outsider has ever been in the seeded Casa Demo, `--reset` refuses permanently with a misleading message and a plain seed fails on "User already exists" — manual cleanup needed, no data lost.
 9. **Low, plausible (seed).** `seed/cli.ts:55` applies migrations before `assertOnlyDemoUsers`, so a refused database can still receive DDL.
+10. **Low (observability, found in T14).** `src/index.ts`'s `shutdown` prints nothing. SIGTERM *is* honoured (exit 0 in ~0.5 s in the container, with idle keep-alive sockets open), but a shutdown that hung and was SIGKILLed after the grace period would leave an identical log. Fix: one line on entry and one after the pool closes, plus a forced-exit timer.
 
 ## Verification policy (amended 2026-09-19)
 
@@ -518,30 +742,52 @@ One scoped correction per candidate. A second round is allowed only for CONFIRME
 
 ## Next step
 
-**Backend (T1–T6) and mobile T7–T13 complete.** Next: **T14 Hosting + docs** — API `Dockerfile`
-(multi-stage `pnpm deploy`; **must** set `NODE_ENV=production` and exclude `apps/api/src/seed`, per T6),
-root `docker-compose.yml` with db + api, `eas.json` (development / preview / production), and the docs:
-`docs/self-hosting.md`, `docs/building-mobile.md`, `docs/assets-needed.md`, `docs/roadmap.md`, README.
-Check: `docker compose up --build` → `/health` 200, and verify graceful SIGTERM shutdown inside the
-container (T5 could not: Git Bash on Windows cannot deliver POSIX signals).
-**What T14's docs must carry, gathered so far:** push needs an EAS `projectId`, so a self-hosted bare
-build gets no Expo token and `fetchPushToken` answers `null` (T12); printing the sticker sheet is
-browser-only on this build (T10); the Android widget and app-icon shortcuts need a **development or
-release build, never Expo Go** (`react-native-android-widget` says so itself), and `docs/assets-needed.md`
-must list the three missing images — the notification status-bar icon (white on transparent), the widget
-preview PNG, and the quick-action icons; the **T13 device verification checklist** above is the list a
-real Android phone has to walk. Document `homy://` (both `homy://q/<token>` and
-`homy://log/<choreId>?source=widget`) and `EXPO_PUBLIC_API_URL` in `.env.example` — which is still the
-owner's unstaged file and must not be edited by an agent.
-**Eight owner questions are open** — two from T10 (icon on the printed sticker; multiple copies of one
-sticker), two from T11 (the length of the stats scroll; whether the feed needs a filter), two from T12
-(ownership transfer; deleting a household — neither is exposed by the API) and two from T13 (missing
-widget/shortcut art; whether the widget should ever show points or balances). None blocks T14.
-**Verification policy applied through T13** (T11 and T12 recorded in their entries before commits `97e426a`
-and `5b02965`). T13, 2026-09-20: native assess (21 untracked files declared) → **medium**
-(`configuration_change` on `.env.example`, the owner's unstaged file, not part of T13; 43 paths, 2382 lines);
-writer on a full-size model → self-verification + parent re-run suffices. Parent re-ran: mobile 613, typecheck,
-lint — all green; outside `apps/mobile` only `pnpm-lock.yaml` and this ledger changed.
+**Backend (T1–T6), mobile T7–T13 and hosting + docs (T14) complete.** Next: **T15 Final verification
++ native review** — full `pnpm typecheck && pnpm lint && pnpm test`, an end-to-end walkthrough, and the
+RDD lifecycle at the deliverable boundary.
+
+**What T15's end-to-end walkthrough must cover, on top of its own checklist:**
+1. **The documented quick start, exactly as written**, from a clean clone: `.env` with two generated
+   secrets → `docker compose -f docker-compose.prod.yml up --build -d` → `/health` 200. T14 verified
+   it from *this* working tree, not from a fresh clone.
+2. **The mobile app against the production container**, not `pnpm dev:api`:
+   `EXPO_PUBLIC_API_URL=http://localhost:3000` plus `TRUSTED_ORIGINS=http://localhost:8099` in the
+   prod `.env`, then sign up → create household → pick chores → log → scan → feed → stats → pass →
+   household → settings in the web preview. The full flow has only ever run against the dev API.
+3. **The seed against the *development* stack after T14's changes** (`docker compose up -d db` is
+   unchanged, but `tsx` moved manifest sections and the lockfile was regenerated). Known issue 8 may
+   still force a drop/recreate first — the resume recipe below has the commands.
+4. **`pnpm --filter @homy/api test:pg`** against a real Postgres. T14 did not re-run it (no API
+   behaviour changed), so T15 owns that evidence; T12 last recorded 21/21.
+5. **`expo export --platform web`**, which T14 did not run — only `expo config --type public`.
+6. **Every command printed in `README.md`, `docs/self-hosting.md` and `docs/building-mobile.md`**
+   that T14 did not execute: the volume-snapshot `tar` backup, the restore-over-live sequence, and
+   `eas build` (which needs an Expo account and cannot be run here at all — say so rather than
+   claiming it).
+7. **The lockfile is now load-bearing.** `pnpm install --frozen-lockfile` must stay green: it was
+   *red* at `7029003` and any manifest edit without a re-lock breaks every Docker build. Worth one
+   explicit check.
+8. Teardown state to expect: the `homy-prod` stack and its volume were removed by T14; the
+   `homy-prod-api:latest` image was kept; the development `db` container was left as found.
+
+**Eight owner questions remain open**, all now written up in `docs/roadmap.md` § "Waiting on an owner
+decision" (plus the two T9 defaults that were not on the original count): icon on the printed sticker;
+multiple copies of one sticker; the length of the stats scroll; whether the feed needs a filter;
+ownership transfer and deleting a household (neither is exposed by the API); the missing
+widget/shortcut art; whether the widget should ever show points or balances. None blocks T15.
+
+**Verification policy applied to T14 (2026-09-20).** Native assess (8 untracked files declared): **high**
+(`process_boundary` in `apps/api/Dockerfile`; 15 paths, 1467 lines) → independent read-only verifier → **fail**
+(V1 high CONFIRMED, V2 medium, V3–V8 low) → the one scoped correction, recorded above. Parent spot-check after the
+correction: every Postgres password generator is `openssl rand -hex 24`; `apps/api/src/seed` is in `.dockerignore`;
+prod compose `config` exits 1 without `POSTGRES_PASSWORD`, without `BETTER_AUTH_SECRET` and without `PUBLIC_URL`,
+exits 0 with all three; `pnpm install --frozen-lockfile` passes. Nothing in `apps/api/src` or
+`packages/domain/src` changed.
+**Verification policy applied through T13** (T11 and T12 recorded in their entries before commits
+`97e426a` and `5b02965`). T13, 2026-09-20: native assess (21 untracked files declared) → **medium**
+(`configuration_change` on `.env.example`, the owner's unstaged file, not part of T13; 43 paths, 2382
+lines); writer on a full-size model → self-verification + parent re-run suffices. Parent re-ran: mobile
+613, typecheck, lint — all green; outside `apps/mobile` only `pnpm-lock.yaml` and this ledger changed.
 
 Resume recipe: read this file fully, then the spec; `docker compose up -d db`; **if the seed refuses with
 "still a member of a household this seed did not create" (known issue 8 — T12's preview left

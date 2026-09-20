@@ -1,0 +1,53 @@
+# Build context for `apps/api/Dockerfile`. The context is the repository root
+# because the API depends on the `packages/domain` workspace package and on the
+# root `pnpm-lock.yaml`; everything else is kept out so an edit to the mobile
+# app does not invalidate the API's install layer.
+
+# Installed by the image itself, from the lockfile.
+node_modules
+**/node_modules
+
+# The mobile app is never part of the API image, not even its manifest: the
+# build prunes the workspace to the API and re-derives the lockfile from the
+# committed one (see `apps/api/Dockerfile`).
+apps/mobile
+
+# Local state, build output and tooling.
+.git
+.gitignore
+.gitattributes
+.github
+.expo
+**/.expo
+dist
+**/dist
+coverage
+**/coverage
+*.tsbuildinfo
+**/*.tsbuildinfo
+.turbo
+.atl
+
+# Never copy secrets or compose files into an image.
+.env
+.env.*
+docker-compose*.yml
+**/Dockerfile
+.dockerignore
+
+# Not needed at runtime.
+docs
+odd
+README.md
+biome.json
+.editorconfig
+.nvmrc
+apps/api/test
+packages/domain/test
+
+# The demo seed writes known accounts into whatever database it is pointed at.
+# Excluding it HERE rather than deleting it in a later build step is the whole
+# point: a `RUN rm -rf` leaves the files in the layer underneath, where
+# `docker save` can still read them. The Dockerfile keeps a `test ! -e` guard so
+# the build fails loudly if this line is ever dropped.
+apps/api/src/seed

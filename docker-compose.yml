@@ -1,3 +1,11 @@
+# The development database, and nothing else: `docker compose up -d db`, then run
+# the API from source with `pnpm dev:api`. Published on the host so psql, the
+# seed and Drizzle Kit can reach it.
+#
+# To RUN Homy rather than work on it, use `docker-compose.prod.yml` beside this
+# file — it adds the API, keeps the database off the host, and demands real
+# secrets. It runs under its own Compose project (`homy-prod`), so the two
+# stacks never share a container or a volume.
 services:
   db:
     image: postgres:17-alpine
