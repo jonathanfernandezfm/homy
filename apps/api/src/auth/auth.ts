@@ -10,6 +10,18 @@ const AUTH_WINDOW_SECONDS = 60;
 const AUTH_MAX_REQUESTS = 60;
 const CREDENTIALS_WINDOW_SECONDS = 5 * 60;
 const CREDENTIALS_MAX_REQUESTS = 10;
+/**
+ * Reading the session is not one of those doors: the caller's own signed cookie
+ * is either valid or it is not, and there is nothing to enumerate by asking
+ * again. Meanwhile every launch, every window focus, every `online` event and
+ * every Retry asks — from every phone in the house, all of which share one
+ * address behind Docker's bridge. The default sixty a minute is a limit a busy
+ * household meets by being a household, so `/get-session` gets its own ceiling:
+ * high enough that people never meet it, finite so a client stuck in a loop
+ * still cannot spin the database.
+ */
+const SESSION_CHECK_WINDOW_SECONDS = 60;
+export const SESSION_CHECK_MAX_REQUESTS = 600;
 const MIN_PASSWORD_LENGTH = 8;
 
 export interface AuthOptions {
@@ -68,6 +80,11 @@ export function createAuth(options: AuthOptions) {
         '/sign-up/email': {
           window: CREDENTIALS_WINDOW_SECONDS,
           max: CREDENTIALS_MAX_REQUESTS,
+        },
+        // Keyed on the path, so widening this one widens nothing else.
+        '/get-session': {
+          window: SESSION_CHECK_WINDOW_SECONDS,
+          max: SESSION_CHECK_MAX_REQUESTS,
         },
       },
     },

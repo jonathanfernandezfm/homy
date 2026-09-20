@@ -127,7 +127,8 @@ export const en = {
     pickChoresTitle: 'Pick your chores',
     pickChoresCaption: 'you can add, rename or retire any of them later',
     pickChoresBody: 'The usual ones are already ticked. Tap to add or drop any of them.',
-    pickChoresCount: '{{count}} chosen',
+    pickChoresCount_one: '{{count}} chosen',
+    pickChoresCount_other: '{{count}} chosen',
     pickChoresNone: 'Nothing ticked yet — you can also start empty and add chores later.',
     createIt: 'Create our home',
     inviteCode: 'Invite code',
@@ -181,7 +182,8 @@ export const en = {
     whenYesterday: 'yesterday',
     whenDays: '{{count}} days ago',
     /** A quiet count beside the Today header when something has been waiting. */
-    overdueCount: '{{count}} waiting a while',
+    overdueCount_one: '{{count}} waiting a while',
+    overdueCount_other: '{{count}} waiting a while',
     loadFailed: 'Today could not be loaded.',
     logHint: 'Logs it as done',
     openChoreHint: 'Hold to open the chore',
@@ -263,7 +265,8 @@ export const en = {
     /** Kudos: one small emoji per person per entry. */
     kudosHint: 'Adds your thanks to this one',
     kudosRemoveHint: 'Takes your thanks back',
-    kudosCount: '{{count}} said thanks',
+    kudosCount_one: '{{count}} said thanks',
+    kudosCount_other: '{{count}} said thanks',
     kudosNone: 'Nobody has said thanks yet',
     kudosFailed: 'Your thanks did not go through.',
     kudosOpen: 'Choose a thank-you',
@@ -322,8 +325,10 @@ export const en = {
     shareSummary: 'Share of the load: {{parts}}.',
     sharePart: '{{name}} {{percent}} per cent',
     memberShare: '{{percent}}% of the load',
-    memberLogs: '{{count}} logged',
-    memberPasses: '{{count}} passed on',
+    memberLogs_one: '{{count}} logged',
+    memberLogs_other: '{{count}} logged',
+    memberPasses_one: '{{count}} passed on',
+    memberPasses_other: '{{count}} passed on',
     memberEffort: '{{count}} pts of effort',
     memberLeft: 'No longer here',
 
@@ -341,13 +346,17 @@ export const en = {
     chorePart: '{{name}} {{count}}',
 
     streaksCaption: 'the same person, the same chore, again and again',
-    streakEntry: '{{count}} in a row',
+    streakEntry_one: '{{count}} in a row',
+    streakEntry_other: '{{count}} in a row',
     streaksEmpty: 'No runs going right now.',
 
     totalsTitle: 'The period',
-    totalLogs: '{{count}} chores logged',
-    totalPoints: '{{count}} points earned',
-    activeDays: '{{count}} days with something on them',
+    totalLogs_one: '{{count}} chore logged',
+    totalLogs_other: '{{count}} chores logged',
+    totalPoints_one: '{{count}} point earned',
+    totalPoints_other: '{{count}} points earned',
+    activeDays_one: '{{count}} day with something on it',
+    activeDays_other: '{{count}} days with something on them',
 
     legendTitle: 'Colours',
     chartEmpty: 'Nothing was logged in this period.',
@@ -391,8 +400,10 @@ export const en = {
     reasonPassBonusPlain: 'Covered a chore for somebody',
     reasonUndo: 'Took {{chore}} back',
     reasonUndoPlain: 'Took a log back',
-    earnedLabel: '{{count}} points in',
-    spentLabel: '{{count}} points out',
+    earnedLabel_one: '{{count}} point in',
+    earnedLabel_other: '{{count}} points in',
+    spentLabel_one: '{{count}} point out',
+    spentLabel_other: '{{count}} points out',
   },
 
   household: {
@@ -636,11 +647,12 @@ export const en = {
     pickTitle: 'Which chores',
     selectAll: 'Pick all',
     clearAll: 'Clear',
-    selectedCount: '{{count}} picked',
+    selectedCount_one: '{{count}} picked',
+    selectedCount_other: '{{count}} picked',
     /**
-     * Two keys rather than i18next's plural machinery: the app configures no
-     * plural rules, and "1 A4 sheets" is exactly the kind of small wrongness
-     * spec §1 asks this product not to have.
+     * Two keys and a branch at the call site rather than a `_one`/`_other`
+     * pair: "One A4 sheet" is not the same sentence with a different number in
+     * it, so there is nothing for `{{count}}` to interpolate.
      */
     sheetsOne: 'One A4 sheet',
     sheetsMany: '{{count}} A4 sheets',

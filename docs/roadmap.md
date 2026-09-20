@@ -71,6 +71,18 @@ rather than guessed at permanently. Each names the alternative.
 - **Deleting a household is not implemented** either. Today the only way to be rid of one is for
   everybody to leave it, which leaves the row standing and its invite code live.
 
+### Notifications
+
+- **Should push delivery be a setting of its own?** Today `EXPO_ACCESS_TOKEN` doubles as the
+  switch: set, notifications go to Expo; unset, they are written to the API log as `[push] …`
+  lines. That keeps `docker compose up` working with no third-party account, and the API now says
+  which mode it is in at boot — but the two modes are still chosen by the presence of a credential
+  rather than by an explicit choice. The alternative is an explicit `PUSH_DELIVERY=expo|console`,
+  which would let a self-hoster say "log only, on purpose" and would let the API refuse to start
+  when `PUSH_DELIVERY=expo` is asked for with no token, instead of silently going quiet. It was not
+  added here because it is a product decision about the shape of the deployment contract, not a
+  defect.
+
 ### The widget
 
 - **It shows four chore names and nothing else** — no balances, no streaks, no points. Anybody who

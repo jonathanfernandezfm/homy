@@ -173,6 +173,27 @@ describe('sessionStateOf', () => {
     );
   });
 
+  it('never signs somebody out over a rate-limited session check', () => {
+    // The API limits `/get-session` per address, and behind Docker every phone
+    // in the house shares the bridge gateway's address: a busy minute answers
+    // 429. It says nothing about whether this person is signed in, and the
+    // retry path is the honest reading of it.
+    expect(sessionStateOf({ signedIn: false, isPending: false, failure: { status: 429 } })).toBe(
+      'unreachable',
+    );
+  });
+
+  it('reads every status that is not 401 or 403 as no answer at all', () => {
+    // Only the two statuses that mean "this caller is not authenticated" may
+    // end a session. A 400 from a malformed request, a 404 from a misrouted
+    // proxy, a 429 from the limiter: none of them is an answer about identity.
+    for (const status of [400, 404, 408, 418, 429, 451]) {
+      expect(sessionStateOf({ signedIn: false, isPending: false, failure: { status } })).toBe(
+        'unreachable',
+      );
+    }
+  });
+
   it('separates "nobody is signed in" from "nothing answered"', () => {
     expect(sessionStateOf({ signedIn: false, isPending: false, failure: null })).toBe('signed-out');
     expect(sessionStateOf({ signedIn: false, isPending: false, failure: { status: 0 } })).toBe(
@@ -238,6 +259,22 @@ describe('stepIdentity', () => {
     // The capture of a pending sticker runs *after* this (`app/_layout.tsx`), so
     // a token opened on this launch still survives.
     expect(stepIdentity(null, 'signed-out')).toEqual({ settled: 'signed-out', forget: true });
+  });
+
+  it('keeps the previous person while the session check is rate-limited', () => {
+    // The whole cost of getting this wrong: a cold start during a busy minute
+    // would forget the active household and land on `/welcome` with the session
+    // row still valid on the server.
+    const rateLimited = sessionStateOf({
+      signedIn: false,
+      isPending: false,
+      failure: { status: 429 },
+    });
+    expect(stepIdentity('signed-in', rateLimited)).toEqual({
+      settled: 'signed-in',
+      forget: false,
+    });
+    expect(stepIdentity(null, rateLimited)).toEqual({ settled: null, forget: false });
   });
 
   it('treats an unreachable server as no answer at all', () => {

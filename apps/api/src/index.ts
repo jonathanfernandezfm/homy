@@ -1,7 +1,7 @@
 import { serve } from '@hono/node-server';
 import { createAuth } from './auth/auth.js';
 import { createNotificationDispatcher } from './notifications/application/dispatch.js';
-import { createPushSender } from './notifications/infra/push-sender.js';
+import { createPushSender, pushDeliveryNotice } from './notifications/infra/push-sender.js';
 import { loadConfig } from './platform/config.js';
 import { connectDatabase } from './platform/db/client.js';
 import { createDeps } from './platform/deps.js';
@@ -21,6 +21,10 @@ async function main(): Promise<void> {
   // happened into notifications. The sender is built first because a token Expo
   // has retired has to be forgotten, and that needs the repositories.
   const events = createEventBus();
+  // Said out loud once, because the two deployments are otherwise
+  // indistinguishable from the outside: both accept push tokens and compose
+  // every notification, and only one of them sends anything.
+  console.log(pushDeliveryNotice(config.expoAccessToken));
   const repositories = createRepositories(connection.db);
   const deps = createDeps({
     db: connection.db,

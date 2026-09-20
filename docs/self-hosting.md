@@ -103,7 +103,7 @@ offending variable named — the container will not start half-configured.
 | `PORT` | no | `3000` | Integer, 1–65535. Inside the container leave it alone and remap the published port instead. |
 | `NODE_ENV` | no | `development` | `development`, `test` or `production`. **The image sets `production`.** |
 | `TRUST_PROXY` | no | `false` | `true` or `false`. Surrounding whitespace and capitalisation are forgiven (`" TRUE "` is `true`); anything else — `1`, `yes`, `on` — fails at boot rather than being read as false. See below. |
-| `EXPO_ACCESS_TOKEN` | no | unset | Only needed if your Expo account is set to require an access token for push. Push works without it otherwise. |
+| `EXPO_ACCESS_TOKEN` | no | unset | **This variable is what turns push delivery on.** Set it, and notifications are sent to devices through Expo. Leave it unset and the API still composes every notification and writes it to its own log as a `[push] …` line, but nothing ever reaches a phone. The API prints which of the two it is doing in one line at boot (`Push sender: expo` / `Push sender: console`). See [Push notifications](#push-notifications). |
 
 Compose-only variables, read by `docker-compose.prod.yml` rather than by the API:
 
@@ -118,6 +118,30 @@ Development-only variables, read by the demo seed (never present in the producti
 | Variable | Required | Default | What it does |
 |---|---|---|---|
 | `SEED_PASSWORD` | no | a random one per run | Password for the three demo accounts. At least 12 characters. Left unset, the seed generates one and prints it once. |
+
+### Push notifications
+
+**A stack with no `EXPO_ACCESS_TOKEN` delivers no notifications.** That is the default, and it is
+deliberate: `docker compose up` has to work with no third-party account. But the two deployments
+look identical from the outside — the app asks for the OS permission, registers its push token, the
+API accepts it, and every reminder, nudge and thank-you is composed exactly the same way. The only
+difference is where the finished notification goes:
+
+| `EXPO_ACCESS_TOKEN` | Boot line | What happens to a notification |
+|---|---|---|
+| unset | `Push sender: console — …` | Written to the API's own log as `[push] <kind> → <token>: <title> — <body>`. It never leaves the server. |
+| set | `Push sender: expo — …` | Sent to Expo, which delivers it to the device. |
+
+So the token is not an optional extra for unusual Expo accounts: it is the switch. Getting one is
+part of [building the app](./building-mobile.md#push-notifications), because push also needs an EAS
+project id compiled into the build — an app built without one never registers a device at all, and
+then there is nothing to deliver to either.
+
+To check which mode you are in without waiting for a notification:
+
+```sh
+docker compose -f docker-compose.prod.yml logs api | grep 'Push sender:'
+```
 
 ## Reverse proxy, TLS and `TRUST_PROXY`
 
@@ -338,8 +362,21 @@ built with a different `EXPO_PUBLIC_API_URL` — see [`building-mobile.md`](./bu
 `TRUSTED_ORIGINS` (exact, including scheme and port) or be `PUBLIC_URL` itself. For the local web
 preview that is `TRUSTED_ORIGINS=http://localhost:8099`.
 
+**No notifications arrive on any phone.** Check the boot line first:
+`docker compose -f docker-compose.prod.yml logs api | grep 'Push sender:'`.
+
+- `Push sender: console` means `EXPO_ACCESS_TOKEN` is not set. Nothing is being delivered; the
+  notifications are in the same log, as `[push] …` lines. Set the token and restart the API — see
+  [Push notifications](#push-notifications).
+- `Push sender: expo` and still nothing: the app itself may never have registered a device. That
+  needs an EAS project id in the build and the OS permission granted on the phone — both are in
+  [`building-mobile.md`](./building-mobile.md#push-notifications). Notifications never arrive in the
+  browser preview at all: `expo-notifications` is deliberately absent from the web bundle.
+
 **`too many requests` on sign-in or join.** The limiters are working. They are in-memory, so
-restarting the API clears them.
+restarting the API clears them. Note that behind Docker every client shares the bridge gateway's
+address, so one busy device can spend the whole household's budget; reading the session
+(`/get-session`) has its own, far wider, budget for exactly that reason.
 
 **Scanning a sticker opens the wrong address.** Sticker payloads are built from `PUBLIC_URL` at the
 time the sticker was printed. Change the URL, reprint the stickers.

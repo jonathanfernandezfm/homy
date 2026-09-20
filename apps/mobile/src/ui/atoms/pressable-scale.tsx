@@ -11,6 +11,7 @@ import {
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { pressSpring, useMotion } from '../../design/motion';
 import { DISABLED_OPACITY, MIN_TOUCH_TARGET } from '../../design/tokens';
+import { a11yStateProps, type ToggleState } from '../a11y-state';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -25,12 +26,12 @@ export interface PressableScaleProps {
   readonly accessibilityLabel: string;
   readonly accessibilityHint?: string;
   readonly accessibilityRole?: AccessibilityRole;
-  readonly accessibilityState?: {
-    readonly selected?: boolean;
-    readonly checked?: boolean;
-    /** Announced as "busy": the press was taken and is still being acted on. */
-    readonly busy?: boolean;
-  };
+  /**
+   * What the control's state is. It reaches a device as `accessibilityState`
+   * and the DOM as the `aria-*` attribute its role calls for — see
+   * `ui/a11y-state.ts`, which owns that mapping.
+   */
+  readonly accessibilityState?: ToggleState;
   readonly style?: StyleProp<ViewStyle>;
   readonly haptic?: HapticStrength;
   /** Skips the minimum-height floor for things laid out on a fixed grid. */
@@ -103,7 +104,7 @@ export function PressableScale({
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled, ...accessibilityState }}
+      {...a11yStateProps(accessibilityRole, { disabled, ...accessibilityState })}
       disabled={disabled}
       onPress={handlePress}
       onLongPress={onLongPress}

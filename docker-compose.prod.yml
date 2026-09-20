@@ -70,8 +70,11 @@ services:
       # Extra browser origins allowed through CORS, comma separated. Exact
       # origins only; a wildcard is refused at boot.
       TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-}
-      # Optional, and only needed if your Expo push project is set to require
-      # one. Left empty it is treated as unset.
+      # The switch that turns push delivery on. Left empty (the default) the
+      # API still composes every notification, but only writes it to this
+      # container's log as a `[push] …` line — nothing reaches a phone. The
+      # boot line says which of the two is happening: `Push sender: expo` or
+      # `Push sender: console`. See docs/self-hosting.md § Push notifications.
       EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
       # `true` only when the API is unreachable except through exactly one
       # reverse proxy that appends the client address to X-Forwarded-For.

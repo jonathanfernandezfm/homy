@@ -1,5 +1,3 @@
-import { authErrorKey } from '../auth/auth-errors';
-
 /**
  * The session gate's decision, as a pure function of what is known.
  *
@@ -62,8 +60,12 @@ export type SessionState = 'pending' | 'signed-in' | 'signed-out' | 'unreachable
  */
 export type HouseholdsState = 'idle' | 'pending' | 'error' | 'none' | 'some';
 
-/** At and above this, the answer is about the server, not about the caller. */
-const SERVER_ERROR_STATUS = 500;
+/**
+ * The only two answers that say "this caller is not authenticated". Everything
+ * else — a 429 from the limiter, a 502 from a proxy, a 404 from a misrouted
+ * reverse proxy, no status at all — is the absence of an answer about identity.
+ */
+const SIGNED_OUT_STATUSES: readonly number[] = [401, 403];
 
 export interface GateInput {
   /** First segment of the current route, e.g. `(tabs)`. */
@@ -99,13 +101,19 @@ export function sessionStateOf(input: {
   if (input.signedIn) return 'signed-in';
   if (input.isPending) return 'pending';
   if (input.failure !== null && input.failure !== undefined) {
-    // Only a real answer means "nobody is signed in". A 401 or a 403 is one; a
-    // request that never completed is not, and neither is a 5xx — a proxy's 502
-    // while the API restarts says nothing about this person, and answering it
-    // with the sign-in screen throws away a live session.
+    // Only a real answer means "nobody is signed in", and `get-session` has
+    // exactly two of them: 401 and 403. Everything else is read as a server
+    // that did not answer the question.
+    //
+    // The rule used to be "below 500 means signed out", which made the API's
+    // own rate limiter sign people out: better-auth limits `/get-session` per
+    // address and path, and behind Docker every phone in the house shares the
+    // bridge gateway's address — so a busy minute answers 429, and a cold start
+    // in that minute would land on `/welcome` and wipe the active household
+    // while the session row was still perfectly valid.
     const status = (input.failure as { status?: unknown }).status;
-    if (typeof status === 'number' && status >= SERVER_ERROR_STATUS) return 'unreachable';
-    return authErrorKey(input.failure) === 'unreachable' ? 'unreachable' : 'signed-out';
+    if (typeof status !== 'number') return 'unreachable';
+    return SIGNED_OUT_STATUSES.includes(status) ? 'signed-out' : 'unreachable';
   }
   return 'signed-out';
 }

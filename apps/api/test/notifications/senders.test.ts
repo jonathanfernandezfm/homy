@@ -6,6 +6,7 @@ import {
   createExpoPushSender,
   type ExpoPushClient,
 } from '../../src/notifications/infra/expo-push-sender.js';
+import { pushDeliveryNotice } from '../../src/notifications/infra/push-sender.js';
 
 const CHUNK_SIZE = 2;
 
@@ -140,6 +141,30 @@ describe('ExpoPushSender', () => {
 
     expect(sent).toHaveLength(2);
     expect(logged).toHaveBeenCalled();
+  });
+});
+
+describe('pushDeliveryNotice', () => {
+  /**
+   * The line the API prints once at boot. A self-hoster who never set
+   * `EXPO_ACCESS_TOKEN` gets a perfectly healthy API that delivers no
+   * notification anywhere — the one thing that must not be silent.
+   */
+  it('says delivery is off, and where the notifications go instead', () => {
+    const notice = pushDeliveryNotice(null);
+
+    expect(notice).toContain('console');
+    expect(notice).toContain('EXPO_ACCESS_TOKEN');
+    expect(notice).toContain('[push]');
+    expect(notice).not.toContain('\n');
+  });
+
+  it('says delivery is on, and never repeats the token', () => {
+    const notice = pushDeliveryNotice('secret-expo-token');
+
+    expect(notice).toContain('expo');
+    expect(notice).not.toContain('secret-expo-token');
+    expect(notice).not.toContain('\n');
   });
 });
 

@@ -46,7 +46,7 @@ Mobile: functional checks (`tsc --noEmit`, Biome, `expo export --platform web`, 
 - [x] **T12 Household + settings + push registration** — members, invite share, switcher, create/join extra households, notification prefs, profile, push token registration + notification tap routing. Check: web preview; typecheck.
 - [x] **T13 Android widget + quick actions (best effort)** — config plugins, widget UI, deep-link clicks. Check: typecheck, `expo config` resolves plugins; device verification pending (no SDK).
 - [x] **T14 Hosting + docs** — API Dockerfile, compose (db+api), `docs/self-hosting.md`, `docs/building-mobile.md`, `docs/assets-needed.md`, `docs/roadmap.md`, README. Check: `docker compose up --build` → `/health` 200.
-- [ ] **T15 Final verification + native review** — full `pnpm typecheck && pnpm lint && pnpm test`, end-to-end walkthrough, RDD lifecycle at the deliverable boundary.
+- [x] **T15 Final verification + native review** — full `pnpm typecheck && pnpm lint && pnpm test`, end-to-end walkthrough, one scoped correction (W1–W4). Check: all seven acceptance criteria met against the production container; suites, typecheck, lint and web export green on the corrected tree. The native RDD lifecycle at the deliverable boundary is the parent's to run.
 
 ## Acceptance criteria
 
@@ -722,6 +722,132 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
   - **No API or domain source changed in this round**, so nothing was written test-first; every fix
     is configuration or documentation.
 
+- 2026-09-20: **T15 verification + one scoped correction.** Independent verifier → **pass-with-followups**:
+  all **7 acceptance criteria met** against the production container at `6ab0887`. Automated evidence from
+  that pass: domain 314, api 339 (+ real-Postgres `test:pg` 21/21), mobile 613, `pnpm typecheck`,
+  `pnpm lint`, `pnpm install --frozen-lockfile`, `expo export --platform web`, and the documented
+  clean-clone quick start — all green. Four findings (W1 medium, W2 medium, W3 low, W4 low), all
+  addressed in this one round.
+  - **W1 (medium, CONFIRMED — docs contradicted the code) — fixed.** `docs/self-hosting.md`,
+    `docs/building-mobile.md` and `docker-compose.prod.yml` all said push "works without"
+    `EXPO_ACCESS_TOKEN`, while `notifications/infra/push-sender.ts:19` picks the **console** sender
+    whenever the token is unset (spec §5) — so a self-hoster following the docs got log-only push and no
+    warning. All three now say the token is the switch that turns delivery on, and that without it every
+    notification is composed and written to the API log as a `[push] …` line and never reaches a phone.
+    `docs/self-hosting.md` gained a "Push notifications" section (a two-row table of the two modes, and
+    the `grep 'Push sender:'` command) and a "No notifications arrive on any phone" troubleshooting entry
+    that separates the API half from the app half (an app built with no `EAS_PROJECT_ID` never registers
+    a device either). **The API now says which sender it has at boot**, test-first: new pure
+    `pushDeliveryNotice(accessToken)` beside `createPushSender`, RED (`pushDeliveryNotice is not a
+    function`) → GREEN, two tests (says `console` + `EXPO_ACCESS_TOKEN` + `[push]`, or says `expo` and
+    never repeats the token; one line either way); `src/index.ts` prints it once before the listener.
+    **Observed live**, same environment, twice: unset → `Push sender: console — EXPO_ACCESS_TOKEN is not
+    set, so notifications are only written to this log as `[push] …` lines and never reach a phone.`;
+    set → `Push sender: expo — EXPO_ACCESS_TOKEN is set, so notifications are delivered to devices
+    through Expo.` **No `PUSH_DELIVERY` setting was added** — that is the owner's decision, written up
+    below and in `docs/roadmap.md` § "Waiting on an owner decision / Notifications".
+  - **W2 (medium, CONFIRMED defect) — fixed, test-first.** `features/session/gate-state.ts` read *any*
+    auth failure below 500 as "signed out". better-auth limits `/get-session` per address and path
+    (`auth/auth.ts`, 60 req/60 s), and behind Docker every client shares the bridge gateway's address, so
+    a busy minute answers **429** → a cold start landed on `/welcome` and wiped `activeHouseholdId` while
+    the session row was still valid. RED first (3 failing cases: 429 → `signed-out`, and
+    `stepIdentity` forgetting on it) → GREEN: only **401/403** mean signed out; every other status, and a
+    failure carrying no status at all, resolves to `unreachable` (the retry path), so identity is never
+    forgotten on it. `authErrorKey` is no longer consulted here — the status rule is the whole rule.
+    **The other two paths in this class were checked and are clean:** the tRPC `UNAUTHORIZED` handler
+    fires only on `data.code === 'UNAUTHORIZED'` (`lib/trpc.ts:43-47`) and the API maps rate limiting to
+    `TOO_MANY_REQUESTS`, never `UNAUTHORIZED` (`platform/errors.ts`), so a 429 cannot reach
+    `forgetPreviousIdentity`; `sign-out.ts` is a deliberate user action and is unaffected.
+    **The limiter was also widened**, because better-auth's `customRules` are keyed by exact path
+    (verified in its own 1.7.5 source, `api/rate-limiter/index.mjs`) and the change is API-testable:
+    new `'/get-session': { window: 60, max: SESSION_CHECK_MAX_REQUESTS = 600 }`. Reading a session is not
+    a brute-forceable door — the caller's own signed cookie is either valid or not, nothing to enumerate
+    — so the ceiling only has to stop a looping client. New `test/auth/session-rate-limit.test.ts`, RED
+    first against the default rule (the 61st check was refused) → GREEN: 600 answered then the 601st is
+    429, and a second test proves the credential doors stayed narrow (11 sign-in attempts still hit 429).
+  - **W3 (low, CONFIRMED on web) — fixed.** `ui/molecules/switch-row.tsx` had `role="switch"`, no press
+    handler, and the only working control was the inner `Switch`, hidden from screen readers. The root
+    cause was wider than the row: **react-native-web 0.21 does not read `accessibilityState` at all**
+    (only `TouchableWithoutFeedback` and `isDisabled` touch it in its whole `dist`), so *every*
+    `accessibilityState={{ selected }}` / `{ checked }` in the app produced **no** DOM attribute —
+    chips, chore tiles, tabs and the profile colour swatches included. New pure
+    `src/ui/a11y-state.ts` maps one `ToggleState` to both worlds, by role: `switch`/`checkbox`/`radio` →
+    `aria-checked`, `tab` → `aria-selected`, everything else (our toggle buttons) → `aria-pressed`,
+    plus `aria-disabled`/`aria-busy` and the native `accessibilityState`. 9 tests (`test/a11y-state.test.ts`).
+    `PressableScale` spreads it, which fixes `option-chips.tsx` → `Chip`, the pick-chores tiles →
+    `IconTile`, `tab-bar.tsx` and `profile-view.tsx` in one place. `SwitchRow` is now a `PressableScale`
+    with the switch role, the checked/disabled state and the press handler on the **row**; the inner
+    `Switch` became a picture — `pointerEvents: 'none'` in the style so the tap belongs to the row, and on
+    web `disabled` so it is not a tab stop (with `activeThumbColor`, a react-native-web-only prop, so
+    react-native-web keeps the thumb colour it greys by default). It also needed `aria-hidden`: the same
+    0.21 change means `importantForAccessibility="no-hide-descendants"` no longer reaches the DOM, and
+    without it the row was announced twice, the second time as an unlabelled `input[role=switch]` — found
+    **in the browser**, not by a test. **Observed in the DOM** (Pixel-7 web preview, `/settings/notifications`):
+    the four rows are `div[role=switch][tabindex=0]` with `aria-checked`, the inner inputs are `disabled`
+    and inside `aria-hidden="true"`; a click flipped `true → false` with **exactly one**
+    `notifications.setPrefs` call, and **Enter** on the focused row flipped it back with exactly one call.
+    Pick-chores showed 24 tiles carrying `aria-pressed`, flipping `false → true` on tap ("13 chosen"); the
+    profile swatches carry `aria-checked` and the language chips `aria-pressed`.
+  - **W4 (low, CONFIRMED copy) — fixed.** `stats.totalLogs` / `stats.activeDays` had no singular
+    ("1 chores logged", "1 days with something on them"). Both locales now carry i18next `_one`/`_other`
+    pairs for the **twelve** counted sentences where one is reachable and the sentence moves in at least
+    one language: `stats.totalLogs`, `stats.totalPoints`, `stats.activeDays`, `stats.memberLogs`,
+    `stats.memberPasses`, `stats.streakEntry`, `points.earnedLabel`, `points.spentLabel`,
+    `home.overdueCount`, `activity.kudosCount`, `onboarding.pickChoresCount`, `stickers.selectedCount`.
+    Six of those are invariant in English and wrong only in Spanish ("1 elegidas", "1 han dado las
+    gracias", "1 lleva esperando"), which is exactly why the pair lives in both files. Every call site
+    already passed `count` — none needed changing. New `test/plurals.test.ts` renders the real resources
+    at 0/1/2 in both languages (4 tests, including a sweep asserting every pair exists in both files and
+    interpolates). **Deliberately not touched:** the `pts` family (`common.points`, `chores.points`,
+    `household.memberPoints`, `stats.memberEffort`, `activity.passCost`) — `en.ts:26` records the earlier
+    decision that the abbreviation reads the same in both languages; the fixed-constant hints (password
+    length 8, name length 60) where 1 is unreachable; and the sentences already guarded by an explicit
+    branch at the call site (`whenDays`/`whenYesterday`, `dueInDays`/`dueTomorrow`, `lastDoneDays`,
+    `archivedDays`, `repeatInterval`/`repeatDaily`, `household.memberCount`/`memberCountOne`,
+    `stickers.sheetsMany`/`sheetsOne`). **Observed live** in the preview with exactly one log:
+    English stats read "1 chore logged · 10 points earned · 1 day with something on it"; after switching
+    the app to Español, "1 tarea registrada · 10 puntos ganados · 1 día con algo hecho".
+  - **Plural rules on a device, checked rather than assumed:** i18next 26 asks `Intl.PluralRules` and,
+    when the runtime has none, falls back to `count === 1 ? 'one' : 'other'`
+    (`dummyRule`, `i18next/dist/cjs/i18next.js:1062`) — which *is* the English and Spanish rule, so these
+    sentences survive a Hermes build with a partial Intl. The stale comment in `en.ts` claiming the app
+    "configures no plural rules" was corrected where it sat (`stickers.sheetsOne`).
+  - **Verification, observed on the final tree:** `pnpm --filter @homy/api test` **343 passed / 21
+    skipped** (was 339/21), `pnpm --filter @homy/mobile test` **629 passed** (was 613),
+    `pnpm --filter @homy/domain test` **314 passed**, `pnpm typecheck` exit 0, `pnpm lint` exit 0 (same
+    pre-existing Biome *info* about `linter.rules.recommended`), `expo export --platform web` exit 0
+    (throwaway output directory, removed). No manifest changed, so the lockfile is untouched.
+    Live checks ran against the development stack (`docker compose up -d db`, API with
+    `TRUSTED_ORIGINS=http://localhost:8099`, Metro on 8099 — which hit the known Windows `EMFILE` on its
+    own cache once and needed the documented cache delete + `--clear`).
+    **W2 end to end:** signed up `tere-t15@homy.test`, created "Casa T15", picked chores, logged one
+    chore (balance 10) → fired 650 `/get-session` requests from the page (578 answered, 72 refused with
+    429) → **cold reload landed on `/` with the unreachable overlay** ("No se puede llegar a tu casa …
+    Reintentar"), **not** `/welcome`, and `homy.household` still held its `activeHouseholdId` → once the
+    window passed the app came back on its own to Home as Tere T15 with the same household and 10 points
+    → then the session row was deleted in Postgres and a reload ended at **`/welcome`** with
+    `activeHouseholdId: null`, so a genuinely revoked session is still noticed.
+    **Teardown:** the verification account and its household were deleted from the development database,
+    Metro and the API were stopped, and the `db` container was stopped again (it was not running when
+    this task started).
+  - **New owner question (recorded, not decided):** should push delivery be its **own** setting —
+    an explicit `PUSH_DELIVERY=expo|console` — rather than being inferred from the presence of
+    `EXPO_ACCESS_TOKEN`? It would let a self-hoster say "log only, on purpose", and would let the API
+    refuse to start when `expo` is asked for with no token instead of going quiet. Written up in
+    `docs/roadmap.md`; this makes **nine** open owner questions.
+  - **Still not verifiable here** (the standing list, unchanged by this round — no Android SDK, no
+    macOS, no device, no Expo account): real push delivery and the Expo token round trip, the OS
+    permission dialog, a notification tap, the Android widget and the launcher shortcuts (T13's device
+    checklist), printing a sticker sheet, native `react-native-svg` rendering, haptics, reduce-motion,
+    SecureStore cookie replay, Android hardware back, OS deep-link dispatch, and `eas build` (which
+    needs an Expo account and was not run — said plainly rather than claimed).
+  - **One accessibility limitation recorded, not fixed:** on the web build **Space** does not activate the
+    switch rows, only **Enter**. react-native-web's `PressResponder.isValidKeyPress` accepts Space only
+    when the element's role is `button` (`dist/modules/usePressEvents/PressResponder.js:66-72`), and the
+    rows are `role="switch"` on purpose. Observed: Space on a focused row → no toggle, no network call.
+    Fixing it means either an `onKeyDown` pass-through on `PressableScale` or giving up the switch role;
+    neither belongs in a scoped correction.
+
 ## Known issues (recorded, deliberately NOT fixed — no further correction round)
 
 1. **Low.** `tracking/application/undo-log.ts:156-158` rewinds a rotation cursor that an assignment edit already reset. Sequence: log → edit to one-off → edit back to rotate → undo ⇒ first task open for member 0 with cursor 0; that member can get two turns in a row.
@@ -735,6 +861,12 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
 8. **Low (seed).** Once any outsider has ever been in the seeded Casa Demo, `--reset` refuses permanently with a misleading message and a plain seed fails on "User already exists" — manual cleanup needed, no data lost.
 9. **Low, plausible (seed).** `seed/cli.ts:55` applies migrations before `assertOnlyDemoUsers`, so a refused database can still receive DDL.
 10. **Low (observability, found in T14).** `src/index.ts`'s `shutdown` prints nothing. SIGTERM *is* honoured (exit 0 in ~0.5 s in the container, with idle keep-alive sockets open), but a shutdown that hung and was SIGKILLed after the grace period would leave an identical log. Fix: one line on entry and one after the pool closes, plus a forced-exit timer.
+11. **Low (accessibility, web only, found in T15).** A `SwitchRow` is activated by **Enter** but not by **Space**: react-native-web's `PressResponder.isValidKeyPress` accepts Space only for `role="button"`, and the row is `role="switch"` on purpose. Click, Enter and every screen-reader state (`aria-checked`, `aria-disabled`) work. Fix: pass `onKeyDown` through `PressableScale` for the two space-like keys.
+12. **Nit (accessibility, native, found by T15's targeted validation — not run on a device).** `ui/a11y-state.ts:65-66` with React Native's `Pressable`: the colour swatches in `profile-view.tsx:166` (role radio, `selected`) now report both `checked` and `selected`, which a screen reader may announce twice. Fix: pass `checked` at that call site, or emit `aria-*` only on web.
+13. **Nit (i18n).** Where `Intl.PluralRules` exists, Spanish has a `many` category: a count that is an exact multiple of 1,000,000 falls back to the English sentence. Fix: add `_many` keys to `es.ts`.
+14. **Low, plausible (pre-existing, not part of any candidate).** A 200 HTML body on `get-session` (captive portal) may be read as session data, so the gate treats the caller as signed in; it still ends on the retry screen because `households.list` fails.
+
+- 2026-09-20: **T15 correction — verification policy applied.** Native assess: **high** (`hot_path` `apps/api/src/auth/auth.ts`, `process_boundary` `docker-compose.prod.yml`; 20 paths, 944 lines) → targeted read-only validation → **closed-with-followups**: W1–W4 closed, no blocking regression. Decisive evidence: better-auth's limiter matches paths exactly, so only `/get-session` widened (first refused request measured on the PGlite harness: `/get-session` 601, `/sign-in/email` 11, `/sign-up/email` 11, `/change-password` 4, `/request-password-reset` 4); the new limiter test fails when the rule is removed; no fail-open in the gate (`unreachable` always covers the app; `forgetPreviousIdentity` still reached from the gate transition, tRPC `UNAUTHORIZED` and `sign-out.ts`); the boot log line is built from constant strings; all 12 plural pairs exist in both locales. Parent re-ran: api 343 (+21 pg skipped), mobile 629, typecheck, lint — all green. Leftovers recorded as known issues 11–14; no further round.
 
 ## Verification policy (amended 2026-09-19)
 
@@ -742,11 +874,12 @@ One scoped correction per candidate. A second round is allowed only for CONFIRME
 
 ## Next step
 
-**Backend (T1–T6), mobile T7–T13 and hosting + docs (T14) complete.** Next: **T15 Final verification
-+ native review** — full `pnpm typecheck && pnpm lint && pnpm test`, an end-to-end walkthrough, and the
-RDD lifecycle at the deliverable boundary.
+**Every task T1–T15 is done.** T15's verification passed with follow-ups and its one scoped correction
+(W1–W4) is written above and applied. What remains for the parent: **the native RDD lifecycle at the
+deliverable boundary** — the correction has not been through it, and delivery (commit, push, release)
+stays a human decision under ordinary repository policy.
 
-**What T15's end-to-end walkthrough must cover, on top of its own checklist:**
+**What T15's end-to-end walkthrough covered (kept for the record):**
 1. **The documented quick start, exactly as written**, from a clean clone: `.env` with two generated
    secrets → `docker compose -f docker-compose.prod.yml up --build -d` → `/health` 200. T14 verified
    it from *this* working tree, not from a fresh clone.
@@ -770,11 +903,13 @@ RDD lifecycle at the deliverable boundary.
 8. Teardown state to expect: the `homy-prod` stack and its volume were removed by T14; the
    `homy-prod-api:latest` image was kept; the development `db` container was left as found.
 
-**Eight owner questions remain open**, all now written up in `docs/roadmap.md` § "Waiting on an owner
-decision" (plus the two T9 defaults that were not on the original count): icon on the printed sticker;
-multiple copies of one sticker; the length of the stats scroll; whether the feed needs a filter;
-ownership transfer and deleting a household (neither is exposed by the API); the missing
-widget/shortcut art; whether the widget should ever show points or balances. None blocks T15.
+**Nine owner questions remain open** (T15 added the `PUSH_DELIVERY` one), all written up in
+`docs/roadmap.md` § "Waiting on an owner decision" (plus the two T9 defaults that were not on the
+original count): icon on the printed sticker; multiple copies of one sticker; the length of the stats
+scroll; whether the feed needs a filter; ownership transfer and deleting a household (neither is
+exposed by the API); the missing widget/shortcut art; whether the widget should ever show points or
+balances; and whether push delivery should be an explicit `PUSH_DELIVERY=expo|console` setting rather
+than being inferred from `EXPO_ACCESS_TOKEN`. None of them blocked T15.
 
 **Verification policy applied to T14 (2026-09-20).** Native assess (8 untracked files declared): **high**
 (`process_boundary` in `apps/api/Dockerfile`; 15 paths, 1467 lines) → independent read-only verifier → **fail**

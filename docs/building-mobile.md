@@ -129,8 +129,16 @@ requires an Expo project.
    retry loop. It is also silent, so check `expo config --type public` rather than assuming.
 3. Upload your Firebase Cloud Messaging service-account key to Expo (`eas credentials`) so Expo can
    deliver to Android. Expo's dashboard walks this.
-4. Optionally set `EXPO_ACCESS_TOKEN` on the **API** if your Expo account requires one. Push works
-   without it otherwise.
+4. Set `EXPO_ACCESS_TOKEN` on the **API** (create one in Expo's dashboard, under your account's
+   access tokens). **This is the switch that turns delivery on**, not an extra for unusual
+   accounts: without it the API composes every notification and writes it to its own log as a
+   `[push] …` line, and nothing reaches a phone. The API says which mode it is in with one line at
+   boot — `Push sender: expo …` or `Push sender: console …`. See
+   [`self-hosting.md`](./self-hosting.md#push-notifications).
+
+Both halves are needed: the project id decides whether the **app** ever registers a device, the
+access token decides whether the **API** ever delivers to one. Either missing and the result is the
+same silence.
 
 Notifications never arrive in the browser preview: `expo-notifications` is deliberately absent from
 the web bundle.
