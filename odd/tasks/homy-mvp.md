@@ -874,10 +874,19 @@ One scoped correction per candidate. A second round is allowed only for CONFIRME
 
 ## Next step
 
-**Every task T1–T15 is done.** T15's verification passed with follow-ups and its one scoped correction
-(W1–W4) is written above and applied. What remains for the parent: **the native RDD lifecycle at the
-deliverable boundary** — the correction has not been through it, and delivery (commit, push, release)
-stays a human decision under ordinary repository policy.
+**Every task T1–T15 is done and committed on `main`** (T10 `b8d3ee9`, T11 `97e426a`, T12 `5b02965`,
+T13 `7029003`, T14 `6ab0887`, T15 correction `f061539`). Nothing is pushed; push and release stay a human
+decision under ordinary repository policy.
+
+**Native RDD lifecycle — NOT run, owner decision pending (2026-09-20).** With the deliverable committed, the
+selectorless preflight (`review status … --next-transition`) offers exactly one candidate: `current-changes`
+= **`.env.example` alone** — the owner's unstaged file, which agents are denied. START was not executed: it
+would freeze and hand a reviewer that file, and it would not review the MVP. The preflight offers no
+base-ref/commit-range START for the committed history, and the contract forbids rebuilding its tokens. Every
+task candidate instead went through the ledger's fallback (native `assess` tier → independent verifier on
+`high` → one scoped correction → targeted validation). Exits for the owner: commit or discard
+`.env.example` and decide whether a range review of `b67f97a..HEAD` is wanted, or disable receipt-driven
+development for this clone.
 
 **What T15's end-to-end walkthrough covered (kept for the record):**
 1. **The documented quick start, exactly as written**, from a clean clone: `.env` with two generated
