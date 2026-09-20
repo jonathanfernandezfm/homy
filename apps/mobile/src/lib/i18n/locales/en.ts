@@ -33,6 +33,8 @@ export const en = {
     spanish: 'Español',
     /** The end of a paginated list, when there is another page to ask for. */
     showMore: 'Show more',
+    /** What tapping the scrim behind a sheet is called, for a screen reader. */
+    dismissSheet: 'Close this sheet',
     /**
      * A date nobody needs the year of: "Sat 20 Sep". Built from the three parts
      * rather than from `Intl.DateTimeFormat`, because Hermes has shipped
@@ -186,6 +188,8 @@ export const en = {
     /** The way into chore management from the quick-log grid. */
     manage: 'Manage',
     manageHint: 'Add, edit or retire chores',
+    /** The household pill, which is a door from T12 onwards. */
+    switchHint: 'Switch to another home, or start one',
   },
 
   logging: {
@@ -407,6 +411,79 @@ export const en = {
     member: 'Member',
     emptyTitle: 'Just you so far',
     emptyBody: 'Share the invite code and the house fills up.',
+
+    /** The members list. */
+    membersCaption: 'who lives here, and what each has banked',
+    you: 'You',
+    memberPoints: '{{count}} pts banked',
+    memberHint: 'Asks whether to remove this person from the home',
+    removeCaption: 'verb · to take somebody off the list, kindly',
+    removeTitle: 'Remove {{name}}?',
+    removeBody:
+      'They lose this home straight away. Everything they logged stays in the history, and so do their points.',
+    removeDetail: 'The invite code changes too, so the one they were given stops working.',
+    removeConfirm: 'Yes, remove them',
+    removed: '{{name}} is no longer in this home.',
+
+    /** The invite card. */
+    inviteCaption: 'eight characters, good until somebody leaves',
+    share: 'Share it',
+    codeCopied: 'Code copied.',
+    copyFailed: 'The code could not be copied. Read it out instead.',
+    shareFailed: 'Sharing is not available here. Copy the code instead.',
+    shareMessage: 'Join {{household}} on Homy. The invite code is {{code}}.',
+    regenerate: 'New code',
+    regenerateTitle: 'Make a new code?',
+    regenerateBody:
+      'The current code stops working at once. Anybody you already sent it to will need the new one.',
+    regenerateConfirm: 'Yes, make a new one',
+    regenerated: 'New code ready.',
+
+    /** The household's own settings, which only its owner may change. */
+    settingsTitle: 'This home',
+    settingsCaption: 'its name, its clock, and when it nudges',
+    editSettings: 'Edit this home',
+    nameLabel: 'Name',
+    nameRequired: 'Give your home a name — anything you all call it.',
+    timezoneLabel: 'Time zone',
+    timezoneValue: 'Time zone · {{zone}}',
+    timezoneHint: 'An IANA name like Europe/Madrid. It decides when today ends for everybody here.',
+    timezoneInvalid: 'That is not a time zone Homy knows.',
+    useDeviceTimezone: 'Use this device',
+    reminderLabel: 'Default reminder time',
+    reminderValue: 'Reminds at {{time}} unless a chore says otherwise',
+    reminderHint: 'Used by any chore that has no time of its own. Twenty-four hour, like 09:00.',
+    reminderInvalid: 'Write the time as HH:mm, like 09:00.',
+    settingsSaved: 'Saved.',
+    ownerOnly: 'Only the owner can change these.',
+
+    /** Leaving, and signing out — the two doors on this screen. */
+    leaveTitle: 'Leave this home?',
+    leaveBody:
+      'You stop seeing its chores, its feed and its stats. Everything you logged stays in the history.',
+    leaveHeir: '{{name}} becomes the owner.',
+    leaveLast: 'You are the last one here. The home stays standing, and its code still works.',
+    leaveConfirm: 'Yes, leave',
+    left: 'You left {{household}}.',
+    signOutTitle: 'Sign out?',
+    signOutBody:
+      'Homy forgets this session on this device. Your home and everything in it stays exactly as it is.',
+    signOutConfirm: 'Yes, sign out',
+    signOutHint: 'Ends this session on this device',
+
+    /** The switcher. */
+    switchCaption: 'noun · the other roofs you are under',
+    current: 'You are here',
+    switchTo: 'Look at this home instead',
+    memberCountOne: 'Just you',
+    memberCount: '{{count}} people',
+    createAnother: 'Start another home',
+    createAnotherBody: 'A second household, with its own chores and its own people.',
+    joinAnother: 'Join another with a code',
+    joinAnotherBody: 'Somebody sent you eight letters for a different home.',
+    multipleBlocked: 'This plan keeps you to one home.',
+
+    loadFailed: 'This home could not be loaded.',
   },
 
   chores: {
@@ -591,6 +668,47 @@ export const en = {
     notifyReminders: 'When one of mine is waiting',
     notifyFairness: 'When the load tilts',
     notifyKudos: 'When somebody thanks me',
+
+    /** What each switch actually means, under its title. */
+    notifyActivityBody: 'One quiet line when anybody in this home ticks something off.',
+    notifyRemindersBody: 'A patient note when a turn of yours is waiting, never at night.',
+    notifyFairnessBody: 'A gentle nudge when one person has been carrying a run of the same chore.',
+    notifyKudosBody: 'When somebody says thanks for something you did.',
+    prefsSection: 'What Homy tells you',
+    prefsCaption: 'these are for this home only',
+    prefsFailed: 'That switch did not save. It is back as it was.',
+    prefsLoadFailed: 'Your nudge settings could not be loaded.',
+
+    /** The operating system has the last word, so it gets its own section. */
+    permissionSection: 'This device',
+    permissionCaption: 'what your phone allows',
+    permissionChecking: 'Asking your phone…',
+    permissionGranted: 'Your phone lets Homy nudge you.',
+    permissionAskable: 'Your phone has not been asked yet.',
+    permissionBlocked: 'Your phone is holding Homy’s nudges back.',
+    permissionDenied: 'Your phone said no. Its own settings are the only way to change that.',
+    permissionUnsupported:
+      'Nudges travel to the phone app. This browser preview will never buzz, whatever these switches say.',
+    permissionAsk: 'Ask my phone',
+    permissionOpenSettings: 'Open phone settings',
+    permissionFootnote:
+      'The switches above decide what Homy would send. Your phone decides whether it arrives.',
+
+    /** The profile screen. */
+    profileSection: 'Your name',
+    profileNameHint: 'What the others see beside everything you log.',
+    profileSave: 'Save your name',
+    profileSaved: 'Saved.',
+    emailLabel: 'Signed in as',
+    colourSection: 'Your colour',
+    colourCaption: 'the one on your face, and on your share of the charts',
+    colourOption: 'Colour {{number}}',
+    languageSection: 'Language',
+    languageCaption: 'changes here at once, and in what Homy sends you',
+    languageDevice: 'Follow this device',
+    languageFailed:
+      'The language changed here, but the server could not be told. Nudges may arrive in the old one.',
+    profileLoadFailed: 'Your profile could not be loaded.',
   },
 
   error: {

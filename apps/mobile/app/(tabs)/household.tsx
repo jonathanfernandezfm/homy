@@ -1,17 +1,7 @@
 import type { ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Placeholder } from '../../src/features/scaffold/placeholder';
+import { HouseholdContainer } from '../../src/features/household/household-container';
 
-/** Members, invite code, chores, stickers, settings. Filled in by T12. */
+/** Members, invite code, the home's own settings, and the way out (spec §6). */
 export default function HouseholdRoute(): ReactElement {
-  const { t } = useTranslation();
-  return (
-    <Placeholder
-      title={t('household.title')}
-      caption={t('household.caption')}
-      body={t('household.emptyBody')}
-      pose="peeking"
-      sprig="lavender"
-    />
-  );
+  return <HouseholdContainer />;
 }

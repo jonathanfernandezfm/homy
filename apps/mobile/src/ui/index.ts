@@ -42,6 +42,7 @@ export * from './molecules/switch-row';
 export * from './molecules/task-card';
 export * from './molecules/toast';
 // organisms
+export * from './organisms/confirm-sheet';
 export * from './organisms/screen';
 export * from './organisms/sheet';
 export * from './organisms/tab-bar';

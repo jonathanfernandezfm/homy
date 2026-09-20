@@ -43,7 +43,7 @@ Mobile: functional checks (`tsc --noEmit`, Biome, `expo export --platform web`, 
 - [x] **T9 Home + logging + scan + deep link** — Today tasks, quick-log grid, optimistic log, success sheet, undo, scanner, `q/[token]`. Check: web preview flow; typecheck.
 - [x] **T10 Chore management + stickers** — chore detail/editor (recurrence, assignment, reminder), icon picker, QR display, printable sticker sheet. Check: web preview flow; typecheck.
 - [x] **T11 Activity + stats + passes UI** — feed with kudos/undo, stats charts, pass flow, points ledger. Check: web preview with seeded data; typecheck.
-- [ ] **T12 Household + settings + push registration** — members, invite share, switcher, create/join extra households, notification prefs, profile, push token registration + notification tap routing. Check: web preview; typecheck.
+- [x] **T12 Household + settings + push registration** — members, invite share, switcher, create/join extra households, notification prefs, profile, push token registration + notification tap routing. Check: web preview; typecheck.
 - [ ] **T13 Android widget + quick actions (best effort)** — config plugins, widget UI, deep-link clicks. Check: typecheck, `expo config` resolves plugins; device verification pending (no SDK).
 - [ ] **T14 Hosting + docs** — API Dockerfile, compose (db+api), `docs/self-hosting.md`, `docs/building-mobile.md`, `docs/assets-needed.md`, `docs/roadmap.md`, README. Check: `docker compose up --build` → `/health` 200.
 - [ ] **T15 Final verification + native review** — full `pnpm typecheck && pnpm lint && pnpm test`, end-to-end walkthrough, RDD lifecycle at the deliverable boundary.
@@ -262,6 +262,122 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
   changed except this ledger. The native review lifecycle was not started (same
   `intended_untracked_selection_required` blocker as T4/T10).
 
+- 2026-09-20: **T12 done (household + settings + push registration)** — writer self-verification.
+  New screens: `/household` (the Home base tab: members with role and balance, invite code with copy/share,
+  owner-only "new code" and "edit this home", read-only clock/reminder line for everyone else, links to
+  `/chores`, `/stickers`, `/settings/notifications`, `/settings/profile`, leave, and **tab-level sign-out**),
+  `/household/switch` (every home the reader is under, switch, plus start/join another),
+  `/settings/notifications` (the four per-household switches plus the device permission section) and
+  `/settings/profile` (name, avatar colour, **language switch**). Home's household pill is now the switcher.
+  **Nothing outside `apps/mobile` changed** — the API already exposed everything T12 needed
+  (`households.get/members/update/regenerateInvite/removeMember/leave`, `me.get/update/registerPushToken/
+  unregisterPushToken`, `notifications.getPrefs/setPrefs`), so no API change was made and none was needed.
+  Only `apps/mobile/package.json` + `pnpm-lock.yaml` moved outside `src/`, for the two new Expo modules.
+  **New dependencies (via `expo install`, SDK 57 resolutions):** `expo-notifications ~57.0.20`,
+  `expo-clipboard ~57.0.2`. The `expo-notifications` config plugin is registered in `app.config.ts`
+  (`color: '#5B7035'`, `defaultChannel: 'default'`, `enableBackgroundRemoteNotifications: false`) and
+  confirmed present by `expo config --type public`. No notification icon is named: there is no
+  white-on-transparent PNG yet (`docs/assets-needed.md`), and pointing the plugin at a coloured icon would
+  make every Android notification a grey square.
+  **Push, and the platform split:** `lib/push.ts` (native) / `lib/push.web.ts` (web) are mirrors in the
+  `print-sheet.ts` / `.web.ts` style — the web bundle never imports `expo-notifications` (verified: the
+  exported web bundle contains no `getExpoPushTokenAsync`). `features/notifications/push-registration.tsx`
+  is mounted once in `app/_layout.tsx`, beside `PendingScanCapture` and outside the gate, because a tap from
+  a cold start arrives before any route exists. It asks for the OS permission **only** when the primer
+  answer is `accepted` (or from an explicit tap in settings), registers on every launch and sign-in,
+  re-registers on token rotation, and routes taps through the pure resolver. The Expo token lives in module
+  scope in that one file — never in a store, never persisted, never logged — and `useSignOut()`
+  (`features/session/sign-out.ts`) unregisters it **before** `authClient.signOut()`, then
+  `forgetPreviousIdentity`, then the navigation.
+  **Pure modules + Vitest (80 new mobile tests, 501 → 581):**
+  `features/notifications/notification-route.ts` (payload → one of `/`, `/activity`, `/stats`; total and
+  hostile-safe, ids checked against the API's own `idSchema` bounds, plus `householdToActivate` which only
+  ever switches to a household the reader's own list confirms),
+  `features/notifications/push-permission.ts` (the five-case state machine, the same shape as
+  `camera-support.ts`), `features/settings/pref-drafts.ts` (the optimistic switch reducer, the
+  `reaction-drafts.ts` shape: N taps → at most two writes), `lib/i18n/language-preference.ts` +
+  `lib/i18n/languages.ts` (preference → language, and when the server `locale` actually has to move),
+  `features/household/member-list.ts` (member rows, who may be removed, painted colour → accessible avatar
+  hue), `features/household/invite-share.ts`, `features/household/active-household.ts` (where the pointer
+  goes after a departure), `features/household/household-settings.ts` (owner form rules + "send only what
+  moved"), `features/onboarding/after-household.ts`.
+  **New shared UI:** `ui/organisms/confirm-sheet.tsx`, exported from `ui/index.ts` — every irreversible or
+  people-affecting action goes through it (leave, remove, regenerate, sign out). RN's `Alert` is not an
+  option: it does nothing at all on the web build, which is the surface this app is verified on.
+  **One real bug found and fixed by driving the browser:** creating a *second* household from the switcher
+  landed back on `/create-household` instead of Home. `clearDraft()` makes `pick-chores` re-render with no
+  draft, and its `<Redirect href="/create-household">` guard fires — so the `await readValue(...)` I had
+  placed between `clearDraft()` and the navigation handed that redirect the race. The primer answer is now
+  read *before* the draft is cleared, keeping clear-and-navigate in one tick.
+  Parent-level checks: domain 314, api 339 (+21 pg skipped), mobile 581, `pnpm typecheck`, `pnpm lint`,
+  `expo export --platform web`, `expo config --type public` — all green.
+  **Live web preview against the local API** (seeded Casa Demo, Pixel-7 viewport): Household tab as a
+  member showed Ana/Luis/Mia with roles and balances (1395 / 805 / 555) and "Only the owner can change
+  these" → copied the invite code (`QVG3-8WKU`, "Code copied.") → signed a fresh `tomas-t12@homy.test` up
+  and joined with it → Home, feed and stats all followed the switch (stats recomputed with a fourth member:
+  balance 83 → 65, Tomás 0 %) → started **two** extra households from the switcher and landed on Home with
+  the new one active, no primer → turned "When somebody logs a chore" off and it survived a full reload →
+  saved the name "Tomás Ruiz", picked the fourth colour, switched to Español (copy changed with no reload
+  and survived one; the database holds `Tomás Ruiz / es / #D2573A`) → left Casa Demo and the app fell back
+  to the oldest remaining home with no `not_a_member` anywhere in the API log → as owner, edited the home
+  (a `GMT+2` zone was refused under the field, then name/zone/time saved and the header followed) and
+  rotated the invite code (`63CD-QNUD` → `BUU5-TPE7`) → signed in as Ana and removed Luis: he left the list
+  and the code rotated (`QVG3-8WKU` → `7HJE-PMNY`) in the same answer → signed out from the tab → `/welcome`.
+- **T12 decisions where the spec was silent:** a notification tap opens one of **three** screens, never a
+  chore or a task — `reminder` and `pass` go to **Home**, because that is where a chore is logged in one tap
+  (spec §1); `activity` and `kudos` go to the **feed**; a streak nudge goes to **stats**, the only screen
+  that says the word "streak". An unknown `kind` with a valid household still switches homes and opens Home.
+  The **language preference is a device preference, not a session one**: it is stored under `language` and
+  survives sign-out (the welcome screen stays in the language the last person picked), the same way an OS
+  language would; only the server-side `locale` is per account. `device` is resolved to a concrete language
+  before it travels, because a server cannot know what a phone is set to. The **member list keeps the API's
+  tenure order** rather than sorting by points — a housemate list that reorders when somebody logs a chore
+  is a leaderboard. Tapping a removable member opens the removal confirmation **directly** (one step, not a
+  member sheet first). The household **time zone is a text field with "use this device" beside it**, not a
+  picker over six hundred IANA names, validated with the domain's own `isTimeZone` before anything is sent.
+  Owner settings send **only the fields that moved**. Creating or joining an extra home reuses the
+  onboarding screens and decides its destination from the stored primer answer, so no flag is threaded
+  through two screens and a draft store. `can(plan, 'multipleHouseholds')` is wired at the switcher's
+  create/join cards and returns true for every MVP plan, so its refusal copy exists but is never seen.
+- **T12 for the owner (not guessed):** **ownership transfer is not offered**, because the API does not
+  expose it — spec §4's owner-only list is rename/settings, remove member, regenerate invite, delete
+  household, and §3.2 only promotes an heir automatically when an owner leaves. Adding a
+  `households.transferOwnership` procedure is a small, well-scoped API change if it is wanted. Second
+  question: **deleting a household** is likewise unimplemented on the API and therefore absent from this
+  screen; today the only way to be rid of one is for everybody to leave it, which leaves the row standing
+  and its code live.
+- **T12 conventions for T13:** the platform split for a native-only module is `lib/<thing>.ts` +
+  `lib/<thing>.web.ts` with the shared types in a third, dependency-free file (`lib/push-types.ts`) — the
+  web half exports the same names and answers honestly rather than throwing. Anything arriving from outside
+  the app (a push payload, a widget URL) is resolved by a **pure, total** module that can only produce
+  in-app paths this build owns, and the household it names is checked against `households.list` before the
+  active-household pointer moves — `notification-route.ts` and `lib/native-intent.ts` are the two examples.
+  A confirmation is `ConfirmSheet`, never `Alert`. A mutation that changes membership or a credential is
+  never optimistic and is ref-latched from the tap to the answer; an optimistic control that can be tapped
+  repeatedly follows `pref-drafts.ts`/`reaction-drafts.ts` (a ref plus a state mirror, drained as a loop).
+  After any departure the pointer moves **before** the refetch (`active-household.ts`), so no query is ever
+  fired with a household id the caller has just lost.
+- **T12 not verifiable here:** real push delivery, the OS permission dialog, Expo token issuance and
+  rotation, and a notification tap (no Android SDK, no macOS, and `expo-notifications` is absent from the
+  web bundle by design) — the permission state machine and the payload resolver are unit-tested only.
+  `Linking.openSettings()` (the `blocked` branch) and haptics on the swatches are likewise native-only. The
+  web `Share.share` fallback copy was not triggered because the preview browser has no `navigator.share`
+  path that fails visibly. `expo-clipboard` did copy in the browser; the native clipboard is untested.
+  `getExpoPushTokenAsync` needs an EAS `projectId` and a self-hosted bare build has none — `fetchPushToken`
+  answers `null` there rather than retrying, which is honest but means push needs an Expo project (T14
+  should say so in `docs/building-mobile.md`).
+- **T12 environment note:** the resume recipe needs `TRUSTED_ORIGINS=http://localhost:8099` on the API, or
+  the web preview's sign-in fails with "Homy cannot reach your home server" (CORS). Metro also exhausted
+  Windows file handles twice (`EMFILE` on its own cache) and had to be restarted with `--clear`.
+- 2026-09-20: **T12 verification policy applied** (T11's was applied and recorded before its commit `97e426a`).
+  Native assess (31 untracked files declared): **medium** (`configuration_change` on `.env.example`, the owner's
+  unstaged file, not part of T12; 50 paths, 4565 lines). Writer ran on a full-size model → self-verification +
+  parent re-run is the required level; no independent verifier by policy. Parent re-ran: mobile 581, typecheck,
+  lint — all green; parent read `features/session/sign-out.ts` (unregister token → `signOut` → 
+  `forgetPreviousIdentity` → navigate, ref-latched) and the `app-providers.tsx` diff (stored language applied, not
+  awaited). Outside `apps/mobile` only `pnpm-lock.yaml` and this ledger changed. The native review lifecycle was
+  not started (same `intended_untracked_selection_required` blocker).
+
 ## Known issues (recorded, deliberately NOT fixed — no further correction round)
 
 1. **Low.** `tracking/application/undo-log.ts:156-158` rewinds a rotation cursor that an assignment edit already reset. Sequence: log → edit to one-off → edit back to rotate → undo ⇒ first task open for member 0 with cursor 0; that member can get two turns in a row.
@@ -281,17 +397,23 @@ One scoped correction per candidate. A second round is allowed only for CONFIRME
 
 ## Next step
 
-**Backend (T1–T6) and mobile T7–T11 complete.** Next: **T12 Household + settings + push registration** —
-members + balances, invite share/copy, household switcher (the Home pill is still not pressable), create/join
-extra households, notification prefs, profile (name, colour, **language switch**), push token registration and
-notification tap routing. T12 also owns the links out to `/chores` and `/stickers` from the Household tab, and
-sign-out at tab level. Four owner questions are open — two from T10 (icon on the printed sticker; multiple
-copies of one sticker) and two from T11 (the length of the stats scroll; whether the feed needs a filter) —
-none of them blocks T12. Resume recipe: read this file fully, then the spec; `docker compose up -d db`; seed
-with `DATABASE_URL=postgres://homy:homy@localhost:5432/homy BETTER_AUTH_SECRET=<≥32 chars>
-PUBLIC_URL=http://localhost:3000 SEED_PASSWORD=<≥12 chars> pnpm --filter @homy/api seed --reset
---allow-existing-users` (users `ana|luis|mia@homy.test`), then boot the API with the same variables and
-`pnpm --filter @homy/mobile exec expo start --web --port 8099`. The mobile app imports `type AppRouter` from
-`@homy/api/router` and rules/schemas/catalog from `@homy/domain`. Mobile UI writers: Opus (taste ≥ 7 per
-owner's model table); apply the verification policy above at every task boundary — **the T11 candidate has not
-been assessed yet**, and that assessment is the parent's to run.
+**Backend (T1–T6) and mobile T7–T12 complete.** Next: **T13 Android widget + quick actions (best effort)** —
+`react-native-android-widget` config plugin, a 2×2 / 4×2 "Quick log" widget showing up to four favourite
+chores, each tile an `OPEN_URI` click to `homy://q/<token>?source=widget`, plus `expo-quick-actions` for
+"Scan sticker" and the top three favourites (spec §6, "Widgets & shortcuts"). It cannot be built or run
+here — no Android SDK — so the deliverable is: plugins registered and resolving under
+`expo config --type public`, the widget UI written against the library's own renderer, the deep links
+unit-tested through `lib/native-intent.ts` (which already treats `?source=widget` as trusted), and the
+device verification reported honestly as pending. **Six owner questions are open** — two from T10 (icon on
+the printed sticker; multiple copies of one sticker), two from T11 (the length of the stats scroll; whether
+the feed needs a filter) and two from T12 (ownership transfer; deleting a household — neither is exposed by
+the API) — none of them blocks T13. Resume recipe: read this file fully, then the spec;
+`docker compose up -d db`; seed with `DATABASE_URL=postgres://homy:homy@localhost:5432/homy
+BETTER_AUTH_SECRET=<≥32 chars> PUBLIC_URL=http://localhost:3000 SEED_PASSWORD=<≥12 chars>
+pnpm --filter @homy/api seed --reset --allow-existing-users` (users `ana|luis|mia@homy.test`), then boot the
+API with the same variables **plus `TRUSTED_ORIGINS=http://localhost:8099`** (without it the web preview's
+sign-in is refused by CORS) and `pnpm --filter @homy/mobile exec expo start --web --port 8099`. The mobile
+app imports `type AppRouter` from `@homy/api/router` and rules/schemas/catalog from `@homy/domain`. Mobile UI
+writers: Opus (taste ≥ 7 per owner's model table); apply the verification policy above at every task
+boundary — **neither the T11 nor the T12 candidate has been assessed yet**, and both assessments are the
+parent's to run.

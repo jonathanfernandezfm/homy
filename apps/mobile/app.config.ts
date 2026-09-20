@@ -77,6 +77,37 @@ const config: ExpoConfig = {
       },
     ],
     [
+      'expo-notifications',
+      {
+        /**
+         * The accent Android paints the small icon and the notification's
+         * heading with. `sage800` rather than the painted `sage700`: the system
+         * draws it at small sizes against both light and dark trays, and the
+         * deeper sibling is the one that survives that (spec §6).
+         *
+         * No `icon` is named on purpose. The plugin wants a white-on-transparent
+         * PNG for the Android status bar, and there is none yet
+         * (`docs/assets-needed.md`); pointing at a coloured app icon would give
+         * every notification a grey square. Without one, Android falls back to
+         * the app icon's silhouette, which is honest and replaceable in one line.
+         */
+        color: '#5B7035',
+        /**
+         * The channel `lib/push.ts` creates on first launch. Naming it here as
+         * well means a notification that arrives before the app has ever run
+         * still lands on the right channel rather than an unnamed default.
+         */
+        defaultChannel: 'default',
+        /**
+         * Homy pushes nothing that has to wake the app in the background: every
+         * notification is read by a person and acted on in the foreground
+         * (spec §5). Off keeps the background-modes entitlement out of the
+         * build entirely.
+         */
+        enableBackgroundRemoteNotifications: false,
+      },
+    ],
+    [
       'expo-splash-screen',
       {
         backgroundColor: '#F7F1DF',

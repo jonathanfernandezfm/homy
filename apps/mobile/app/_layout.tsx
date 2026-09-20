@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import type { ReactElement } from 'react';
 import { colors } from '../src/design/tokens';
 import { PendingScanCapture } from '../src/features/logging/pending-scan-capture';
+import { PushRegistration } from '../src/features/notifications/push-registration';
 import { SessionGate } from '../src/features/session/session-gate';
 import { AppProviders } from '../src/providers/app-providers';
 import { useAppFonts } from '../src/providers/fonts';
@@ -51,6 +52,13 @@ export default function RootLayout(): ReactElement | null {
        * what keeps the token (`features/logging/pending-scan-capture.tsx`).
        */}
       <PendingScanCapture />
+      {/*
+       * Registering this device for nudges, and answering a tap on one. Outside
+       * the gate for the same reason: a notification that opened the app from
+       * cold arrives before any route exists
+       * (`features/notifications/push-registration.tsx`).
+       */}
+      <PushRegistration />
     </AppProviders>
   );
 }

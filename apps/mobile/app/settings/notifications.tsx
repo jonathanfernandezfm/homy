@@ -1,17 +1,7 @@
 import type { ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Placeholder } from '../../src/features/scaffold/placeholder';
+import { NotificationSettingsContainer } from '../../src/features/settings/notification-settings-container';
 
-/** The four per-household toggles (spec §5). Filled in by T12. */
+/** The four per-household toggles (spec §5), and the device permission. */
 export default function NotificationSettingsRoute(): ReactElement {
-  const { t } = useTranslation();
-  return (
-    <Placeholder
-      title={t('settings.notificationsTitle')}
-      caption={t('settings.notificationsCaption')}
-      body={t('onboarding.notificationsBody')}
-      pose="sitting"
-      sprig="olive"
-    />
-  );
+  return <NotificationSettingsContainer />;
 }

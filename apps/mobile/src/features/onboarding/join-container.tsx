@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { spacing } from '../../design/tokens';
 import { errorMessageForReason } from '../../lib/i18n/errors';
+import { readValue } from '../../lib/storage';
 import { reasonOf, useTRPC } from '../../lib/trpc';
 import { useHouseholdStore } from '../../state/household-store';
 import { Button } from '../../ui/atoms/button';
@@ -15,6 +16,7 @@ import { CatMascot } from '../../ui/illustrations/cat';
 import { InlineNotice } from '../../ui/molecules/inline-notice';
 import { SectionHeader } from '../../ui/molecules/section-header';
 import { Screen } from '../../ui/organisms/screen';
+import { destinationAfterHousehold } from './after-household';
 import { createSubmitLatch } from './submit-latch';
 import { INVITE_CODE_INPUT_MAX, inviteCodeProblem, normalizedInviteCode } from './validation';
 
@@ -71,11 +73,14 @@ export function JoinHouseholdContainer(): ReactElement {
       // As in `pick-chores`: the gate routes on this list, so it has to be true
       // before the next screen is shown.
       await queryClient.refetchQueries(trpc.households.list.queryFilter());
+      // Onboarding goes on to the primer; an *extra* home joined from the
+      // switcher goes straight Home (`after-household.ts`).
+      const destination = destinationAfterHousehold(await readValue('notificationPrimerSeen'));
       // The flow is over, so the screens behind it go too: `replace` alone
       // swaps the top route, and Back from the primer would walk into a join
       // screen for a household this person is already in.
       if (router.canDismiss()) router.dismissAll();
-      router.replace('/notifications');
+      router.replace(destination);
     } catch (error) {
       setFailure(errorMessageForReason(t, reasonOf(error)));
       setSubmitting(false);

@@ -10,6 +10,7 @@ import { forgetPreviousIdentity } from '../features/session/identity';
 import { createUnauthorizedHandler } from '../features/session/unauthorized';
 import { authClient } from '../lib/auth-client';
 import { i18n, initI18n } from '../lib/i18n';
+import { applyStoredLanguage } from '../lib/i18n/language-store';
 import { createApiClient, createQueryClient, TRPCProvider } from '../lib/trpc';
 
 /**
@@ -33,6 +34,14 @@ import { createApiClient, createQueryClient, TRPCProvider } from '../lib/trpc';
 // i18next has to be initialised before the first `useTranslation`, and module
 // scope is the only thing that runs before React does.
 initI18n();
+/**
+ * The language somebody picked in settings, applied as soon as the store can be
+ * read. Deliberately not awaited: the first frame is drawn in the device's
+ * language, which is the right answer for everybody who never opened that
+ * screen, and i18next re-renders the tree when the stored one differs
+ * (`lib/i18n/language-store.ts`).
+ */
+void applyStoredLanguage();
 
 /**
  * The query client, together with what the app does about a session the server

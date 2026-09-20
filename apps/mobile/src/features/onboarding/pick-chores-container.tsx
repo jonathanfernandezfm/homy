@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { spacing } from '../../design/tokens';
 import { translateCatalogKey } from '../../lib/i18n/chore-name';
 import { errorMessageForReason } from '../../lib/i18n/errors';
+import { readValue } from '../../lib/storage';
 import { reasonOf, useTRPC } from '../../lib/trpc';
 import { useHouseholdStore } from '../../state/household-store';
 import { Button } from '../../ui/atoms/button';
@@ -17,6 +18,7 @@ import { InlineNotice } from '../../ui/molecules/inline-notice';
 import { SectionHeader } from '../../ui/molecules/section-header';
 import { SelectableTile } from '../../ui/molecules/selectable-tile';
 import { Screen } from '../../ui/organisms/screen';
+import { destinationAfterHousehold } from './after-household';
 import { useHouseholdDraftStore } from './draft-store';
 import { defaultSelection, groupCatalogByArea, toggleSelection } from './starter-chores';
 import { createSubmitLatch } from './submit-latch';
@@ -74,12 +76,25 @@ export function PickChoresContainer(): ReactElement {
       // what keeps the next screen from being bounced back to `/start` by a
       // list that still says this person has no home.
       await queryClient.refetchQueries(trpc.households.list.queryFilter());
+      /**
+       * Read *before* the draft is cleared, and therefore before this screen
+       * can re-render without one.
+       *
+       * Onboarding goes on to the primer; a second home started from the
+       * switcher goes straight Home, because the primer was answered long ago
+       * (`after-household.ts`). But the moment `clearDraft()` runs, the guard
+       * at the bottom of this file redirects to `/create-household` — so any
+       * `await` between the two hands that redirect the navigation, and the
+       * screen lands back on "name your home" for a home that now exists.
+       * Clearing and navigating stay in one tick.
+       */
+      const destination = destinationAfterHousehold(await readValue('notificationPrimerSeen'));
       clearDraft();
       // The flow is over, so the screens behind it go too: `replace` alone
       // swaps the top route, and Back from the primer would walk into a "name
       // your home" screen for a home that already exists.
       if (router.canDismiss()) router.dismissAll();
-      router.replace('/notifications');
+      router.replace(destination);
     } catch (error) {
       setFailure(errorMessageForReason(t, reasonOf(error)));
       setSubmitting(false);

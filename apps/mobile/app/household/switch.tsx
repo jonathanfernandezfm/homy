@@ -1,17 +1,7 @@
 import type { ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Placeholder } from '../../src/features/scaffold/placeholder';
+import { SwitchHouseholdContainer } from '../../src/features/household/switch-container';
 
-/** Pick another household, create one, or join one. Filled in by T12. */
+/** Pick another household, start one, or join one with a code. */
 export default function HouseholdSwitchRoute(): ReactElement {
-  const { t } = useTranslation();
-  return (
-    <Placeholder
-      title={t('household.switchHousehold')}
-      caption={t('household.caption')}
-      body={t('household.emptyBody')}
-      pose="peeking"
-      sprig={null}
-    />
-  );
+  return <SwitchHouseholdContainer />;
 }

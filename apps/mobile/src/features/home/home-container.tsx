@@ -324,6 +324,7 @@ export function HomeContainer(): ReactElement {
       chores={choresModel}
       notice={notice}
       onRetry={retry}
+      onSwitchHousehold={() => router.push('/household/switch')}
       onManageChores={() => router.push('/chores')}
       onOpenPoints={() => router.push('/points')}
       passSheet={

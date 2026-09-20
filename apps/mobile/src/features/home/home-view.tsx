@@ -95,6 +95,8 @@ export interface HomeViewProps {
    */
   readonly notice: { readonly tone: 'success' | 'danger'; readonly message: string } | null;
   readonly onRetry: () => void;
+  /** The household pill: into the switcher, where another home can be picked. */
+  readonly onSwitchHousehold: () => void;
   /** Into "Your chores" — the editor, the archive and the sticker sheet. */
   readonly onManageChores: () => void;
   /** Into the points ledger: every point earned and spent. */
@@ -111,6 +113,7 @@ export function HomeView({
   chores,
   notice,
   onRetry,
+  onSwitchHousehold,
   onManageChores,
   onOpenPoints,
   passSheet,
@@ -126,7 +129,19 @@ export function HomeView({
             {greeting}
           </Text>
           {householdName === null ? null : (
-            <Chip label={householdName} tone="sage" testID="home-household" />
+            /**
+             * The pill is the household switcher (spec §6): one tap to look at
+             * another home, or to start one. `Chip` carries its own pressable
+             * and accessibility role when it is given an `onPress`, so this is
+             * a button rather than a label with a tap handler bolted on.
+             */
+            <Chip
+              label={householdName}
+              tone="sage"
+              onPress={onSwitchHousehold}
+              accessibilityLabel={`${householdName}. ${t('home.switchHint')}`}
+              testID="home-household"
+            />
           )}
         </View>
 

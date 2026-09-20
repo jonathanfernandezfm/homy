@@ -36,6 +36,7 @@ export const es: LocaleShape<Translation> = {
     english: 'English',
     spanish: 'Español',
     showMore: 'Ver más',
+    dismissSheet: 'Cerrar este panel',
     dayMonth: '{{weekday}} {{day}} de {{month}}',
     dayShort: '{{day}} {{month}}',
     monthShort: {
@@ -173,6 +174,7 @@ export const es: LocaleShape<Translation> = {
     openChoreHint: 'Mantén pulsado para abrir la tarea',
     manage: 'Gestionar',
     manageHint: 'Añadir, editar o retirar tareas',
+    switchHint: 'Cambiar a otra casa, o empezar una',
   },
 
   logging: {
@@ -375,6 +377,76 @@ export const es: LocaleShape<Translation> = {
     member: 'Miembro',
     emptyTitle: 'De momento solo tú',
     emptyBody: 'Comparte el código de invitación y la casa se irá llenando.',
+
+    membersCaption: 'quién vive aquí y cuánto lleva acumulado',
+    you: 'Tú',
+    memberPoints: '{{count}} pts acumulados',
+    memberHint: 'Pregunta si quieres quitar a esta persona de la casa',
+    removeCaption: 'verbo · sacar a alguien de la lista, con tacto',
+    removeTitle: '¿Quitar a {{name}}?',
+    removeBody:
+      'Pierde el acceso a esta casa de inmediato. Todo lo que registró sigue en el historial, y sus puntos también.',
+    removeDetail: 'El código de invitación también cambia, así que el que tenía deja de servir.',
+    removeConfirm: 'Sí, quitar',
+    removed: '{{name}} ya no está en esta casa.',
+
+    inviteCaption: 'ocho caracteres, válidos hasta que alguien se vaya',
+    share: 'Compartir',
+    codeCopied: 'Código copiado.',
+    copyFailed: 'No se ha podido copiar el código. Dilo en voz alta.',
+    shareFailed: 'Aquí no se puede compartir. Copia el código.',
+    shareMessage: 'Únete a {{household}} en Homy. El código de invitación es {{code}}.',
+    regenerate: 'Código nuevo',
+    regenerateTitle: '¿Generar un código nuevo?',
+    regenerateBody:
+      'El código actual deja de funcionar al instante. Quien ya lo tenga necesitará el nuevo.',
+    regenerateConfirm: 'Sí, generar uno nuevo',
+    regenerated: 'Código nuevo listo.',
+
+    settingsTitle: 'Esta casa',
+    settingsCaption: 'su nombre, su reloj y cuándo avisa',
+    editSettings: 'Editar esta casa',
+    nameLabel: 'Nombre',
+    nameRequired: 'Dale un nombre a la casa: el que uséis entre vosotros.',
+    timezoneLabel: 'Zona horaria',
+    timezoneValue: 'Zona horaria · {{zone}}',
+    timezoneHint:
+      'Un nombre IANA como Europe/Madrid. Decide cuándo termina el día para todos los de aquí.',
+    timezoneInvalid: 'Esa no es una zona horaria que Homy conozca.',
+    useDeviceTimezone: 'Usar la de este dispositivo',
+    reminderLabel: 'Hora de aviso por defecto',
+    reminderValue: 'Avisa a las {{time}} salvo que la tarea diga otra cosa',
+    reminderHint:
+      'La usa cualquier tarea que no tenga hora propia. Formato de 24 horas, como 09:00.',
+    reminderInvalid: 'Escribe la hora como HH:mm, por ejemplo 09:00.',
+    settingsSaved: 'Guardado.',
+    ownerOnly: 'Solo el propietario puede cambiar esto.',
+
+    leaveTitle: '¿Salir de esta casa?',
+    leaveBody:
+      'Dejas de ver sus tareas, su actividad y sus estadísticas. Todo lo que registraste sigue en el historial.',
+    leaveHeir: '{{name}} pasa a ser propietario.',
+    leaveLast: 'Eres la última persona. La casa sigue en pie y su código sigue funcionando.',
+    leaveConfirm: 'Sí, salir',
+    left: 'Has salido de {{household}}.',
+    signOutTitle: '¿Cerrar sesión?',
+    signOutBody:
+      'Homy olvida esta sesión en este dispositivo. Tu casa y todo lo que hay en ella se queda igual.',
+    signOutConfirm: 'Sí, cerrar sesión',
+    signOutHint: 'Termina esta sesión en este dispositivo',
+
+    switchCaption: 'nombre · los otros techos bajo los que estás',
+    current: 'Estás aquí',
+    switchTo: 'Ver esta casa',
+    memberCountOne: 'Solo tú',
+    memberCount: '{{count}} personas',
+    createAnother: 'Empezar otra casa',
+    createAnotherBody: 'Un segundo hogar, con sus propias tareas y sus propias personas.',
+    joinAnother: 'Unirte a otra con un código',
+    joinAnotherBody: 'Alguien te ha enviado ocho letras de otra casa.',
+    multipleBlocked: 'Este plan te limita a una sola casa.',
+
+    loadFailed: 'No se ha podido cargar esta casa.',
   },
 
   chores: {
@@ -545,6 +617,46 @@ export const es: LocaleShape<Translation> = {
     notifyReminders: 'Cuando una de las mías está esperando',
     notifyFairness: 'Cuando el reparto se desequilibra',
     notifyKudos: 'Cuando alguien me da las gracias',
+
+    notifyActivityBody: 'Una línea discreta cuando alguien de esta casa tacha algo.',
+    notifyRemindersBody: 'Una nota tranquila cuando un turno tuyo está esperando, nunca de noche.',
+    notifyFairnessBody:
+      'Un aviso amable cuando una persona lleva una racha larga de la misma tarea.',
+    notifyKudosBody: 'Cuando alguien te da las gracias por algo que hiciste.',
+    prefsSection: 'Lo que Homy te cuenta',
+    prefsCaption: 'estos ajustes son solo de esta casa',
+    prefsFailed: 'Ese ajuste no se ha guardado. Vuelve a estar como estaba.',
+    prefsLoadFailed: 'No se han podido cargar tus ajustes de avisos.',
+
+    permissionSection: 'Este dispositivo',
+    permissionCaption: 'lo que tu teléfono permite',
+    permissionChecking: 'Preguntando a tu teléfono…',
+    permissionGranted: 'Tu teléfono deja que Homy te avise.',
+    permissionAskable: 'Todavía no se lo hemos preguntado a tu teléfono.',
+    permissionBlocked: 'Tu teléfono está bloqueando los avisos de Homy.',
+    permissionDenied:
+      'Tu teléfono ha dicho que no. Solo se puede cambiar desde sus propios ajustes.',
+    permissionUnsupported:
+      'Los avisos llegan a la aplicación del móvil. Esta vista previa del navegador no sonará, digan lo que digan estos interruptores.',
+    permissionAsk: 'Preguntar a mi teléfono',
+    permissionOpenSettings: 'Abrir ajustes del teléfono',
+    permissionFootnote:
+      'Los interruptores de arriba deciden qué enviaría Homy. Tu teléfono decide si llega.',
+
+    profileSection: 'Tu nombre',
+    profileNameHint: 'Lo que ven los demás junto a todo lo que registras.',
+    profileSave: 'Guardar tu nombre',
+    profileSaved: 'Guardado.',
+    emailLabel: 'Sesión iniciada como',
+    colourSection: 'Tu color',
+    colourCaption: 'el de tu cara y el de tu parte en los gráficos',
+    colourOption: 'Color {{number}}',
+    languageSection: 'Idioma',
+    languageCaption: 'cambia aquí al instante, y también en lo que Homy te envía',
+    languageDevice: 'Seguir a este dispositivo',
+    languageFailed:
+      'El idioma ha cambiado aquí, pero no se ha podido avisar al servidor. Los avisos pueden llegar en el anterior.',
+    profileLoadFailed: 'No se ha podido cargar tu perfil.',
   },
 
   error: {
