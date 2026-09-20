@@ -4,8 +4,10 @@ import { idSchema, memberProcedure, router } from '../platform/trpc.js';
 import { archiveChore } from './application/archive-chore.js';
 import { createChore } from './application/create-chore.js';
 import { getChore } from './application/get-chore.js';
+import { listArchivedChores } from './application/list-archived-chores.js';
 import { listChores } from './application/list-chores.js';
 import { setFavorite } from './application/set-favorite.js';
+import { unarchiveChore } from './application/unarchive-chore.js';
 import { updateChore } from './application/update-chore.js';
 
 const choreRef = z.object({ choreId: idSchema });
@@ -13,6 +15,10 @@ const choreRef = z.object({ choreId: idSchema });
 export const choresRouter = router({
   list: memberProcedure.query(({ ctx, input }) =>
     listChores(ctx.deps, { householdId: input.householdId }),
+  ),
+
+  listArchived: memberProcedure.query(({ ctx, input }) =>
+    listArchivedChores(ctx.deps, { householdId: input.householdId }),
   ),
 
   get: memberProcedure
@@ -41,6 +47,12 @@ export const choresRouter = router({
     .input(choreRef)
     .mutation(({ ctx, input }) =>
       archiveChore(ctx.deps, { householdId: input.householdId, choreId: input.choreId }),
+    ),
+
+  unarchive: memberProcedure
+    .input(choreRef)
+    .mutation(({ ctx, input }) =>
+      unarchiveChore(ctx.deps, { householdId: input.householdId, choreId: input.choreId }),
     ),
 
   setFavorite: memberProcedure

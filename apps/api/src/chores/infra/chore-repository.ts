@@ -42,6 +42,14 @@ export function createChoreRepository(db: Database): ChoreRepository {
         .orderBy(desc(chore.isFavorite), asc(chore.sortOrder), asc(chore.id));
     },
 
+    async listArchived(householdId) {
+      return db
+        .select()
+        .from(chore)
+        .where(and(eq(chore.householdId, householdId), isNotNull(chore.archivedAt)))
+        .orderBy(desc(chore.archivedAt), asc(chore.id));
+    },
+
     async listRecurringWithoutOpenTask() {
       return db
         .select()

@@ -37,6 +37,7 @@
     "expo-system-ui": "~57.0.4",
     "i18next": "26.4.2",
     "phosphor-react-native": "3.0.6",
+    "qrcode": "1.5.4",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-i18next": "17.0.14",
@@ -53,6 +54,7 @@
   "devDependencies": {
     "@homy/api": "workspace:*",
     "@types/node": "22.20.4",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "19.2.14",
     "typescript": "7.0.2",
     "vitest": "5.0.1"

@@ -41,7 +41,7 @@ Mobile: functional checks (`tsc --noEmit`, Biome, `expo export --platform web`, 
 - [x] **T7 Mobile foundation** — Expo app, design tokens, fonts, atoms/molecules, mascot + botanical SVGs, i18n, tRPC + auth clients, navigation skeleton, a `/_design` gallery route. Check: typecheck, web export, visual review of gallery.
 - [x] **T8 Auth + onboarding** — welcome, sign in/up, create/join household, pick starter chores, notification primer. Check: end-to-end in web preview against local API.
 - [x] **T9 Home + logging + scan + deep link** — Today tasks, quick-log grid, optimistic log, success sheet, undo, scanner, `q/[token]`. Check: web preview flow; typecheck.
-- [ ] **T10 Chore management + stickers** — chore detail/editor (recurrence, assignment, reminder), icon picker, QR display, printable sticker sheet. Check: web preview flow; typecheck.
+- [x] **T10 Chore management + stickers** — chore detail/editor (recurrence, assignment, reminder), icon picker, QR display, printable sticker sheet. Check: web preview flow; typecheck.
 - [ ] **T11 Activity + stats + passes UI** — feed with kudos/undo, stats charts, pass flow, points ledger. Check: web preview with seeded data; typecheck.
 - [ ] **T12 Household + settings + push registration** — members, invite share, switcher, create/join extra households, notification prefs, profile, push token registration + notification tap routing. Check: web preview; typecheck.
 - [ ] **T13 Android widget + quick actions (best effort)** — config plugins, widget UI, deep-link clicks. Check: typecheck, `expo config` resolves plugins; device verification pending (no SDK).
@@ -121,6 +121,72 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
 - **Orchestrator defaults pending owner review (T9):** the quick-log grid shows EVERY active chore, uncapped (becomes long past ~24 chores — a cap of favourites + N most-used is the alternative); a task assigned to somebody else IS tappable-to-log from Home, credit to the logger per spec §3.1.
 - **T9 deferred:** "Pass" on a Today card → T11; household pill not pressable → T12 switcher; `undo_would_overdraw` copy exists but was never triggered live; `+native-intent`, real camera scanning, permission dialogs and OS URL dispatch are unverifiable here (unit-tested hostile-URL table only). A web URL `https://<any-host>/--/q/<t>` is accepted as a sticker (as `link`) — refusing it would be a domain-parser change (`WEB_LINK` in `packages/domain/src/qr.ts`).
 
+- 2026-09-20: **T10 done (chore management + stickers)** — writer self-verification; policy outcome recorded below.
+  New screens: `/chores` (active list + retired section with "bring it back"), `/chore/[id]` (schedule, history,
+  favourite switch, retire/bring back), `/chore/new` and `/chore/[id]/edit` (one editor for both), `/chore/[id]/qr`
+  (one sticker on screen, token printed under it), `/stickers` (pick chores → live A4 preview → print).
+  **Entry point:** Home's "Quick log" section header gained a **Manage** action, and its empty state a
+  "Add a chore" action — the Household tab stays T12's placeholder and should link to `/chores` and `/stickers`
+  when T12 builds it.
+  **API slice inherited from the previous writer was complete and green** (`chores.listArchived`, `chores.unarchive`,
+  `listArchived` on the repository/port, 6 new tests). Audited: `unarchive` takes `chores.lockById` first and nothing
+  before it (global order household → membership → chore → chore_log → task), is tenant-scoped through `requireChore`,
+  creates its task only through `materializeNextTask`, and is idempotent (checks for an existing open task first).
+  `archiveChore` takes no explicit chore lock, but its first write is the chore `UPDATE`, which serialises it against
+  `unarchive`/`updateChore`/`logChore` anyway — every interleaving ends on a consistent state, so **no API change was
+  made and no RED was observed** (nothing was found that needed fixing).
+  **Pure modules + Vitest (81 new mobile tests, 294 → 375):** `features/chores/chore-form.ts` (form ⇄ `ChoreInput`,
+  all four recurrence branches held side by side so switching kind and back loses nothing, validation keys,
+  `withActiveMembers`), `features/chores/chore-labels.ts` (recurrence/assignment/reminder/due/last-done sentences),
+  `features/stickers/sticker-sheet.ts` (A4 geometry: 3×4 of 60 mm, gutters 5 mm, derived margins 10/21 mm, pagination),
+  `features/stickers/sticker-document.ts` (the printable HTML, escaping included), plus a suite over the inherited
+  `qr-code.ts`.
+  **Three real bugs found and fixed by driving the browser**, all the same class — a handler deriving new state from
+  the rendered props: (1) two rotation chips tapped inside one React batch left only the last one; (2) the same for
+  weekday chips; (3) two `+` presses on the interval stepper moved it by one. Fixed with a functional
+  `onUpdate((current) => …)` path in the editor and by changing `Stepper` to emit a **delta** (`onStep`) rather than a
+  computed absolute value. (4) The sticker preview never appeared because it was sized from `onLayout`, which stayed
+  at 0; it now derives its width from `useWindowDimensions()` minus `Screen`'s padding.
+  Parent-level checks: domain 314, api 339 (+21 pg skipped), mobile 375, `pnpm typecheck`, `pnpm lint`,
+  `expo export --platform web` — all green.
+  **Live web preview against the local API** (seeded Casa Demo, signed in as `luis@homy.test`, Pixel-7 viewport):
+  create "Sweep the porch" (weekly Mon/Tue/Sat, rotate Ana+Luis by week, remind 18:30) → appears on Home →
+  edit to "every 9 days" + fixed to Mia → detail shows `Every 9 days · Mia · Reminds at 18:30 · Due today` →
+  `/chore/[id]/qr` renders a real symbol (3 771-char path) with its token → `/stickers?choreId=…` preselects just
+  that chore ("1 picked · One A4 sheet") → all 15 chores gives 2 pages / 15 inline SVGs, and the generated print
+  document carries `@page { size: 210mm 297mm; margin: 0; }`, `width: 60mm`, 15 stickers, 2 pages and the household
+  name in its title → retire → it moves to "Retired / Retired today" → bring it back → active again with a fresh
+  task `Due today`.
+- **T10 decisions where the spec was silent:** effort chips write the table's points (1→5 … 5→30) and a chore whose
+  points are off-table simply lights no chip rather than being silently rewritten; a rotation of one is refused
+  (`rotationTooSmall`) because it is a fixed assignment in disguise; the editor's reminder switch defaults the time to
+  `09:00` and turning it off sends `reminderTime: null`; editing a catalog chore's name turns it into a custom chore
+  named in the editor's language (the field is seeded with the translated name, never `chore.<key>`); only **active**
+  chores are offered on the sticker sheet; `/stickers` with no `choreId` preselects everything, with one preselects
+  only it; unarchiving from the list refreshes chores + archive + tasks rather than patching the cache.
+- **T10 for the owner (not guessed):** the printed sticker carries **QR + chore name only — no icon**. The icon set is
+  `phosphor-react-native` React components (T7 recorded them as placeholders for painted tiles) and there is no way to
+  serialise one into the standalone print document; drawing it in the on-screen preview but not on paper would make the
+  preview lie. Options: ship as is, or supply painted icon images (`docs/assets-needed.md`) and embed those.
+  Second question: printing **multiple copies of one sticker** is not offered — one chore, one sticker per sheet run.
+- **T10 conventions for T11–T12:** new shared pieces are `ui/molecules/option-chips.tsx` (single *and* multi select,
+  `selected` is a value or a list), `ui/molecules/stepper.tsx` (**emits a delta**, never an absolute value),
+  `ui/molecules/switch-row.tsx` (one row = one accessibility node with `role="switch"`), `ui/atoms/qr-code.tsx`
+  (`react-native-svg`, one merged `<Path>`), and `lib/local-today.ts` (`useLocalToday(timezone, query.dataUpdatedAt)`
+  — every screen that compares against a `dueOn` must use the household's zone, not the reader's). Any handler whose
+  new value is derived from the current one goes through a functional updater, not a patch built from props.
+  Platform splits follow `print-sheet.ts` / `print-sheet.web.ts`: same exports, an honest constant
+  (`CAN_PRINT_STICKERS`) and copy that says plainly what the platform cannot do.
+- **T10 not verifiable here:** printing on a device (there is no React Native print API and `expo-print` cannot be
+  built or checked on this machine — the app says so and points at a browser); the actual printed millimetres
+  (the document declares them, no printer was involved); native rendering of `react-native-svg` QR symbols.
+- 2026-09-20: **T10 verification policy applied.** Native assess (31 untracked files declared): **medium**
+  (`configuration_change` on `.env.example`, which is the owner's unstaged file and not part of T10; 48 paths,
+  5289 lines). Writer ran on a full-size model → self-verification + parent re-run is the required level; no
+  independent verifier by policy. Parent re-ran: api 339 (+21 pg skipped), mobile 375, typecheck, lint — all green.
+  The native review lifecycle was not started: selectorless STATUS again returned
+  `collect / intended_untracked_selection_required` (unpublished selection schema, same blocker as T4).
+
 ## Known issues (recorded, deliberately NOT fixed — no further correction round)
 
 1. **Low.** `tracking/application/undo-log.ts:156-158` rewinds a rotation cursor that an assignment edit already reset. Sequence: log → edit to one-off → edit back to rotate → undo ⇒ first task open for member 0 with cursor 0; that member can get two turns in a row.
@@ -140,4 +206,5 @@ One scoped correction per candidate. A second round is allowed only for CONFIRME
 
 ## Next step
 
-**Backend (T1–T6) and mobile T7–T9 complete.** Next: **T10 Chore management + stickers**. Resume recipe: read this file fully, then the spec; `docker compose up -d db`; seed with `DATABASE_URL=postgres://homy:homy@localhost:5432/homy BETTER_AUTH_SECRET=<≥32 chars> PUBLIC_URL=http://localhost:3000 SEED_PASSWORD=<≥12 chars> pnpm --filter @homy/api seed --reset --allow-existing-users` (users `ana|luis|mia@homy.test`). The mobile app imports `type AppRouter` from `@homy/api/router` and rules/schemas/catalog from `@homy/domain`. Known toolchain risk for T7: the workspace is on TypeScript 7.0.2 — confirm Expo SDK 57 tooling accepts it before building on it. Mobile UI writers: Opus (taste ≥ 7 per owner's model table); apply the verification policy above at every task boundary.
+**Backend (T1–T6) and mobile T7–T10 complete.** Next: **T11 Activity + stats + passes UI**. Two T10 sticker
+questions are open with the owner (icon on the printed sticker; multiple copies) — neither blocks T11. Resume recipe: read this file fully, then the spec; `docker compose up -d db`; seed with `DATABASE_URL=postgres://homy:homy@localhost:5432/homy BETTER_AUTH_SECRET=<≥32 chars> PUBLIC_URL=http://localhost:3000 SEED_PASSWORD=<≥12 chars> pnpm --filter @homy/api seed --reset --allow-existing-users` (users `ana|luis|mia@homy.test`). The mobile app imports `type AppRouter` from `@homy/api/router` and rules/schemas/catalog from `@homy/domain`. Known toolchain risk for T7: the workspace is on TypeScript 7.0.2 — confirm Expo SDK 57 tooling accepts it before building on it. Mobile UI writers: Opus (taste ≥ 7 per owner's model table); apply the verification policy above at every task boundary.

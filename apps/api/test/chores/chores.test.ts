@@ -260,6 +260,138 @@ describe('chores.archive and chores.setFavorite', () => {
     expect(await caller.chores.list({ householdId: household.id })).toEqual([]);
   });
 
+  it('lists an archived chore under listArchived, newest retirement first', async () => {
+    const { deps, clock } = harness();
+    const { household, owner } = await seedHousehold(harness());
+    const caller = callerFor(deps, owner.user.id);
+    const first = await caller.chores.create({ householdId: household.id, ...PLANTS });
+    const second = await caller.chores.create({
+      householdId: household.id,
+      ...PLANTS,
+      name: 'Sweep',
+      iconKey: 'broom',
+      area: 'cleaning',
+    });
+
+    await caller.chores.archive({ householdId: household.id, choreId: first.chore.id });
+    clock.set('2026-09-20T10:00:00.000Z');
+    await caller.chores.archive({ householdId: household.id, choreId: second.chore.id });
+
+    const archived = await caller.chores.listArchived({ householdId: household.id });
+
+    expect(archived.map((entry) => entry.chore.id)).toEqual([second.chore.id, first.chore.id]);
+    expect(archived.every((entry) => entry.openTask === null)).toBe(true);
+    expect(await caller.chores.list({ householdId: household.id })).toEqual([]);
+  });
+
+  it('never lists another household archived chores', async () => {
+    const { deps } = harness();
+    const mine = await seedHousehold(harness());
+    const theirs = await seedHousehold(harness(), { name: 'Other' });
+    const theirCaller = callerFor(deps, theirs.owner.user.id);
+    const created = await theirCaller.chores.create({
+      householdId: theirs.household.id,
+      ...PLANTS,
+    });
+    await theirCaller.chores.archive({
+      householdId: theirs.household.id,
+      choreId: created.chore.id,
+    });
+
+    const caller = callerFor(deps, mine.owner.user.id);
+    expect(await caller.chores.listArchived({ householdId: mine.household.id })).toEqual([]);
+  });
+
+  it('unarchives a repeating chore and gives it a fresh open task', async () => {
+    const { deps, clock } = harness();
+    const { household, owner } = await seedHousehold(harness());
+    const caller = callerFor(deps, owner.user.id);
+    const created = await caller.chores.create({
+      householdId: household.id,
+      ...PLANTS,
+      recurrence: { kind: 'interval', everyDays: 3 },
+    });
+    await caller.chores.archive({ householdId: household.id, choreId: created.chore.id });
+    clock.set('2026-09-25T10:00:00.000Z');
+
+    const restored = await caller.chores.unarchive({
+      householdId: household.id,
+      choreId: created.chore.id,
+    });
+
+    expect(restored.chore.archivedAt).toBeNull();
+    // Due from the day it came back, not from the day it was retired.
+    expect(restored.openTask).toMatchObject({ dueOn: '2026-09-25', status: 'open' });
+    expect(await caller.chores.listArchived({ householdId: household.id })).toEqual([]);
+    expect(
+      (await caller.chores.list({ householdId: household.id })).map((entry) => entry.chore.id),
+    ).toEqual([created.chore.id]);
+  });
+
+  it('unarchives a one-off chore without inventing a task', async () => {
+    const { deps } = harness();
+    const { household, owner } = await seedHousehold(harness());
+    const caller = callerFor(deps, owner.user.id);
+    const created = await caller.chores.create({ householdId: household.id, ...PLANTS });
+    await caller.chores.archive({ householdId: household.id, choreId: created.chore.id });
+
+    const restored = await caller.chores.unarchive({
+      householdId: household.id,
+      choreId: created.chore.id,
+    });
+
+    expect(restored.chore.archivedAt).toBeNull();
+    expect(restored.openTask).toBeNull();
+  });
+
+  it('leaves an active chore alone when it is unarchived twice', async () => {
+    const { deps } = harness();
+    const { household, owner } = await seedHousehold(harness());
+    const caller = callerFor(deps, owner.user.id);
+    const created = await caller.chores.create({
+      householdId: household.id,
+      ...PLANTS,
+      recurrence: { kind: 'interval', everyDays: 3 },
+    });
+    await caller.chores.archive({ householdId: household.id, choreId: created.chore.id });
+
+    const first = await caller.chores.unarchive({
+      householdId: household.id,
+      choreId: created.chore.id,
+    });
+    const second = await caller.chores.unarchive({
+      householdId: household.id,
+      choreId: created.chore.id,
+    });
+
+    // Idempotent: the task it already has is the task it keeps.
+    expect(second.openTask?.id).toBe(first.openTask?.id);
+    const tasks = await caller.tasks.list({ householdId: household.id });
+    expect(tasks.overdue.length + tasks.today.length + tasks.upcoming.length).toBe(1);
+  });
+
+  it('refuses to unarchive a chore from another household', async () => {
+    const { deps } = harness();
+    const mine = await seedHousehold(harness());
+    const theirs = await seedHousehold(harness(), { name: 'Other' });
+    const theirCaller = callerFor(deps, theirs.owner.user.id);
+    const created = await theirCaller.chores.create({
+      householdId: theirs.household.id,
+      ...PLANTS,
+    });
+    await theirCaller.chores.archive({
+      householdId: theirs.household.id,
+      choreId: created.chore.id,
+    });
+
+    const caller = callerFor(deps, mine.owner.user.id);
+    await expectTrpcFailure(
+      caller.chores.unarchive({ householdId: mine.household.id, choreId: created.chore.id }),
+      'NOT_FOUND',
+      'chore_not_found',
+    );
+  });
+
   it('marks a chore as favorite and lists favorites first', async () => {
     const { deps } = harness();
     const { household, owner } = await seedHousehold(harness());

@@ -72,6 +72,11 @@ export interface ChoreRepository extends ChoreSeeder {
   /** Active chores, favorites first, then the household's own order. */
   listActive(householdId: string): Promise<ChoreRecord[]>;
   /**
+   * Retired chores, most recently retired first — the "archived" section of the
+   * manage-chores screen, where a chore is brought back from.
+   */
+  listArchived(householdId: string): Promise<ChoreRecord[]>;
+  /**
    * Every repeating chore in every household that has no open task — the
    * scheduler's safety net. Deliberately not scoped to a household: one tick
    * covers the whole deployment.

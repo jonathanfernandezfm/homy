@@ -1,20 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
 import type { ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Placeholder } from '../../../src/features/scaffold/placeholder';
+import { ChoreDetailContainer } from '../../../src/features/chores/chore-detail-container';
 
-/** One chore: its tile, its schedule, its QR sticker. Filled in by T10. */
+/** One chore: its schedule, its history, its sticker. */
 export default function ChoreDetailRoute(): ReactElement {
-  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
-
-  return (
-    <Placeholder
-      title={t('chores.qrTitle')}
-      caption={id}
-      body={t('chores.qrBody')}
-      pose="sitting"
-      sprig="berry"
-    />
-  );
+  return <ChoreDetailContainer choreId={id} />;
 }

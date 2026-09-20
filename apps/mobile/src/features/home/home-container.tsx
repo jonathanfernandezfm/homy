@@ -179,6 +179,7 @@ export function HomeContainer(): ReactElement {
       today={todayModel}
       chores={choresModel}
       onRetry={retry}
+      onManageChores={() => router.push('/chores')}
     />
   );
 }

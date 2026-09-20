@@ -73,6 +73,8 @@ export interface HomeViewProps {
     readonly tiles: readonly QuickLogModel[];
   };
   readonly onRetry: () => void;
+  /** Into "Your chores" — the editor, the archive and the sticker sheet. */
+  readonly onManageChores: () => void;
 }
 
 export function HomeView({
@@ -82,6 +84,7 @@ export function HomeView({
   today,
   chores,
   onRetry,
+  onManageChores,
 }: HomeViewProps): ReactElement {
   const { t } = useTranslation();
   const nothingToday = today.state === 'ready' && today.mine.length + today.others.length === 0;
@@ -205,7 +208,19 @@ export function HomeView({
         </View>
 
         <View style={styles.section}>
-          <SectionHeader title={t('home.quickLogTitle')} caption={t('home.quickLogCaption')} />
+          <SectionHeader
+            title={t('home.quickLogTitle')}
+            caption={t('home.quickLogCaption')}
+            action={
+              <Button
+                label={t('home.manage')}
+                onPress={onManageChores}
+                variant="ghost"
+                accessibilityHint={t('home.manageHint')}
+                testID="home-manage-chores"
+              />
+            }
+          />
 
           {chores.state === 'loading' ? <TileSkeletons /> : null}
 
@@ -219,6 +234,8 @@ export function HomeView({
               body={t('home.emptyChoresBody')}
               pose="peeking"
               sprig={null}
+              actionLabel={t('chores.newChore')}
+              onAction={onManageChores}
               testID="home-chores-empty"
             />
           ) : null}

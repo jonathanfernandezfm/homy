@@ -1,17 +1,7 @@
 import type { ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Placeholder } from '../../src/features/scaffold/placeholder';
+import { ChoreEditorContainer } from '../../src/features/chores/chore-editor-container';
 
-/** The chore editor, opened empty. Filled in by T10. */
+/** The chore editor, opened empty. */
 export default function NewChoreRoute(): ReactElement {
-  const { t } = useTranslation();
-  return (
-    <Placeholder
-      title={t('chores.newTitle')}
-      caption={t('chores.qrBody')}
-      body={t('home.emptyChoresBody')}
-      pose="peeking"
-      sprig="fern"
-    />
-  );
+  return <ChoreEditorContainer choreId={null} />;
 }
