@@ -54,6 +54,12 @@ export interface HouseholdViewProps {
   readonly timezoneLabel: string | null;
   /** "Reminds at 09:00 unless a chore says otherwise", already built. */
   readonly reminderLabel: string | null;
+  /**
+   * What this platform can actually put on a home screen, already worded
+   * (`features/homescreen/`). One paragraph, because a widget nobody can find
+   * is the most common reason a widget is thought to be broken.
+   */
+  readonly homeScreenBody: string;
   /** A short word about something that just happened. Cleared by the container. */
   readonly notice: { readonly tone: 'success' | 'danger'; readonly message: string } | null;
   readonly regenerating: boolean;
@@ -82,6 +88,7 @@ export function HouseholdView({
   inviteCode,
   timezoneLabel,
   reminderLabel,
+  homeScreenBody,
   notice,
   regenerating,
   onRetry,
@@ -276,6 +283,19 @@ export function HouseholdView({
             onPress={onOpenProfile}
             testID="link-profile"
           />
+        </View>
+
+        {/* -------------------------------------------- the home screen */}
+        <View style={styles.section}>
+          <SectionHeader title={t('widget.title')} caption={t('widget.caption')} />
+          <Card padding="lg">
+            <View style={styles.section}>
+              <Text variant="body" testID="home-screen-body">
+                {homeScreenBody}
+              </Text>
+              <Text variant="caption">{t('widget.favouritesHint')}</Text>
+            </View>
+          </Card>
         </View>
 
         {/* ----------------------------------------------- the two exits */}

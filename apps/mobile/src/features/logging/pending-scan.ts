@@ -1,7 +1,7 @@
-import type { LogAttemptSource } from './log-attempt';
+import { choreAttemptKey, type LogAttemptSource, tokenAttemptKey } from './log-attempt';
 
 /**
- * The sticker somebody opened before they were signed in.
+ * The sticker — or the widget tile — somebody opened before they were signed in.
  *
  * A printed QR is handed to whoever is in the kitchen, so the first person to
  * scan one may not have an account yet — and losing the chore they scanned
@@ -27,8 +27,27 @@ import type { LogAttemptSource } from './log-attempt';
  */
 export const PENDING_SCAN_TTL_MS = 10 * 60 * 1_000;
 
+/**
+ * What is waiting to be logged: a sticker's token, or the chore id an Android
+ * widget tile or an app-icon quick action named (`lib/deep-links.ts`). Both
+ * arrive from outside the app and both end on the same success sheet, so both
+ * wait in the same place.
+ */
+export type PendingLogTarget =
+  | { readonly kind: 'token'; readonly token: string }
+  | { readonly kind: 'chore'; readonly choreId: string };
+
+/**
+ * Identity of a waiting target, and deliberately the same string the attempt
+ * store keys on (`log-attempt.ts`): what has already been sent and what is still
+ * waiting have to be comparable, or the same chore is logged twice.
+ */
+export function pendingTargetKey(target: PendingLogTarget): string {
+  return target.kind === 'token' ? tokenAttemptKey(target.token) : choreAttemptKey(target.choreId);
+}
+
 export interface ScannedSticker {
-  readonly token: string;
+  readonly target: PendingLogTarget;
   /** How the log should be attributed once it is resumed. */
   readonly source: LogAttemptSource;
 }
@@ -45,8 +64,8 @@ export interface PendingScanState {
 export const noPendingScan: PendingScanState = { pending: null };
 
 /**
- * Remembers a token to resume later. The newest one wins: somebody who scanned
- * the bathroom sticker and then the kitchen one meant the kitchen.
+ * Remembers one to resume later. The newest wins: somebody who scanned the
+ * bathroom sticker and then tapped the kitchen tile meant the kitchen.
  */
 export function rememberScan(
   state: PendingScanState,
@@ -54,11 +73,15 @@ export function rememberScan(
   now: number,
 ): PendingScanState {
   const current = state.pending;
-  // Same token, same attribution: keep the object identity — and with it the
+  // Same target, same attribution: keep the object identity — and with it the
   // moment it was first seen. The screen that remembers it re-renders whenever
   // anything around it changes, and a timestamp refreshed on each of those would
   // make the window slide forward forever instead of running out.
-  if (current !== null && current.token === scan.token && current.source === scan.source) {
+  if (
+    current !== null &&
+    pendingTargetKey(current.target) === pendingTargetKey(scan.target) &&
+    current.source === scan.source
+  ) {
     return state;
   }
   return { pending: { ...scan, rememberedAt: now } };

@@ -36,6 +36,13 @@ export interface Logger {
    */
   readonly logChore: (target: LogChoreTarget) => boolean;
   readonly logToken: (token: string, source: LogAttemptSource) => boolean;
+  /**
+   * The same call as `logChore`, for a door that arrived carrying only an id: an
+   * Android widget tile or an app-icon quick action. Nothing is promised while
+   * it is in flight, because nothing is known — the name and the points come
+   * back with the answer, exactly as they do for a sticker.
+   */
+  readonly logChoreById: (choreId: string, source: LogAttemptSource) => boolean;
   readonly undo: () => void;
 }
 
@@ -149,6 +156,39 @@ export function useLogger(): Logger {
     [begin, cachedChoreName, complete, fail, logByQrMutation, refresh],
   );
 
+  const logChoreById = useCallback(
+    (choreId: string, source: LogAttemptSource): boolean => {
+      const key = choreAttemptKey(choreId);
+      const accepted = begin({
+        key,
+        choreId,
+        token: null,
+        choreName: null,
+        points: null,
+        // Unknown from here, so Today hides nothing optimistically. The refresh
+        // below is what takes the task off the list, a round trip later.
+        taskId: null,
+        source,
+      });
+      if (!accepted) return false;
+
+      void (async () => {
+        try {
+          const result = await logMutation.mutateAsync({ choreId, source });
+          const name = cachedChoreName(result.log.householdId, result.log.choreId);
+          complete(key, outcomeOf(result, name, Date.now()));
+          refresh();
+        } catch (error) {
+          fail(key, reasonOf(error));
+          refresh();
+        }
+      })();
+
+      return true;
+    },
+    [begin, cachedChoreName, complete, fail, logMutation, refresh],
+  );
+
   /**
    * Held from the tap until the answer, so a second tap on Undo sends nothing.
    *
@@ -184,5 +224,5 @@ export function useLogger(): Logger {
     })();
   }, [refresh, refuseUndo, startUndo, undoMutation, undone]);
 
-  return { logChore, logToken, undo };
+  return { logChore, logToken, logChoreById, undo };
 }

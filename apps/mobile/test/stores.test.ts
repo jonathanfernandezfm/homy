@@ -125,14 +125,21 @@ describe('usePendingScanStore', () => {
   });
 
   it('hands a remembered sticker over exactly once', () => {
-    usePendingScanStore.getState().remember({ token: TOKEN, source: 'qr' });
-    expect(usePendingScanStore.getState().take()).toMatchObject({ token: TOKEN, source: 'qr' });
+    usePendingScanStore
+      .getState()
+      .remember({ target: { kind: 'token', token: TOKEN }, source: 'qr' });
+    expect(usePendingScanStore.getState().take()).toMatchObject({
+      target: { kind: 'token', token: TOKEN },
+      source: 'qr',
+    });
     expect(usePendingScanStore.getState().take()).toBeNull();
     expect(usePendingScanStore.getState().pending).toBeNull();
   });
 
   it('drops one that has been waiting too long, and empties itself doing it', () => {
-    usePendingScanStore.getState().remember({ token: TOKEN, source: 'qr' });
+    usePendingScanStore
+      .getState()
+      .remember({ target: { kind: 'token', token: TOKEN }, source: 'qr' });
     // Reach into the stored moment rather than the clock: the store reads
     // `Date.now()` itself, and faking time here would fake it for vitest too.
     const pending = usePendingScanStore.getState().pending;
@@ -148,18 +155,33 @@ describe('usePendingScanStore', () => {
   });
 
   it('forgets a token unresumed', () => {
-    usePendingScanStore.getState().remember({ token: TOKEN, source: 'qr' });
+    usePendingScanStore
+      .getState()
+      .remember({ target: { kind: 'token', token: TOKEN }, source: 'qr' });
     usePendingScanStore.getState().forget();
     expect(usePendingScanStore.getState().pending).toBeNull();
     expect(usePendingScanStore.getState().take()).toBeNull();
   });
 
   it('lets the newest sticker win', () => {
-    usePendingScanStore.getState().remember({ token: TOKEN, source: 'qr' });
-    usePendingScanStore.getState().remember({ token: 'z9Y8x7W6v5U4t3S2', source: 'link' });
+    usePendingScanStore
+      .getState()
+      .remember({ target: { kind: 'token', token: TOKEN }, source: 'qr' });
+    usePendingScanStore
+      .getState()
+      .remember({ target: { kind: 'token', token: 'z9Y8x7W6v5U4t3S2' }, source: 'link' });
     expect(usePendingScanStore.getState().take()).toMatchObject({
-      token: 'z9Y8x7W6v5U4t3S2',
+      target: { kind: 'token', token: 'z9Y8x7W6v5U4t3S2' },
       source: 'link',
+    });
+
+    // And a widget tile waits in the same slot.
+    usePendingScanStore
+      .getState()
+      .remember({ target: { kind: 'chore', choreId: 'chore-1' }, source: 'widget' });
+    expect(usePendingScanStore.getState().take()).toMatchObject({
+      target: { kind: 'chore', choreId: 'chore-1' },
+      source: 'widget',
     });
   });
 });

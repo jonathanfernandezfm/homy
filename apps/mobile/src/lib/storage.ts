@@ -12,7 +12,18 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const PREFIX = 'homy.';
 
-export type StorageKey = 'activeHouseholdId' | 'language' | 'notificationPrimerSeen';
+export type StorageKey =
+  | 'activeHouseholdId'
+  | 'language'
+  | 'notificationPrimerSeen'
+  /**
+   * What the Android home-screen widget draws
+   * (`features/homescreen/widget-snapshot.ts`). Here rather than in the secure
+   * store on purpose: the widget is rendered by a headless task that has no
+   * session, and what it holds is four chore names — nothing that a session
+   * could be reconstructed from.
+   */
+  | 'widgetSnapshot';
 
 /**
  * Static web rendering (`web.output: 'static'` in `app.config.ts`) runs this

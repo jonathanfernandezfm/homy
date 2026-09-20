@@ -93,6 +93,73 @@ describe('resolveNativeIntent', () => {
   });
 });
 
+/**
+ * The second shape, added with the Android widget: `homy://log/<choreId>
+ * ?source=widget`. It is narrower than the sticker one on every axis — one
+ * scheme, one host, an id that has to look like an id, and an attribution that
+ * has to be spelled out — because unlike a sticker it exists nowhere but in
+ * something this app wrote itself.
+ */
+describe('resolveNativeIntent, widget and quick-action links', () => {
+  const CHORE = '0199f4c2-8a1e-7c31-9a2b-2f1d3e4a5b6c';
+
+  it('opens the one chore a widget tile names', () => {
+    expect(resolveNativeIntent(`homy://log/${CHORE}?source=widget`)).toEqual({
+      kind: 'chore',
+      path: `/log/${CHORE}?source=widget`,
+    });
+  });
+
+  it('understands the development form, and the bare in-app path', () => {
+    expect(resolveNativeIntent(`exp://192.168.1.5:8081/--/log/${CHORE}?source=widget`).path).toBe(
+      `/log/${CHORE}?source=widget`,
+    );
+    expect(resolveNativeIntent(`/log/${CHORE}?source=widget`).path).toBe(
+      `/log/${CHORE}?source=widget`,
+    );
+  });
+
+  it('refuses everything that is not exactly that', () => {
+    const hostile = [
+      // No attribution, or one the app never writes for this shape.
+      `homy://log/${CHORE}`,
+      `homy://log/${CHORE}?source=app`,
+      `homy://log/${CHORE}?source=qr`,
+      `homy://log/${CHORE}?source=link`,
+      // A web page may not claim it: there is no printed twin of a widget tile.
+      `https://casa.example.org/log/${CHORE}?source=widget`,
+      `https://evil.example/--/log/${CHORE}?source=widget`,
+      // Not an id.
+      'homy://log/?source=widget',
+      'homy://log?source=widget',
+      `homy://log/${CHORE}/../../settings/profile?source=widget`,
+      'homy://log/a%2Fb?source=widget',
+      'homy://log/a b?source=widget',
+      `homy://log/${'x'.repeat(200)}?source=widget`,
+      // Not this shape at all.
+      'homy://logs/abc?source=widget',
+      'homy://log/abc/extra?source=widget',
+    ];
+
+    for (const url of hostile) {
+      expect(resolveNativeIntent(url), url).toEqual({
+        kind: 'default',
+        path: DEFAULT_INTENT_PATH,
+      });
+    }
+  });
+
+  it('reads the attribution only from the top level, not out of a nested value', () => {
+    expect(resolveNativeIntent(`homy://log/${CHORE}?next=%3Fsource%3Dwidget`).kind).toBe('default');
+    expect(resolveNativeIntent(`homy://log/${CHORE}?source=widget#source=app`).kind).toBe('chore');
+  });
+
+  it('never reads a sticker token as a chore id, or the other way round', () => {
+    expect(resolveNativeIntent(`homy://q/${TOKEN}?source=widget`).kind).toBe('qr');
+    expect(resolveNativeIntent(`homy://log/${TOKEN}?source=widget`).kind).toBe('chore');
+  });
+});
+
 describe('resolveNativeIntent, tightened', () => {
   it('refuses a bare slug that merely looks like a token', () => {
     // Whatever the OS hands over is a URL. A route name, a campaign slug or a

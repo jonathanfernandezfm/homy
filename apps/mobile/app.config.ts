@@ -1,4 +1,5 @@
 import type { ExpoConfig } from 'expo/config';
+import type { WithAndroidWidgetsParams } from 'react-native-android-widget';
 
 /**
  * Homy's Expo config. Written as TypeScript rather than `app.json` because the
@@ -8,6 +9,46 @@ import type { ExpoConfig } from 'expo/config';
 
 /** Where the app looks for the API when nothing is configured (spec §7). */
 const DEFAULT_API_URL = 'http://localhost:3000';
+
+/**
+ * The Android home-screen widget (spec §6, "Widgets & shortcuts").
+ *
+ * A 2×2 "Quick log" of up to four chores, each tile an `OPEN_URI` click to
+ * `homy://log/<choreId>?source=widget`. Resizable up to 4×2, because a widget
+ * that holds four tiles reads better wide than tall on most launchers.
+ *
+ * No `previewImage`: the widget picker wants a PNG of the widget, and there is
+ * none yet (`docs/assets-needed.md`). Without one Android falls back to
+ * rendering the widget itself, which is honest and replaceable in one line.
+ *
+ * `updatePeriodMillis` is left out on purpose. Android's minimum is thirty
+ * minutes and it wakes the device to honour it; nothing here changes on a clock,
+ * so the app redraws the widget itself whenever the chore list moves
+ * (`lib/home-screen.ts`), which is both cheaper and more immediate.
+ */
+const widgets: WithAndroidWidgetsParams = {
+  widgets: [
+    {
+      /**
+       * Must equal `QUICK_LOG_WIDGET_NAME` in
+       * `src/features/homescreen/widget-name.ts`, which is what the running app
+       * addresses the widget by. Written out rather than imported because Expo
+       * loads this file on its own, without a module resolver for the app's own
+       * source — `test/widget-config.test.ts` holds the two together.
+       */
+      name: 'QuickLog',
+      label: 'Homy — Quick log',
+      description: 'Log a chore straight from the home screen.',
+      minWidth: '160dp',
+      minHeight: '160dp',
+      targetCellWidth: 2,
+      targetCellHeight: 2,
+      maxResizeWidth: '320dp',
+      maxResizeHeight: '160dp',
+      resizeMode: 'horizontal|vertical',
+    },
+  ],
+};
 
 const config: ExpoConfig = {
   name: 'Homy',
@@ -33,12 +74,19 @@ const config: ExpoConfig = {
     package: 'dev.homy.app',
     adaptiveIcon: { backgroundColor: '#E4ECCB' },
     // The sticker URL form of the same link, so a phone camera pointed at a
-    // sticker offers Homy instead of a browser.
+    // sticker offers Homy instead of a browser — and the widget/shortcut form
+    // beside it, `homy://log/<choreId>?source=widget`. Two hosts rather than
+    // one open filter: `homy://<anything>` would hand every app on the device a
+    // route name, and `+native-intent` would then be the only thing standing
+    // between a hostile URL and a screen (`src/lib/native-intent.ts`).
     intentFilters: [
       {
         action: 'VIEW',
         autoVerify: false,
-        data: [{ scheme: 'homy', host: 'q' }],
+        data: [
+          { scheme: 'homy', host: 'q' },
+          { scheme: 'homy', host: 'log' },
+        ],
         category: ['BROWSABLE', 'DEFAULT'],
       },
     ],
@@ -115,6 +163,22 @@ const config: ExpoConfig = {
         imageWidth: 180,
       },
     ],
+    // Declares the `AppWidgetProvider`, its `appwidget-provider` XML and the
+    // headless-task service in the generated AndroidManifest. Everything the
+    // widget draws is JavaScript (`src/features/homescreen/`).
+    ['react-native-android-widget', widgets],
+    /**
+     * The long-press menu on the app icon. The plugin itself only carries
+     * icons and *static iOS* actions: Android shortcuts cannot be declared
+     * statically at all, because they do not support a complex intent, so
+     * Homy's four are published at runtime from `lib/home-screen.ts`.
+     *
+     * No `androidIcons`/`iosIcons` are named for the same reason the
+     * notification icon above is not: they want image assets that do not exist
+     * yet (`docs/assets-needed.md`). Without them the launcher uses the app
+     * icon, which is plain but not wrong.
+     */
+    'expo-quick-actions',
   ],
   experiments: {
     typedRoutes: true,

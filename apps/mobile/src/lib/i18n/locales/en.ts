@@ -659,6 +659,27 @@ export const en = {
     documentTitle: 'Homy stickers — {{household}}',
   },
 
+  /** The Android home-screen widget and the app-icon shortcuts (spec §6). */
+  widget: {
+    title: 'On your home screen',
+    caption: 'a widget and a long press, for the chores you do most',
+    androidBody:
+      'Add the Homy widget from your launcher and your four favourite chores sit on the home screen — one tap logs one. Long-press the Homy icon for the same shortcuts and the scanner.',
+    otherBody:
+      'The home-screen widget is Android only for now. Long-press the Homy icon for the scanner and your favourite chores.',
+    webBody:
+      'A home-screen widget belongs to a phone. Install Homy on Android and your four favourite chores sit one tap away.',
+    favouritesHint:
+      'It shows the chores you have starred, then the rest in your own order. Star a chore to move it up.',
+    /** Drawn by the widget itself, so it is written down in the snapshot. */
+    empty: 'Open Homy to pick your chores.',
+    scanShortcut: 'Scan a sticker',
+    scanShortcutHint: 'Point the camera at a chore',
+    linkInvalid: 'That shortcut is out of date',
+    linkInvalidBody:
+      'The chore it pointed at is not here any more. Remove the widget and add it again.',
+  },
+
   settings: {
     profileTitle: 'You',
     profileCaption: 'name, colour, language',

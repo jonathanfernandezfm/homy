@@ -1,4 +1,4 @@
-import { DEEP_LINK_SCHEME, parseDeepLink, pathForTarget } from './deep-links';
+import { DEEP_LINK_SCHEME, parseChoreLogLink, parseDeepLink, pathForTarget } from './deep-links';
 
 /**
  * What a URL handed to the app from outside is allowed to open.
@@ -15,14 +15,21 @@ import { DEEP_LINK_SCHEME, parseDeepLink, pathForTarget } from './deep-links';
  * kindest answer that gives nothing away.
  *
  * Deliberately an allowlist of *shapes* rather than a denylist of paths: a route
- * added in T10–T13 is unreachable from outside until somebody decides it should
- * be, which is the right default for a door that anybody can knock on.
+ * added later is unreachable from outside until somebody decides it should be,
+ * which is the right default for a door that anybody can knock on.
+ *
+ * There are two shapes, and the second one was added with the Android widget:
+ * `homy://log/<choreId>?source=widget`, written only by a widget tile or an
+ * app-icon quick action (`lib/deep-links.ts` explains why it names an id rather
+ * than a sticker token). Both end on a screen that logs one chore and shows the
+ * same success sheet, and neither decides on its own whether the reader may:
+ * the API refuses a chore in a household they are not an active member of.
  */
 
 /** Where an unrecognised link lands. */
 export const DEFAULT_INTENT_PATH = '/';
 
-export type NativeIntentKind = 'qr' | 'default';
+export type NativeIntentKind = 'qr' | 'chore' | 'default';
 
 export interface NativeIntentDecision {
   readonly kind: NativeIntentKind;
@@ -119,6 +126,12 @@ export function resolveNativeIntent(url: string | null | undefined): NativeInten
 
   const candidate = candidateOf(trimmed);
   if (candidate === null) return DEFAULT_DECISION;
+
+  // The widget's own shape first: it is the narrower of the two — one scheme,
+  // one host, an id that has to look like an id — so nothing else can fall into
+  // it by accident, and a sticker token can never be read as a chore id.
+  const chore = parseChoreLogLink(candidate);
+  if (chore !== null) return { kind: 'chore', path: pathForTarget(chore) };
 
   const target = parseDeepLink(candidate);
   return target === null ? DEFAULT_DECISION : { kind: 'qr', path: pathForTarget(target) };

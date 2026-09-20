@@ -44,7 +44,7 @@ Mobile: functional checks (`tsc --noEmit`, Biome, `expo export --platform web`, 
 - [x] **T10 Chore management + stickers** — chore detail/editor (recurrence, assignment, reminder), icon picker, QR display, printable sticker sheet. Check: web preview flow; typecheck.
 - [x] **T11 Activity + stats + passes UI** — feed with kudos/undo, stats charts, pass flow, points ledger. Check: web preview with seeded data; typecheck.
 - [x] **T12 Household + settings + push registration** — members, invite share, switcher, create/join extra households, notification prefs, profile, push token registration + notification tap routing. Check: web preview; typecheck.
-- [ ] **T13 Android widget + quick actions (best effort)** — config plugins, widget UI, deep-link clicks. Check: typecheck, `expo config` resolves plugins; device verification pending (no SDK).
+- [x] **T13 Android widget + quick actions (best effort)** — config plugins, widget UI, deep-link clicks. Check: typecheck, `expo config` resolves plugins; device verification pending (no SDK).
 - [ ] **T14 Hosting + docs** — API Dockerfile, compose (db+api), `docs/self-hosting.md`, `docs/building-mobile.md`, `docs/assets-needed.md`, `docs/roadmap.md`, README. Check: `docker compose up --build` → `/health` 200.
 - [ ] **T15 Final verification + native review** — full `pnpm typecheck && pnpm lint && pnpm test`, end-to-end walkthrough, RDD lifecycle at the deliverable boundary.
 
@@ -378,6 +378,127 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
   awaited). Outside `apps/mobile` only `pnpm-lock.yaml` and this ledger changed. The native review lifecycle was
   not started (same `intended_untracked_selection_required` blocker).
 
+- 2026-09-20: **T13 done (Android widget + app-icon quick actions)** — writer self-verification.
+  **Approach, and why.** Both libraries are the ones spec §6 names, and both were checked against their
+  own current docs before being added: `react-native-android-widget 0.22.1` (peer `expo >=54`, config
+  plugin declares the provider/receiver/service — no hand-written Gradle or Kotlin, which is the only
+  responsible choice on a machine that cannot compile either) and `expo-quick-actions 6.0.2` (peer
+  `expo *`, ships its own `index.web.js` no-op). Installed through `expo install`, then pinned exactly.
+  **New link shape, and the one deliberate deviation from the spec.** Spec §6 wanted each widget tile to
+  open `homy://q/<token>?source=widget`. It opens `homy://log/<choreId>?source=widget` instead. A widget is
+  drawn by a headless task with no session, so whatever it draws must have been written down by the app
+  first — and a chore's `qrToken` is the unguessable capability printed on furniture (spec §9). A second
+  at-rest copy of every favourite's token, in a store the widget can read, buys nothing: `tracking.log`
+  by chore id opens the identical success moment in the identical one tap and answers `chore_not_found`
+  to anyone who is not an active member of that household (spec §4, **observed** below). So the snapshot
+  carries chore ids, translated names and points labels — **no token, no cookie, no push token** — and a
+  unit test asserts the stored object has exactly those three keys per chore.
+  **New route** `app/log/[choreId].tsx` → `features/logging/chore-log-container.tsx`, the twin of
+  `features/scan/qr-log-container.tsx`: one log per visit, the same `LogSuccessSheet`, the same 8 s Undo,
+  the same "does not decide whether the chore is real" discipline. `useLogger` gained `logChoreById`
+  (name and points come back with the answer, as they do for a sticker).
+  **Everything from outside still goes through one door.** `lib/deep-links.ts` gained `buildChoreLogLink`
+  and `parseChoreLogLink`, and `lib/native-intent.ts` now returns `qr | chore | default`. The new shape is
+  the narrower of the two on every axis: `homy://` only (a printed sticker has an https twin because it is
+  ink on paper; a widget tile does not), exactly `log/<id>`, an id matching `[A-Za-z0-9._~-]{1,128}`, and
+  `source=widget` spelled out — without it the link lands on Home. A quick action is read back the same
+  way: `resolveShortcutPath` is pure and total, recognises exactly one in-app literal (`/scan`) and hands
+  everything else to `resolveNativeIntent`, so a shortcut pinned by an older build can reach nothing this
+  build does not already expose.
+  **Signed-out resume-once** now covers both doors: `PendingScan` carries a discriminated
+  `target: {kind:'token'|'chore'}`, keyed on the *same* strings the attempt store uses
+  (`tokenAttemptKey`/`choreAttemptKey`), so "already sent" and "still waiting" stay comparable and the
+  10-minute window, the take-once property and the forget-on-identity-change all apply unchanged.
+  `attempted-tokens.ts` now records attempt **keys** rather than tokens.
+  **Pure modules + Vitest (32 new mobile tests, 581 → 613):** `features/homescreen/widget-snapshot.ts`
+  (favourites first then the household's own order, cap 4, ids validated, labels clamped; the reader is
+  total and bounded — malformed JSON, a foreign version, an absurd array and a hostile entry all read as
+  "nothing to draw", because a throw in a headless task is an Android crash report and nothing else),
+  `widget-view-model.ts` (title, 2-per-row tiles, per-tile `OPEN_URI`, accessibility label stating the
+  numbers, the empty sentence), `shortcut-items.ts` (build + `resolveShortcutPath` with an 18-entry
+  hostile table), `features/logging/chore-log-input.ts` (route params, 12-entry hostile table), plus a
+  new widget/quick-action block in `test/native-intent.test.ts` and `test/widget-config.test.ts`, which
+  holds `app.config.ts`'s declared widget name to `QUICK_LOG_WIDGET_NAME` (they cannot share a constant —
+  Expo loads the config file with no resolver for the app's own source, and importing one fails with
+  `Cannot find module`; the drift it prevents is a widget that renders once and never updates again).
+  **Platform splits, in the T12 style:** `lib/home-screen.ts` / `lib/home-screen.web.ts` with the shared
+  shapes in `lib/home-screen-types.ts`, and `features/homescreen/register-widget.ts` / `.web.ts` for the
+  headless-task registration. `package.json`'s `main` moved from `expo-router/entry` to a new
+  `index.js` that imports it and then the registration — Android can ask for the widget while the app is
+  not running, so a component could never register it in time.
+  **Only `pnpm-lock.yaml` moved outside `apps/mobile`** (the two new deps). `.env.example` is untouched.
+  Parent-level checks: mobile 613, `pnpm typecheck`, `pnpm lint`, `expo export --platform web`,
+  `expo config --type public`, `expo config --type introspect` — all green (`apps/api` and
+  `packages/domain` were not touched, so their suites were not re-run).
+- **T13 what the generated native config actually carries** (`expo config --type introspect`, which runs
+  here; `expo prebuild` was not needed and no Android SDK was involved): `receiver .widget.QuickLog`
+  (`exported=false`, label "Homy — Quick log") with `APPWIDGET_UPDATE` + `dev.homy.app.WIDGET_CLICK`
+  intent filters and `meta-data android.appwidget.provider → @xml/widgetprovider_quicklog`; the
+  `com.reactnativeandroidwidget.RNWidgetCollectionService` service; and the launch activity's intent
+  filter now carrying **both** `homy://q` and `homy://log` (two hosts, never an open `homy://<anything>`).
+  **No shortcut entries appear in the manifest, and that is correct:** `expo-quick-actions` documents that
+  static Android shortcuts are unsupported because they cannot carry a complex intent, so the plugin is
+  icons-only and Homy's four are published at runtime by `lib/home-screen.ts`.
+- **Live web preview against the local API** (reseeded Casa Demo, Pixel-7 viewport, signed in as
+  `luis@homy.test`): the snapshot writer is **not** platform-gated (only the drawing and the publishing
+  are), so the browser runs the real writer — `localStorage['homy.widgetSnapshot']` held exactly the four
+  favourites with translated names and `"10 pts"`-style labels, no token and no credential →
+  `/log/<choreId>?source=widget` logged once (balance 805 → 810, DB row `source=widget`), a second visit
+  to the same URL added **no** row (the API's duplicate guard) → the same link **without** `?source=widget`
+  refused with "Ese acceso directo está desactualizado" and wrote nothing → a chore in a household Luis is
+  not in answered "No se ha registrado / Esa tarea ya no existe." and wrote nothing → **signed out** the
+  snapshot became `{householdName: null, chores: []}` in the same breath → a widget link opened while
+  signed out landed on `/welcome`, and signing in produced **exactly one** log (`source=widget`, 53 → 54)
+  → the sticker flow was re-checked for regression from the shared pending store and still logs once with
+  `source=qr`. The Household tab's new "En tu pantalla de inicio" section rendered the honest web sentence.
+- **T13 decisions where the spec was silent:** a quick-action log is attributed **`widget`**, because
+  `LogSource` is `app|qr|link|widget` and a launcher shortcut is a home-screen surface, not a scan or a
+  link; adding a `shortcut` source would be a domain + API + database enum change outside T13. The widget
+  shows **favourites first, then the household's own `sortOrder`** rather than "most used" — the counts
+  exist (`stats.summary`) but cost a second query on every launch, and a widget whose tiles reshuffle by
+  themselves defeats the muscle memory that makes it worth having. Tiles carry **name + points on the
+  palette's tints, no icon**: a widget is `RemoteViews`, `IconWidget` needs an icon font the app does not
+  have, and `phosphor-react-native` components cannot be rendered into a widget tree — the same wall T10's
+  printed sticker hit. `updatePeriodMillis` is **not** set (Android's minimum is 30 minutes and it wakes
+  the device; nothing here changes on a clock, so the app redraws on every chore-list change instead). The
+  widget is 2×2, resizable to 4×2. An **empty** widget still opens the app (`OPEN_APP`), because a tap has
+  to do something. The shortcut list is **scanner first**, then three chores, and is **emptied entirely**
+  when nobody is signed in — a widget is a piece of somebody else's home screen.
+- **T13 for the owner (not guessed):** (1) there is **no `previewImage` for the widget and no shortcut
+  icons**, because both want PNG assets that do not exist (`docs/assets-needed.md`); Android falls back to
+  rendering the widget itself in the picker and to the app icon in the long-press menu, which is plain but
+  not wrong — one line each once the art exists. (2) The widget is **read-only and unauthenticated by
+  design**: it never shows balances, streaks or who owes what, only four chore names. If it should show
+  the reader's points, that is a different privacy decision (anybody who picks the phone up sees it) and a
+  second thing to keep in the snapshot.
+- **T13 conventions for T14–T15:** a native-only module is still `lib/x.ts` + `lib/x.web.ts` + a
+  dependency-free types file; the entry point is now `apps/mobile/index.js`, so anything that must run
+  before the first screen belongs there behind a `.web` twin. Anything arriving from outside the app —
+  push payload, widget URL, launcher shortcut — is resolved by a pure total module that can only produce
+  paths this build owns (`notification-route.ts`, `native-intent.ts`, `shortcut-items.ts`), and a new
+  outside-facing link shape gets a hostile-input table test before it gets a screen.
+- **T13 NOT verifiable here (no Android SDK, no device) — owner's device checklist:**
+  1. `eas build -p android --profile development` (T14 must add `eas.json`), install, open Homy once and
+     sign in so the snapshot is written.
+  2. Long-press the launcher icon → four entries: **Scan a sticker**, then the three favourites with their
+     points as subtitles. Tap the scanner → camera screen. Tap a chore → success sheet, points added once,
+     Undo offered. Kill the app first and repeat, to exercise the cold-start `QuickActions.initial` path.
+  3. Add the widget from the launcher's widget picker ("Homy — Quick log"): it should draw the household
+     name and four tinted tiles. Resize it wide (4×2) and confirm it redraws.
+  4. Tap a tile → the app opens straight on the success moment, points move, the feed entry says
+     **"From the widget"** (`source: widget`). Tap the same tile twice within a minute → one log.
+  5. Change a favourite in the app (star/unstar a chore, rename one) → the widget's tiles follow **without**
+     reopening it.
+  6. Sign out → the widget must fall back to "Open Homy to pick your chores." and the long-press menu must
+     lose its chore entries. This is the privacy check: another person picking up the phone must not see
+     the household's chores.
+  7. Sign out, then tap a widget tile → sign-in screen → sign in → **exactly one** log, then check the feed
+     for a single entry. Repeat but wait 10 minutes before signing in: the tile must be dropped, not logged.
+  8. Reboot the phone and tap a tile before opening the app, so the headless task renders from cold.
+  9. Tap a tile for a chore that has since been archived, or while signed in as somebody who has left that
+     household → a kind refusal, no log.
+  10. TalkBack over the widget: each tile should read "\<chore name\>, \<n\> pts".
+
 ## Known issues (recorded, deliberately NOT fixed — no further correction round)
 
 1. **Low.** `tracking/application/undo-log.ts:156-158` rewinds a rotation cursor that an assignment edit already reset. Sequence: log → edit to one-off → edit back to rotate → undo ⇒ first task open for member 0 with cursor 0; that member can get two turns in a row.
@@ -397,23 +518,42 @@ One scoped correction per candidate. A second round is allowed only for CONFIRME
 
 ## Next step
 
-**Backend (T1–T6) and mobile T7–T12 complete.** Next: **T13 Android widget + quick actions (best effort)** —
-`react-native-android-widget` config plugin, a 2×2 / 4×2 "Quick log" widget showing up to four favourite
-chores, each tile an `OPEN_URI` click to `homy://q/<token>?source=widget`, plus `expo-quick-actions` for
-"Scan sticker" and the top three favourites (spec §6, "Widgets & shortcuts"). It cannot be built or run
-here — no Android SDK — so the deliverable is: plugins registered and resolving under
-`expo config --type public`, the widget UI written against the library's own renderer, the deep links
-unit-tested through `lib/native-intent.ts` (which already treats `?source=widget` as trusted), and the
-device verification reported honestly as pending. **Six owner questions are open** — two from T10 (icon on
-the printed sticker; multiple copies of one sticker), two from T11 (the length of the stats scroll; whether
-the feed needs a filter) and two from T12 (ownership transfer; deleting a household — neither is exposed by
-the API) — none of them blocks T13. Resume recipe: read this file fully, then the spec;
-`docker compose up -d db`; seed with `DATABASE_URL=postgres://homy:homy@localhost:5432/homy
+**Backend (T1–T6) and mobile T7–T13 complete.** Next: **T14 Hosting + docs** — API `Dockerfile`
+(multi-stage `pnpm deploy`; **must** set `NODE_ENV=production` and exclude `apps/api/src/seed`, per T6),
+root `docker-compose.yml` with db + api, `eas.json` (development / preview / production), and the docs:
+`docs/self-hosting.md`, `docs/building-mobile.md`, `docs/assets-needed.md`, `docs/roadmap.md`, README.
+Check: `docker compose up --build` → `/health` 200, and verify graceful SIGTERM shutdown inside the
+container (T5 could not: Git Bash on Windows cannot deliver POSIX signals).
+**What T14's docs must carry, gathered so far:** push needs an EAS `projectId`, so a self-hosted bare
+build gets no Expo token and `fetchPushToken` answers `null` (T12); printing the sticker sheet is
+browser-only on this build (T10); the Android widget and app-icon shortcuts need a **development or
+release build, never Expo Go** (`react-native-android-widget` says so itself), and `docs/assets-needed.md`
+must list the three missing images — the notification status-bar icon (white on transparent), the widget
+preview PNG, and the quick-action icons; the **T13 device verification checklist** above is the list a
+real Android phone has to walk. Document `homy://` (both `homy://q/<token>` and
+`homy://log/<choreId>?source=widget`) and `EXPO_PUBLIC_API_URL` in `.env.example` — which is still the
+owner's unstaged file and must not be edited by an agent.
+**Eight owner questions are open** — two from T10 (icon on the printed sticker; multiple copies of one
+sticker), two from T11 (the length of the stats scroll; whether the feed needs a filter), two from T12
+(ownership transfer; deleting a household — neither is exposed by the API) and two from T13 (missing
+widget/shortcut art; whether the widget should ever show points or balances). None blocks T14.
+**Verification policy applied through T13** (T11 and T12 recorded in their entries before commits `97e426a`
+and `5b02965`). T13, 2026-09-20: native assess (21 untracked files declared) → **medium**
+(`configuration_change` on `.env.example`, the owner's unstaged file, not part of T13; 43 paths, 2382 lines);
+writer on a full-size model → self-verification + parent re-run suffices. Parent re-ran: mobile 613, typecheck,
+lint — all green; outside `apps/mobile` only `pnpm-lock.yaml` and this ledger changed.
+
+Resume recipe: read this file fully, then the spec; `docker compose up -d db`; **if the seed refuses with
+"still a member of a household this seed did not create" (known issue 8 — T12's preview left
+`tomas-t12@homy.test` in Casa Demo), drop and recreate the database first**:
+`docker compose exec -T db psql -U homy -d postgres -c "DROP DATABASE IF EXISTS homy WITH (FORCE)"` then
+`… -c "CREATE DATABASE homy OWNER homy"`. Then seed with `DATABASE_URL=postgres://homy:homy@localhost:5432/homy
 BETTER_AUTH_SECRET=<≥32 chars> PUBLIC_URL=http://localhost:3000 SEED_PASSWORD=<≥12 chars>
-pnpm --filter @homy/api seed --reset --allow-existing-users` (users `ana|luis|mia@homy.test`), then boot the
-API with the same variables **plus `TRUSTED_ORIGINS=http://localhost:8099`** (without it the web preview's
-sign-in is refused by CORS) and `pnpm --filter @homy/mobile exec expo start --web --port 8099`. The mobile
-app imports `type AppRouter` from `@homy/api/router` and rules/schemas/catalog from `@homy/domain`. Mobile UI
-writers: Opus (taste ≥ 7 per owner's model table); apply the verification policy above at every task
-boundary — **neither the T11 nor the T12 candidate has been assessed yet**, and both assessments are the
-parent's to run.
+pnpm --filter @homy/api seed --reset --allow-existing-users` (users `ana|luis|mia@homy.test`), boot the API
+with the same variables **plus `TRUSTED_ORIGINS=http://localhost:8099`**, and run
+`pnpm --filter @homy/mobile exec expo start --web --port 8099`. Metro still exhausts Windows file handles
+(`EMFILE` on its own cache): delete `%LOCALAPPDATA%\Temp\metro-cache` and restart with `--clear`. The typed
+route table (`.expo/types/router.d.ts`) is generated and git-ignored, and **`expo export` does not
+regenerate it** — after adding a route, start the dev server once and load a page, or `pnpm typecheck`
+will fail on the new path. The mobile app imports `type AppRouter` from `@homy/api/router` and
+rules/schemas/catalog from `@homy/domain`. Mobile UI writers: Opus (taste ≥ 7 per owner's model table).

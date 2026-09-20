@@ -608,6 +608,25 @@ export const es: LocaleShape<Translation> = {
     documentTitle: 'Pegatinas de Homy — {{household}}',
   },
 
+  widget: {
+    title: 'En tu pantalla de inicio',
+    caption: 'un widget y una pulsación larga, para las tareas de siempre',
+    androidBody:
+      'Añade el widget de Homy desde tu lanzador y tus cuatro tareas favoritas quedan en la pantalla de inicio: un toque registra una. Mantén pulsado el icono de Homy para los mismos accesos directos y el escáner.',
+    otherBody:
+      'El widget de pantalla de inicio es solo para Android por ahora. Mantén pulsado el icono de Homy para el escáner y tus tareas favoritas.',
+    webBody:
+      'Un widget de pantalla de inicio es cosa del móvil. Instala Homy en Android y tus cuatro tareas favoritas quedan a un toque.',
+    favouritesHint:
+      'Muestra las tareas que has marcado como favoritas y después el resto en tu propio orden. Marca una tarea para subirla.',
+    empty: 'Abre Homy para elegir tus tareas.',
+    scanShortcut: 'Escanear una pegatina',
+    scanShortcutHint: 'Apunta la cámara a una tarea',
+    linkInvalid: 'Ese acceso directo está desactualizado',
+    linkInvalidBody:
+      'La tarea a la que apuntaba ya no está aquí. Quita el widget y vuelve a añadirlo.',
+  },
+
   settings: {
     profileTitle: 'Tú',
     profileCaption: 'nombre, color, idioma',

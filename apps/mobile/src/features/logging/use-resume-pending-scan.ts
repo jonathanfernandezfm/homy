@@ -27,6 +27,16 @@ export function useResumePendingScan(ready: boolean): void {
     // Pushed rather than replaced: Home stays underneath, so dismissing the
     // success sheet leaves somebody who has just signed up exactly where they
     // should be rather than on an empty stack.
-    router.push({ pathname: '/q/[token]', params: { token: scan.token, source: scan.source } });
+    if (scan.target.kind === 'token') {
+      router.push({
+        pathname: '/q/[token]',
+        params: { token: scan.target.token, source: scan.source },
+      });
+      return;
+    }
+    router.push({
+      pathname: '/log/[choreId]',
+      params: { choreId: scan.target.choreId, source: scan.source },
+    });
   }, [pending, ready, router, take]);
 }

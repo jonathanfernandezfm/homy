@@ -26,7 +26,9 @@ const TOKEN = 'a1B2c3D4e5F6g7H8';
 function loadEverything(): void {
   useHouseholdStore.getState().setActiveHousehold('household-1');
   useHouseholdDraftStore.getState().setDraft({ name: 'The Ruiz house', timezone: 'Europe/Madrid' });
-  usePendingScanStore.getState().remember({ token: TOKEN, source: 'qr' });
+  usePendingScanStore
+    .getState()
+    .remember({ target: { kind: 'token', token: TOKEN }, source: 'qr' });
   useLogAttemptStore.getState().begin({
     key: choreAttemptKey('chore-1'),
     choreId: 'chore-1',
@@ -69,7 +71,10 @@ describe('forgetPreviousIdentity', () => {
     loadEverything();
     forgetPreviousIdentity({ clear: () => undefined } as never, { keepPendingScan: true });
 
-    expect(usePendingScanStore.getState().pending).toMatchObject({ token: TOKEN, source: 'qr' });
+    expect(usePendingScanStore.getState().pending).toMatchObject({
+      target: { kind: 'token', token: TOKEN },
+      source: 'qr',
+    });
     expect(useHouseholdStore.getState().activeHouseholdId).toBeNull();
     expect(useHouseholdDraftStore.getState().draft).toBeNull();
     expect(useLogAttemptStore.getState().attempt).toBeNull();

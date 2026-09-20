@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { type ReactElement, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share } from 'react-native';
+import { CAN_SET_SHORTCUTS, CAN_SHOW_WIDGET } from '../../lib/home-screen';
 import { errorMessageForReason } from '../../lib/i18n/errors';
 import { reasonOf, useTRPC } from '../../lib/trpc';
 import { useActiveHouseholdId, useHouseholdStore } from '../../state/household-store';
@@ -294,6 +295,7 @@ export function HouseholdContainer(): ReactElement {
       reminderLabel={
         record === null ? null : t('household.reminderValue', { time: record.defaultReminderTime })
       }
+      homeScreenBody={t(homeScreenBodyKey())}
       notice={notice}
       regenerating={working && dialog?.kind === 'regenerate'}
       onRetry={retry}
@@ -416,4 +418,17 @@ export function HouseholdContainer(): ReactElement {
       }
     />
   );
+}
+
+/**
+ * Which sentence about the home screen this build can honestly show.
+ *
+ * Three, because the three platforms really do differ: Android has both the
+ * widget and the shortcuts, iOS has the shortcuts only (a WidgetKit widget
+ * needs macOS to build and is on the roadmap, spec §6), and a browser has
+ * neither.
+ */
+function homeScreenBodyKey(): 'widget.androidBody' | 'widget.otherBody' | 'widget.webBody' {
+  if (CAN_SHOW_WIDGET) return 'widget.androidBody';
+  return CAN_SET_SHORTCUTS ? 'widget.otherBody' : 'widget.webBody';
 }

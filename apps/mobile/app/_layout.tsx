@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import type { ReactElement } from 'react';
 import { colors } from '../src/design/tokens';
+import { HomeScreenSync } from '../src/features/homescreen/home-screen-sync';
 import { PendingScanCapture } from '../src/features/logging/pending-scan-capture';
 import { PushRegistration } from '../src/features/notifications/push-registration';
 import { SessionGate } from '../src/features/session/session-gate';
@@ -41,6 +42,7 @@ export default function RootLayout(): ReactElement | null {
           <Stack.Screen name="scan" options={{ animation: 'fade_from_bottom' }} />
           <Stack.Screen name="log-success" options={{ presentation: 'transparentModal' }} />
           <Stack.Screen name="q/[token]" options={{ presentation: 'transparentModal' }} />
+          <Stack.Screen name="log/[choreId]" options={{ presentation: 'transparentModal' }} />
           <Stack.Screen name="household/switch" options={{ presentation: 'modal' }} />
           <Stack.Screen name="_design" />
         </Stack>
@@ -59,6 +61,14 @@ export default function RootLayout(): ReactElement | null {
        * (`features/notifications/push-registration.tsx`).
        */}
       <PushRegistration />
+      {/*
+       * The Android home-screen widget and the app-icon shortcuts. Outside the
+       * gate for the same reason as the two above: a shortcut chosen from a cold
+       * start arrives before any route exists, and what the widget is allowed to
+       * draw has to be kept current whether or not anybody is on Home
+       * (`features/homescreen/home-screen-sync.tsx`).
+       */}
+      <HomeScreenSync />
     </AppProviders>
   );
 }
