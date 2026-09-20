@@ -56,7 +56,9 @@ export function SignUpContainer(): ReactElement {
         setSubmitting(false);
         return;
       }
-      forgetPreviousIdentity(queryClient);
+      // The sticker that sent them here in the first place survives the arrival
+      // (`features/session/identity.ts`).
+      forgetPreviousIdentity(queryClient, { keepPendingScan: true });
     } catch (caught) {
       setFailure(authErrorKey(caught));
       setSubmitting(false);

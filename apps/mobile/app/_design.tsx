@@ -34,7 +34,9 @@ import { SPRIG_KINDS, Sprig } from '../src/ui/illustrations/sprigs';
 import { EmptyState } from '../src/ui/molecules/empty-state';
 import { InlineNotice } from '../src/ui/molecules/inline-notice';
 import { ListRow } from '../src/ui/molecules/list-row';
+import { QuickLogTile } from '../src/ui/molecules/quick-log-tile';
 import { SectionHeader } from '../src/ui/molecules/section-header';
+import { TaskCard } from '../src/ui/molecules/task-card';
 import { Toast } from '../src/ui/molecules/toast';
 import { Screen } from '../src/ui/organisms/screen';
 import { Sheet } from '../src/ui/organisms/sheet';
@@ -54,6 +56,27 @@ import { TabBar, type TabKey } from '../src/ui/organisms/tab-bar';
  */
 
 /* ------------------------------------------------------------------ pieces */
+
+/** The three shapes a Today line takes, plus one caught mid-log. */
+const TASK_SAMPLES = [
+  { key: 'wash-dishes', iconKey: 'dishes', points: 10, overdue: false, who: 'mine', busy: false },
+  {
+    key: 'take-out-trash',
+    iconKey: 'trash',
+    points: 5,
+    overdue: true,
+    who: 'anyone',
+    busy: false,
+  },
+  {
+    key: 'walk-dog',
+    iconKey: 'dog-walk',
+    points: 15,
+    overdue: false,
+    who: 'other',
+    busy: true,
+  },
+] as const;
 
 function Gallery({
   title,
@@ -407,6 +430,52 @@ export default function DesignGalleryRoute(): ReactElement {
             />
             <Toast tone="neutral" message={t('common.loading')} />
             <Toast tone="danger" message={t('error.generic')} actionLabel={t('common.retry')} />
+          </View>
+
+          {/* Today's lines: one due, one that slipped, one somebody else owns. */}
+          <View style={styles.stack}>
+            {TASK_SAMPLES.map((sample, index) => (
+              <TaskCard
+                key={sample.key}
+                iconKey={sample.iconKey}
+                name={translateCatalogKey(t, sample.key)}
+                points={sample.points}
+                pointsLabel={t('common.points', { count: sample.points })}
+                dueLabel={
+                  sample.overdue
+                    ? t('home.overdue', { when: t('home.whenYesterday') })
+                    : t('home.dueToday')
+                }
+                overdue={sample.overdue}
+                whoLabel={
+                  sample.who === 'anyone'
+                    ? t('home.anyone')
+                    : sample.who === 'other'
+                      ? t('home.assignedTo', { name: 'Luis' })
+                      : null
+                }
+                onLog={() => undefined}
+                busy={sample.busy}
+                logHint={t('home.logHint')}
+                index={index}
+              />
+            ))}
+          </View>
+
+          {/* The quick-log grid, including a tile mid-log. */}
+          <View style={styles.row}>
+            {CHORE_CATALOG.slice(0, 5).map((chore, index) => (
+              <QuickLogTile
+                key={chore.key}
+                iconKey={chore.iconKey}
+                label={translateCatalogKey(t, chore.key)}
+                points={chore.points}
+                pointsLabel={t('common.points', { count: chore.points })}
+                onPress={() => undefined}
+                busy={index === 1}
+                index={index}
+              />
+            ))}
           </View>
         </Gallery>
 

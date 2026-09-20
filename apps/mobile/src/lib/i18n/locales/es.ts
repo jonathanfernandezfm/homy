@@ -143,6 +143,17 @@ export const es: LocaleShape<Translation> = {
     emptyChoresTitle: 'Todavía no hay tareas',
     emptyChoresBody: 'Añade la primera y aparecerá aquí como una ficha.',
     myPoints: 'Tus puntos',
+    pointsCaption: 'acumulados en esta casa',
+    groupMine: 'Lo tuyo',
+    groupOthers: 'El resto de la casa',
+    assignedTo: 'Le toca a {{name}}',
+    anyone: 'Puede hacerlo cualquiera',
+    whenYesterday: 'ayer',
+    whenDays: 'hace {{count}} días',
+    overdueCount: '{{count}} llevan esperando',
+    loadFailed: 'No se ha podido cargar el día.',
+    logHint: 'Lo registra como hecho',
+    openChoreHint: 'Mantén pulsado para abrir la tarea',
   },
 
   logging: {
@@ -156,6 +167,32 @@ export const es: LocaleShape<Translation> = {
     scanCaption: 'el QR registra la tarea por ti',
     scanInvalid: 'Ese código no es de los nuestros',
     scanRetry: 'Busca la pequeña marca de Homy debajo del código.',
+
+    pendingTitle: 'Registrando',
+    pendingBody: 'Lo estamos apuntando.',
+    balance: 'Saldo: {{points}}',
+    failedTitle: 'No se ha registrado',
+    undoing: 'Deshaciendo…',
+    undoneTitle: 'Deshecho',
+    undoneBody: 'Los puntos han vuelto y {{chore}} vuelve a estar pendiente.',
+    undoRefusedTitle: 'Sigue registrado',
+
+    scanFrameHint: 'Mantén la pegatina dentro del marco.',
+    scanPermissionTitle: 'Homy necesita la cámara',
+    scanPermissionBody: 'Solo para leer el cuadradito de la pegatina. No se guarda ninguna foto.',
+    scanPermissionAsk: 'Permitir la cámara',
+    scanBlockedTitle: 'La cámara está desactivada',
+    scanBlockedBody:
+      'Esto lo deciden los ajustes del dispositivo. Permite la cámara para Homy y vuelve.',
+    scanOpenSettings: 'Abrir ajustes',
+    scanUnsupportedTitle: 'Aquí no hay cámara',
+    scanUnsupportedBody:
+      'Esta vista previa va en un navegador. Escribir el código hace exactamente lo mismo.',
+    manualTitle: 'Escribe el código',
+    manualLabel: 'Código o enlace',
+    manualBody: 'Los caracteres impresos debajo del QR, o el enlace completo.',
+    manualPlaceholder: 'Pega o escribe el código',
+    manualSubmit: 'Registrar esta tarea',
   },
 
   activity: {

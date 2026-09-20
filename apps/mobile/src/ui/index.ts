@@ -26,8 +26,10 @@ export * from './molecules/choice-card';
 export * from './molecules/empty-state';
 export * from './molecules/inline-notice';
 export * from './molecules/list-row';
+export * from './molecules/quick-log-tile';
 export * from './molecules/section-header';
 export * from './molecules/selectable-tile';
+export * from './molecules/task-card';
 export * from './molecules/toast';
 // organisms
 export * from './organisms/screen';

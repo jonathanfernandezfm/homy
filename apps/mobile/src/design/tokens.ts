@@ -63,6 +63,12 @@ export const colors = {
   borderStrong: '#CFC3A2',
   /** Scrims behind sheets and modals. */
   scrim: 'rgba(44, 53, 39, 0.38)',
+  /**
+   * A veil of `paperRaised` over something that is busy — the quick-log tile
+   * while its log is in flight. Translucent on purpose: the tile underneath is
+   * what was tapped, and replacing it outright makes the grid jump.
+   */
+  paperVeil: 'rgba(252, 248, 236, 0.72)',
   /** Text and icons drawn on top of forest/sage700 fills. */
   onDark: '#F7F1DF',
 } as const;

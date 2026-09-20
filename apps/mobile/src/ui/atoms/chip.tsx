@@ -105,7 +105,12 @@ export function Chip({
 
   if (onPress === undefined) {
     return (
-      <View style={shape} accessibilityRole="text" accessibilityLabel={accessibilityLabel ?? label}>
+      <View
+        testID={testID}
+        style={shape}
+        accessibilityRole="text"
+        accessibilityLabel={accessibilityLabel ?? label}
+      >
         {body}
       </View>
     );

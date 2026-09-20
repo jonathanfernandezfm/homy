@@ -25,7 +25,12 @@ export interface PressableScaleProps {
   readonly accessibilityLabel: string;
   readonly accessibilityHint?: string;
   readonly accessibilityRole?: AccessibilityRole;
-  readonly accessibilityState?: { readonly selected?: boolean; readonly checked?: boolean };
+  readonly accessibilityState?: {
+    readonly selected?: boolean;
+    readonly checked?: boolean;
+    /** Announced as "busy": the press was taken and is still being acted on. */
+    readonly busy?: boolean;
+  };
   readonly style?: StyleProp<ViewStyle>;
   readonly haptic?: HapticStrength;
   /** Skips the minimum-height floor for things laid out on a fixed grid. */

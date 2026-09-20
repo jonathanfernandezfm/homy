@@ -5,6 +5,7 @@ import {
   householdsStateOf,
   isPublicSegment,
   sessionStateOf,
+  stepIdentity,
 } from '../src/features/session/gate-state';
 
 /**
@@ -207,5 +208,65 @@ describe('householdsStateOf', () => {
 
   it('is pending before the first answer', () => {
     expect(householdsStateOf({ enabled: true, isError: false, count: undefined })).toBe('pending');
+  });
+});
+
+describe('stepIdentity', () => {
+  it('forgets when a live session ends', () => {
+    const step = stepIdentity('signed-in', 'signed-out');
+    expect(step).toEqual({ settled: 'signed-out', forget: true });
+  });
+
+  it('does not forget again while a refetch churns through pending', () => {
+    // better-auth flips `isPending` back to true on *any* refetch while it holds
+    // no session — a window regaining focus, an `online` event, the gate's own
+    // Retry — so "signed out" arrives over and over. Forgetting each time wipes
+    // the sticker somebody is holding on the sign-in screen.
+    let settled = stepIdentity(null, 'signed-out').settled;
+    const forgets: boolean[] = [];
+    for (const state of ['pending', 'signed-out', 'pending', 'signed-out'] as const) {
+      const step = stepIdentity(settled, state);
+      settled = step.settled;
+      forgets.push(step.forget);
+    }
+    expect(forgets).toEqual([false, false, false, false]);
+  });
+
+  it('forgets on the first settled answer of a launch, when nobody is signed in', () => {
+    // Deliberate: a session that expired, or was revoked on another device, is
+    // noticed here and whatever the last run left behind must not outlive it.
+    // The capture of a pending sticker runs *after* this (`app/_layout.tsx`), so
+    // a token opened on this launch still survives.
+    expect(stepIdentity(null, 'signed-out')).toEqual({ settled: 'signed-out', forget: true });
+  });
+
+  it('treats an unreachable server as no answer at all', () => {
+    expect(stepIdentity('signed-in', 'unreachable')).toEqual({
+      settled: 'signed-in',
+      forget: false,
+    });
+    expect(stepIdentity('signed-out', 'unreachable')).toEqual({
+      settled: 'signed-out',
+      forget: false,
+    });
+    expect(stepIdentity(null, 'unreachable')).toEqual({ settled: null, forget: false });
+  });
+
+  it('remembers a live session without forgetting anything', () => {
+    expect(stepIdentity(null, 'signed-in')).toEqual({ settled: 'signed-in', forget: false });
+    expect(stepIdentity('signed-out', 'signed-in')).toEqual({
+      settled: 'signed-in',
+      forget: false,
+    });
+  });
+
+  it('forgets again once a new session has come and gone', () => {
+    const afterSignIn = stepIdentity('signed-out', 'signed-in');
+    expect(stepIdentity(afterSignIn.settled, 'signed-out').forget).toBe(true);
+  });
+
+  it('keeps the last settled answer across a pending spell', () => {
+    expect(stepIdentity('signed-in', 'pending')).toEqual({ settled: 'signed-in', forget: false });
+    expect(stepIdentity(null, 'pending')).toEqual({ settled: null, forget: false });
   });
 });

@@ -110,6 +110,49 @@ export function sessionStateOf(input: {
   return 'signed-out';
 }
 
+/**
+ * The two answers that actually say something about who is signed in. `pending`
+ * and `unreachable` are the absence of an answer, not a third one.
+ */
+export type SettledSession = 'signed-in' | 'signed-out';
+
+export interface IdentityStep {
+  /** The last settled answer, carried forward across every unsettled one. */
+  readonly settled: SettledSession | null;
+  /** Whether everything belonging to the previous person must be dropped now. */
+  readonly forget: boolean;
+}
+
+/**
+ * Whether the session *just became* signed-out, as opposed to having been
+ * signed-out all along.
+ *
+ * The distinction is not pedantic. better-auth puts `isPending` back to true on
+ * any refetch it makes while it holds no session — a window regaining focus, the
+ * device coming back online, the gate's own Retry, a sign-in on another tab — so
+ * "nobody is signed in" arrives again and again while somebody sits on the
+ * sign-in screen. Treating each of those as a fresh sign-out throws away
+ * everything a departure is supposed to throw away, including the sticker that
+ * sent them to sign in (`features/logging/pending-scan.ts`).
+ *
+ * Two deliberate choices:
+ *
+ * - `unreachable` settles nothing. A server that did not answer says nothing
+ *   about this person, and forgetting on it would sign somebody out because
+ *   their wifi dropped.
+ * - The *first* settled answer of a launch being `signed-out` does forget. A
+ *   session that expired overnight, or was revoked on another device, is noticed
+ *   exactly here, and whatever the last run left on the device must not outlive
+ *   it. Nothing is lost by it: the sticker capture runs after the gate in the
+ *   same commit (`app/_layout.tsx`), so a token opened on *this* launch is
+ *   written afterwards and survives.
+ */
+export function stepIdentity(previous: SettledSession | null, state: SessionState): IdentityStep {
+  if (state === 'pending' || state === 'unreachable') return { settled: previous, forget: false };
+  if (state === 'signed-in') return { settled: 'signed-in', forget: false };
+  return { settled: 'signed-out', forget: previous !== 'signed-out' };
+}
+
 /** Reads the `households.list` query into one of the five states. */
 export function householdsStateOf(input: {
   /** False while nobody is signed in and the query is not allowed to run. */

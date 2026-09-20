@@ -54,6 +54,29 @@ const config: ExpoConfig = {
     'expo-localization',
     'expo-secure-store',
     [
+      'expo-camera',
+      {
+        /**
+         * What the operating system asks on Homy's behalf. The default — "Allow
+         * Homy to access your camera" — tells somebody nothing about why, and a
+         * permission prompt with no reason is the one most often refused.
+         */
+        cameraPermission:
+          'Homy uses the camera to read the QR sticker on a chore. No photo is taken or kept.',
+        /**
+         * Homy never records anything. `false` removes
+         * `NSMicrophoneUsageDescription` from the iOS Info.plist entirely rather
+         * than declaring a use that does not exist, and `recordAudioAndroid`
+         * keeps `android.permission.RECORD_AUDIO` out of the manifest — both are
+         * on by default because `expo-camera` also shoots video, which this app
+         * does not. Asking a household app for the microphone is the kind of
+         * thing that gets an app deleted.
+         */
+        microphonePermission: false,
+        recordAudioAndroid: false,
+      },
+    ],
+    [
       'expo-splash-screen',
       {
         backgroundColor: '#F7F1DF',

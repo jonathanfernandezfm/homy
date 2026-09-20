@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import type { ReactElement } from 'react';
 import { colors } from '../src/design/tokens';
+import { PendingScanCapture } from '../src/features/logging/pending-scan-capture';
 import { SessionGate } from '../src/features/session/session-gate';
 import { AppProviders } from '../src/providers/app-providers';
 import { useAppFonts } from '../src/providers/fonts';
@@ -43,6 +44,13 @@ export default function RootLayout(): ReactElement | null {
           <Stack.Screen name="_design" />
         </Stack>
       </SessionGate>
+      {/*
+       * After the gate, deliberately. It remembers a sticker opened by somebody
+       * who is not signed in, and the gate's own sign-out handling clears exactly
+       * that store — React runs sibling effects in tree order, so being second is
+       * what keeps the token (`features/logging/pending-scan-capture.tsx`).
+       */}
+      <PendingScanCapture />
     </AppProviders>
   );
 }

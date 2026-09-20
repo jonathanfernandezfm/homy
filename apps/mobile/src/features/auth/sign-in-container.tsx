@@ -48,7 +48,9 @@ export function SignInContainer(): ReactElement {
         setSubmitting(false);
         return;
       }
-      forgetPreviousIdentity(queryClient);
+      // The sticker this person scanned a minute ago survives: they are the
+      // arrival, not the departure (`features/session/identity.ts`).
+      forgetPreviousIdentity(queryClient, { keepPendingScan: true });
     } catch (caught) {
       // A thrown error is a request that never completed — an unreachable host,
       // a dropped connection — rather than an answer the server authored.

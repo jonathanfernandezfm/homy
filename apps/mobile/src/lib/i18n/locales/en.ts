@@ -142,6 +142,21 @@ export const en = {
     emptyChoresTitle: 'No chores yet',
     emptyChoresBody: 'Add the first one and it will show up here as a tile.',
     myPoints: 'Your points',
+    pointsCaption: 'banked in this home',
+    /** The two halves of Today: yours and the rest of the house's. */
+    groupMine: 'Yours',
+    groupOthers: 'Everyone else',
+    /** Whose turn a task is, under its name. */
+    assignedTo: "{{name}}'s turn",
+    anyone: 'Anyone can do this',
+    /** How long ago an overdue task was due; both fill `overdue`'s `when`. */
+    whenYesterday: 'yesterday',
+    whenDays: '{{count}} days ago',
+    /** A quiet count beside the Today header when something has been waiting. */
+    overdueCount: '{{count}} waiting a while',
+    loadFailed: 'Today could not be loaded.',
+    logHint: 'Logs it as done',
+    openChoreHint: 'Hold to open the chore',
   },
 
   logging: {
@@ -155,6 +170,34 @@ export const en = {
     scanCaption: 'the QR logs the chore for you',
     scanInvalid: 'That code is not one of ours',
     scanRetry: 'Look for the small Homy mark under the code.',
+
+    /** The success sheet, from the tap to the last thing it says. */
+    pendingTitle: 'Logging it',
+    pendingBody: 'Writing it down for you.',
+    balance: 'Balance: {{points}}',
+    failedTitle: 'Not logged',
+    undoing: 'Taking it back…',
+    undoneTitle: 'Taken back',
+    undoneBody: 'The points went back, and {{chore}} is waiting again.',
+    undoRefusedTitle: 'Still logged',
+
+    /** The scanner, in each of the states it can open in. */
+    scanFrameHint: 'Hold the sticker inside the frame.',
+    scanPermissionTitle: 'Homy needs the camera',
+    scanPermissionBody: 'Only to read the little square on a sticker. No photo is kept.',
+    scanPermissionAsk: 'Allow the camera',
+    scanBlockedTitle: 'The camera is switched off',
+    scanBlockedBody:
+      'Your device settings decide this one. Allow the camera for Homy and come back.',
+    scanOpenSettings: 'Open settings',
+    scanUnsupportedTitle: 'No camera here',
+    scanUnsupportedBody:
+      'This preview runs in a browser. Typing the code does exactly the same thing.',
+    manualTitle: 'Type the code instead',
+    manualLabel: 'Code or link',
+    manualBody: 'The characters printed under the QR, or the whole link.',
+    manualPlaceholder: 'Paste or type the code',
+    manualSubmit: 'Log this chore',
   },
 
   activity: {

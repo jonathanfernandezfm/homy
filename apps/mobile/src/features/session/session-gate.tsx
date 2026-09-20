@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSegments } from 'expo-router';
-import { type ReactElement, type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type ReactElement, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { colors } from '../../design/tokens';
@@ -15,7 +15,9 @@ import {
   type GateDecision,
   gateDecision,
   householdsStateOf,
+  type SettledSession,
   sessionStateOf,
+  stepIdentity,
   type WaitStage,
 } from './gate-state';
 import { forgetPreviousIdentity } from './identity';
@@ -95,9 +97,16 @@ export function SessionGate({ children }: { children: ReactNode }): ReactElement
    * The sign-out button and the `UNAUTHORIZED` handler both do this themselves;
    * this catches the ways a session can end that neither of them sees — an
    * expiry noticed on the next launch, a session revoked on another device.
+   *
+   * Only on the *transition*, which is what the ref is for: better-auth reports
+   * "nobody is signed in" again after every refetch it makes while it holds no
+   * session, and `stepIdentity` is where that is reasoned about and tested.
    */
+  const settledSession = useRef<SettledSession | null>(null);
   useEffect(() => {
-    if (sessionState === 'signed-out') forgetPreviousIdentity(queryClient);
+    const step = stepIdentity(settledSession.current, sessionState);
+    settledSession.current = step.settled;
+    if (step.forget) forgetPreviousIdentity(queryClient);
   }, [queryClient, sessionState]);
 
   const resolving = sessionState === 'pending' || (signedIn && householdsState === 'pending');

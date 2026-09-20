@@ -29,6 +29,8 @@ export interface IconTileProps {
   readonly accessibilityLabel: string;
   readonly accessibilityHint?: string;
   readonly selected?: boolean;
+  /** Announced as "busy" rather than merely dimmed (`disabled`). */
+  readonly busy?: boolean;
   readonly testID?: string;
 }
 
@@ -53,6 +55,7 @@ export function IconTile({
   accessibilityLabel,
   accessibilityHint,
   selected = false,
+  busy = false,
   testID,
 }: IconTileProps): ReactElement {
   const resolvedTint = tint ?? tileTintAt(index);
@@ -112,7 +115,7 @@ export function IconTile({
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, busy }}
       disabled={disabled}
       onPress={onPress}
       onLongPress={onLongPress}
