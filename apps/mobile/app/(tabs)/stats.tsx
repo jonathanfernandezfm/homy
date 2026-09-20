@@ -1,17 +1,7 @@
 import type { ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Placeholder } from '../../src/features/scaffold/placeholder';
+import { StatsContainer } from '../../src/features/stats/stats-container';
 
-/** Balance gauge, share donut, bars over time. Filled in by T11. */
+/** Balance gauge, share donut, bars over time, streaks (spec §6). */
 export default function StatsRoute(): ReactElement {
-  const { t } = useTranslation();
-  return (
-    <Placeholder
-      title={t('stats.title')}
-      caption={t('stats.caption')}
-      body={t('stats.emptyBody')}
-      pose="sitting"
-      sprig="berry"
-    />
-  );
+  return <StatsContainer />;
 }

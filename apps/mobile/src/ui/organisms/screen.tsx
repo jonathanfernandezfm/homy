@@ -4,6 +4,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Platform,
+  type RefreshControlProps,
   ScrollView,
   StyleSheet,
   View,
@@ -31,6 +32,12 @@ export interface ScreenProps {
    */
   readonly avoidKeyboard?: boolean;
   readonly onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  /**
+   * A `<RefreshControl>` for pull-to-refresh. Handed in rather than built here
+   * because when a screen is refreshing, and what that refetches, is the
+   * container's business — and most screens should not have it at all.
+   */
+  readonly refreshControl?: ReactElement<RefreshControlProps>;
   readonly testID?: string;
 }
 
@@ -54,6 +61,7 @@ export function Screen({
   padded = true,
   avoidKeyboard = false,
   onScroll,
+  refreshControl,
   testID,
 }: ScreenProps): ReactElement {
   const content = padded ? <View style={styles.padded}>{children}</View> : children;
@@ -66,6 +74,7 @@ export function Screen({
       showsVerticalScrollIndicator={false}
       onScroll={onScroll}
       scrollEventThrottle={16}
+      refreshControl={refreshControl}
     >
       {content}
     </ScrollView>

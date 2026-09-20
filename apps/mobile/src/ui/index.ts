@@ -17,6 +17,12 @@ export * from './atoms/qr-code';
 export * from './atoms/skeleton';
 export * from './atoms/text';
 export * from './atoms/text-field';
+// charts (hand-built on react-native-svg, spec §2)
+export * from './charts/balance-gauge';
+export * from './charts/chart-legend';
+export * from './charts/share-donut';
+export * from './charts/split-bar';
+export * from './charts/stacked-bar-chart';
 // illustrations and the icon registry
 export * from './icons/registry';
 export * from './illustrations/cat';

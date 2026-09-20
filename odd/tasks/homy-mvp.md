@@ -42,7 +42,7 @@ Mobile: functional checks (`tsc --noEmit`, Biome, `expo export --platform web`, 
 - [x] **T8 Auth + onboarding** — welcome, sign in/up, create/join household, pick starter chores, notification primer. Check: end-to-end in web preview against local API.
 - [x] **T9 Home + logging + scan + deep link** — Today tasks, quick-log grid, optimistic log, success sheet, undo, scanner, `q/[token]`. Check: web preview flow; typecheck.
 - [x] **T10 Chore management + stickers** — chore detail/editor (recurrence, assignment, reminder), icon picker, QR display, printable sticker sheet. Check: web preview flow; typecheck.
-- [ ] **T11 Activity + stats + passes UI** — feed with kudos/undo, stats charts, pass flow, points ledger. Check: web preview with seeded data; typecheck.
+- [x] **T11 Activity + stats + passes UI** — feed with kudos/undo, stats charts, pass flow, points ledger. Check: web preview with seeded data; typecheck.
 - [ ] **T12 Household + settings + push registration** — members, invite share, switcher, create/join extra households, notification prefs, profile, push token registration + notification tap routing. Check: web preview; typecheck.
 - [ ] **T13 Android widget + quick actions (best effort)** — config plugins, widget UI, deep-link clicks. Check: typecheck, `expo config` resolves plugins; device verification pending (no SDK).
 - [ ] **T14 Hosting + docs** — API Dockerfile, compose (db+api), `docs/self-hosting.md`, `docs/building-mobile.md`, `docs/assets-needed.md`, `docs/roadmap.md`, README. Check: `docker compose up --build` → `/health` 200.
@@ -187,6 +187,81 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
   The native review lifecycle was not started: selectorless STATUS again returned
   `collect / intended_untracked_selection_required` (unpublished selection schema, same blocker as T4).
 
+- 2026-09-20: **T11 done (activity + stats + passes + points ledger)** — writer self-verification.
+  New screens: `/activity` (the household feed, grouped by day, kudos, undo), `/stats` (period chips, balance
+  gauge, share donut, stacked bars over time, per-chore split bars, streaks), `/points` (the reader's own ledger,
+  reached from the balance card on Home, which is now pressable). Home's own Today cards gained **Pass it on**
+  with a confirmation sheet. **Nothing outside `apps/mobile` changed** — no API change was needed, and none was
+  made (`.env.example` stays the owner's unstaged file).
+  **T9's two deferrals are closed:** "Pass" on a Today card, and the API's 24 h undo reached from the feed.
+  `undo_would_overdraw` was **triggered live** for the first time and reads "Those points are already spent."
+  **Pure modules + Vitest (126 new mobile tests, 375 → 501):** `features/activity/feed-model.ts` (page
+  flattening with de-duplication, day grouping in the household zone, reaction summaries, cache patching),
+  `features/activity/reaction-drafts.ts` (the optimistic kudos reducer), `features/activity/feed-labels.ts`
+  (relative time, entry sentences, source chips, the kudos palette's names),
+  `features/schedule/pass-preview.ts` (cost, receiver and refusal, all delegated to the domain's own
+  `evaluatePass`/`passCost`/`nextInRotation`), `features/stats/chart-geometry.ts` (axis ladder, stacked columns,
+  arcs/donut/gauge paths, largest-remainder split widths), `features/stats/chart-colors.ts`,
+  `features/stats/stats-model.ts`, `features/stats/stats-period.ts`, `features/points/ledger-model.ts`,
+  `lib/i18n/dates.ts` (day headings without `Intl`).
+  **New shared UI:** `ui/charts/` — `stacked-bar-chart.tsx`, `share-donut.tsx`, `balance-gauge.tsx`,
+  `split-bar.tsx`, `chart-legend.tsx` — all hand-built on `react-native-svg` (spec §2, no chart library), all
+  exported from `ui/index.ts`. `ui/organisms/screen.tsx` gained an optional `refreshControl` prop.
+  Parent-level checks: domain 314, api 339 (+21 pg skipped), mobile 501, `pnpm typecheck`, `pnpm lint`,
+  `expo export --platform web` — all green.
+  **Live web preview against the local API** (seeded Casa Demo, Pixel-7 viewport, signed in as `luis@homy.test`
+  then `ana@homy.test`): feed renders the seeded history with day headings (TODAY / YESTERDAY / FRI 18 SEP …),
+  relative times inside six hours and the household clock beyond it, `Scanned` / `From a link` /
+  `From the widget` chips → gave kudos (1 → 2, **one** `activity.react` call) and removed it, and a burst of
+  three taps in one frame produced **one** call and the correct final state, which survived a reload →
+  logged "Wipe the table" from Home (balance 805 → 810) and undid it from the feed (one `tracking.undo` call,
+  "Taken back. The points went with it.") → stats for 7 d / 30 d / past year matched `stats.summary` **exactly**
+  (30 d: 168 logs, 1515 points, 30 active days, balance 83 "Slightly tilted", Ana 45 % / Luis 31 % / Mia 24 %,
+  top chores 29/29/28, streaks 7/5/4, axis max 10 over a busiest day of 9; the year switches to weekly buckets)
+  → passed "Clean the toilet" as Ana: sheet showed "It costs 20 points · You have 1395 · You would be left with
+  1375 · It goes to Luis", two rapid confirms sent **one** `tasks.pass`, balance dropped to 1375 and the task
+  moved to "Luis's turn" → with the balance forced below the cost the same sheet opened as "Not this one /
+  Not enough points to pass it on yet." with no confirm button → ledger showed the balance, day totals
+  ("30 points in · 1390 points out") and every line, including "Passed Clean the toilet on −20" and the plain
+  "Passed a chore on" for an entry whose chore is unknown, with working "Show more".
+- **T11 decisions where the spec was silent:** the fourth stats chip is **"Past year" (365 days), not "All
+  time"** — `stats.summary` refuses anything over 366 days (`invalid_period`), and a chip that is always
+  refused is worse than one that says how far it reaches; kudos on **your own** entry are not offered (the API
+  would push a notification to you), though the counts still show; the kudos palette is collapsed behind one
+  button per entry and opens inline, rather than five pills on every row; undo from the feed is **one tap with
+  no confirmation** (matching the success sheet) and is **not** optimistic, because it moves points and can be
+  refused four ways; a pass is likewise not optimistic, and a server refusal is shown **inside** the sheet
+  rather than closing it; "Pass it on" is drawn only on the reader's own turn of a rotating chore, but is kept
+  (and explains itself) for every other refusal — `insufficient_points`, `no_receiver`, `already_passed`;
+  chart colours are assigned **per screen** by `assignChartColors` (preferring each member's hashed avatar hue,
+  taking the next free one on a collision) because `user.avatarColor` defaults to the same value for everybody
+  until T12 ships the profile screen, and two identical adjacent segments in a stacked bar are unreadable;
+  pagination is an explicit "Older entries" / "Show more" button rather than infinite scroll.
+- **T11 for the owner (not guessed):** stats show **five** sections (totals, balance, shares, over time, most
+  done, streaks) on one scroll, which is long on a phone — a fold or a second screen is the alternative.
+  Second question: the feed shows **every** household entry with no filter (per person, per chore, logs only);
+  spec §6 does not ask for one, and none was added.
+- **T11 conventions for T12:** new shared pieces are `ui/charts/*` (every chart takes a `width` from
+  `useWindowDimensions()`, never `onLayout`, and a required `accessibilityLabel` that **states the numbers** —
+  the drawing itself is hidden from the accessibility tree), `lib/i18n/dates.ts` (`dayHeadingLabel`,
+  `shortDateLabel` — any screen grouping by day uses these, in the household's zone), and
+  `Screen`'s `refreshControl` prop for pull-to-refresh. An optimistic mutation that can be tapped repeatedly
+  follows `reaction-drafts.ts`: keep the state in a **ref plus** a state mirror, compute every transition from
+  the ref, and drain one request queue per target so a burst is one call plus at most one follow-up. A mutation
+  that moves points is never optimistic and is latched with a `useRef` from the tap to the answer. A second
+  action on a card goes **beside** the card, never inside it: `TaskCard` is itself a button, and on the web
+  build a nested pressable fires both handlers.
+- **T11 not verifiable here:** pull-to-refresh (wired through `RefreshControl`, but a browser has no pull
+  gesture); haptics on the kudos pills and the pass confirmation; native `react-native-svg` rendering of the
+  charts (verified in the browser only); the Spanish copy (the device locale decides the language and there is
+  no switch until T12, so `es.ts` was type-checked but not read on screen); reduce-motion.
+- 2026-09-20: **T11 verification policy applied.** Native assess (35 untracked files declared): **medium**
+  (`configuration_change` on `.env.example`, the owner's unstaged file, not part of T11; 45 paths, 6537 lines).
+  Writer ran on a full-size model → self-verification + parent re-run is the required level; no independent
+  verifier by policy. Parent re-ran: mobile 501, typecheck, lint — all green; nothing outside `apps/mobile`
+  changed except this ledger. The native review lifecycle was not started (same
+  `intended_untracked_selection_required` blocker as T4/T10).
+
 ## Known issues (recorded, deliberately NOT fixed — no further correction round)
 
 1. **Low.** `tracking/application/undo-log.ts:156-158` rewinds a rotation cursor that an assignment edit already reset. Sequence: log → edit to one-off → edit back to rotate → undo ⇒ first task open for member 0 with cursor 0; that member can get two turns in a row.
@@ -206,5 +281,17 @@ One scoped correction per candidate. A second round is allowed only for CONFIRME
 
 ## Next step
 
-**Backend (T1–T6) and mobile T7–T10 complete.** Next: **T11 Activity + stats + passes UI**. Two T10 sticker
-questions are open with the owner (icon on the printed sticker; multiple copies) — neither blocks T11. Resume recipe: read this file fully, then the spec; `docker compose up -d db`; seed with `DATABASE_URL=postgres://homy:homy@localhost:5432/homy BETTER_AUTH_SECRET=<≥32 chars> PUBLIC_URL=http://localhost:3000 SEED_PASSWORD=<≥12 chars> pnpm --filter @homy/api seed --reset --allow-existing-users` (users `ana|luis|mia@homy.test`). The mobile app imports `type AppRouter` from `@homy/api/router` and rules/schemas/catalog from `@homy/domain`. Known toolchain risk for T7: the workspace is on TypeScript 7.0.2 — confirm Expo SDK 57 tooling accepts it before building on it. Mobile UI writers: Opus (taste ≥ 7 per owner's model table); apply the verification policy above at every task boundary.
+**Backend (T1–T6) and mobile T7–T11 complete.** Next: **T12 Household + settings + push registration** —
+members + balances, invite share/copy, household switcher (the Home pill is still not pressable), create/join
+extra households, notification prefs, profile (name, colour, **language switch**), push token registration and
+notification tap routing. T12 also owns the links out to `/chores` and `/stickers` from the Household tab, and
+sign-out at tab level. Four owner questions are open — two from T10 (icon on the printed sticker; multiple
+copies of one sticker) and two from T11 (the length of the stats scroll; whether the feed needs a filter) —
+none of them blocks T12. Resume recipe: read this file fully, then the spec; `docker compose up -d db`; seed
+with `DATABASE_URL=postgres://homy:homy@localhost:5432/homy BETTER_AUTH_SECRET=<≥32 chars>
+PUBLIC_URL=http://localhost:3000 SEED_PASSWORD=<≥12 chars> pnpm --filter @homy/api seed --reset
+--allow-existing-users` (users `ana|luis|mia@homy.test`), then boot the API with the same variables and
+`pnpm --filter @homy/mobile exec expo start --web --port 8099`. The mobile app imports `type AppRouter` from
+`@homy/api/router` and rules/schemas/catalog from `@homy/domain`. Mobile UI writers: Opus (taste ≥ 7 per
+owner's model table); apply the verification policy above at every task boundary — **the T11 candidate has not
+been assessed yet**, and that assessment is the parent's to run.

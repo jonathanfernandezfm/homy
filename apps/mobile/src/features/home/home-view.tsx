@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { spacing } from '../../design/tokens';
@@ -7,6 +7,7 @@ import { Card } from '../../ui/atoms/card';
 import { Chip } from '../../ui/atoms/chip';
 import { Divider } from '../../ui/atoms/divider';
 import { PointsBadge } from '../../ui/atoms/points-badge';
+import { PressableScale } from '../../ui/atoms/pressable-scale';
 import { Skeleton } from '../../ui/atoms/skeleton';
 import { Text } from '../../ui/atoms/text';
 import { EmptyState } from '../../ui/molecules/empty-state';
@@ -42,6 +43,22 @@ export interface TodayCardModel {
   readonly busy: boolean;
   readonly onLog: () => void;
   readonly onOpen: () => void;
+  /**
+   * The way out of a turn you cannot take: spend points, hand it to the next
+   * person (spec §3.1). Only on your own turn of a chore that takes turns —
+   * `pass-preview.ts` decides that — and `null` everywhere else.
+   *
+   * Drawn *beside* the card rather than inside it, on purpose. The card is one
+   * big button that logs the chore, and a second button nested inside it would
+   * fire both on the web build, where a click bubbles.
+   */
+  readonly pass: TodayPassModel | null;
+}
+
+export interface TodayPassModel {
+  readonly label: string;
+  readonly hint: string;
+  readonly onPress: () => void;
 }
 
 export interface QuickLogModel {
@@ -72,9 +89,18 @@ export interface HomeViewProps {
     readonly state: SectionState;
     readonly tiles: readonly QuickLogModel[];
   };
+  /**
+   * A short word about something that just happened away from a list — a turn
+   * passed on, or a refusal the sheet could not keep. Cleared by the container.
+   */
+  readonly notice: { readonly tone: 'success' | 'danger'; readonly message: string } | null;
   readonly onRetry: () => void;
   /** Into "Your chores" — the editor, the archive and the sticker sheet. */
   readonly onManageChores: () => void;
+  /** Into the points ledger: every point earned and spent. */
+  readonly onOpenPoints: () => void;
+  /** The pass confirmation, when one is open. Rendered over everything. */
+  readonly passSheet?: ReactNode;
 }
 
 export function HomeView({
@@ -83,8 +109,11 @@ export function HomeView({
   balance,
   today,
   chores,
+  notice,
   onRetry,
   onManageChores,
+  onOpenPoints,
+  passSheet,
 }: HomeViewProps): ReactElement {
   const { t } = useTranslation();
   const nothingToday = today.state === 'ready' && today.mine.length + today.others.length === 0;
@@ -101,24 +130,41 @@ export function HomeView({
           )}
         </View>
 
-        <Card tone="sage" padding="lg">
-          <View style={styles.points}>
-            <View style={styles.pointsText}>
-              <Text variant="label">{t('home.myPoints')}</Text>
-              <Text variant="caption">{t('home.pointsCaption')}</Text>
+        {notice === null ? null : (
+          <InlineNotice tone={notice.tone} message={notice.message} testID="home-notice" />
+        )}
+
+        <PressableScale
+          accessibilityLabel={
+            balance === null
+              ? t('home.myPoints')
+              : `${t('home.myPoints')}, ${t('common.points', { count: balance })}`
+          }
+          accessibilityHint={t('points.openHint')}
+          accessibilityRole="button"
+          onPress={onOpenPoints}
+          haptic="light"
+          testID="home-open-points"
+        >
+          <Card tone="sage" padding="lg">
+            <View style={styles.points}>
+              <View style={styles.pointsText}>
+                <Text variant="label">{t('home.myPoints')}</Text>
+                <Text variant="caption">{t('home.pointsCaption')}</Text>
+              </View>
+              {balance === null ? (
+                <Skeleton width={64} height={32} radiusToken="full" />
+              ) : (
+                <PointsBadge
+                  points={balance}
+                  size="lg"
+                  accessibilityLabel={t('common.points', { count: balance })}
+                  testID="home-balance"
+                />
+              )}
             </View>
-            {balance === null ? (
-              <Skeleton width={64} height={32} radiusToken="full" />
-            ) : (
-              <PointsBadge
-                points={balance}
-                size="lg"
-                accessibilityLabel={t('common.points', { count: balance })}
-                testID="home-balance"
-              />
-            )}
-          </View>
-        </Card>
+          </Card>
+        </PressableScale>
 
         <View style={styles.section}>
           <SectionHeader
@@ -161,48 +207,18 @@ export function HomeView({
           {today.state === 'ready' && today.mine.length > 0 ? (
             <View style={styles.list} testID="home-today-mine">
               {today.others.length > 0 ? <Divider label={t('home.groupMine')} /> : null}
-              {today.mine.map((item, index) => (
-                <TaskCard
-                  key={item.key}
-                  iconKey={item.iconKey}
-                  name={item.name}
-                  points={item.points}
-                  pointsLabel={item.pointsLabel}
-                  dueLabel={item.dueLabel}
-                  overdue={item.overdue}
-                  whoLabel={item.whoLabel}
-                  onLog={item.onLog}
-                  onOpen={item.onOpen}
-                  busy={item.busy}
-                  logHint={t('home.logHint')}
-                  index={index}
-                  testID={`task-${item.key}`}
-                />
-              ))}
+              <TodayGroup items={today.mine} startIndex={0} logHint={t('home.logHint')} />
             </View>
           ) : null}
 
           {today.state === 'ready' && today.others.length > 0 ? (
             <View style={styles.list} testID="home-today-others">
               <Divider label={t('home.groupOthers')} />
-              {today.others.map((item, index) => (
-                <TaskCard
-                  key={item.key}
-                  iconKey={item.iconKey}
-                  name={item.name}
-                  points={item.points}
-                  pointsLabel={item.pointsLabel}
-                  dueLabel={item.dueLabel}
-                  overdue={item.overdue}
-                  whoLabel={item.whoLabel}
-                  onLog={item.onLog}
-                  onOpen={item.onOpen}
-                  busy={item.busy}
-                  logHint={t('home.logHint')}
-                  index={index + today.mine.length}
-                  testID={`task-${item.key}`}
-                />
-              ))}
+              <TodayGroup
+                items={today.others}
+                startIndex={today.mine.length}
+                logHint={t('home.logHint')}
+              />
             </View>
           ) : null}
         </View>
@@ -261,8 +277,62 @@ export function HomeView({
             </View>
           ) : null}
         </View>
+
+        {passSheet}
       </View>
     </Screen>
+  );
+}
+
+/**
+ * One half of Today. The pass action sits under its card as a sibling, never
+ * inside it: `TaskCard` is itself the button that logs the chore, and a nested
+ * pressable would fire both handlers on the web build, where a click bubbles up
+ * the DOM. A quiet ghost row underneath is also the right weight for it —
+ * logging is the ordinary thing, passing is the exception.
+ */
+function TodayGroup({
+  items,
+  startIndex,
+  logHint,
+}: {
+  readonly items: readonly TodayCardModel[];
+  readonly startIndex: number;
+  readonly logHint: string;
+}): ReactElement {
+  return (
+    <>
+      {items.map((item, index) => (
+        <View key={item.key} style={styles.taskGroup}>
+          <TaskCard
+            iconKey={item.iconKey}
+            name={item.name}
+            points={item.points}
+            pointsLabel={item.pointsLabel}
+            dueLabel={item.dueLabel}
+            overdue={item.overdue}
+            whoLabel={item.whoLabel}
+            onLog={item.onLog}
+            onOpen={item.onOpen}
+            busy={item.busy}
+            logHint={logHint}
+            index={startIndex + index}
+            testID={`task-${item.key}`}
+          />
+          {item.pass === null ? null : (
+            <View style={styles.passRow}>
+              <Button
+                label={item.pass.label}
+                onPress={item.pass.onPress}
+                variant="ghost"
+                accessibilityHint={item.pass.hint}
+                testID={`task-pass-${item.key}`}
+              />
+            </View>
+          )}
+        </View>
+      ))}
+    </>
   );
 }
 
@@ -310,6 +380,12 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: spacing.sm,
+  },
+  taskGroup: {
+    gap: spacing.xs,
+  },
+  passRow: {
+    alignItems: 'flex-end',
   },
   grid: {
     flexDirection: 'row',

@@ -31,6 +31,32 @@ export const en = {
     language: 'Language',
     english: 'English',
     spanish: 'Español',
+    /** The end of a paginated list, when there is another page to ask for. */
+    showMore: 'Show more',
+    /**
+     * A date nobody needs the year of: "Sat 20 Sep". Built from the three parts
+     * rather than from `Intl.DateTimeFormat`, because Hermes has shipped
+     * without parts of `Intl` before (spec §2) and a feed heading that reads
+     * `undefined` is worse than one that is a little plain.
+     */
+    dayMonth: '{{weekday}} {{day}} {{month}}',
+    /** The same date with no weekday, for a chart axis where space is short. */
+    dayShort: '{{day}} {{month}}',
+    /** Month names, short enough for an axis tick. */
+    monthShort: {
+      jan: 'Jan',
+      feb: 'Feb',
+      mar: 'Mar',
+      apr: 'Apr',
+      may: 'May',
+      jun: 'Jun',
+      jul: 'Jul',
+      aug: 'Aug',
+      sep: 'Sep',
+      oct: 'Oct',
+      nov: 'Nov',
+      dec: 'Dec',
+    },
   },
 
   nav: {
@@ -210,6 +236,55 @@ export const en = {
     kudosGiven: 'You said thanks',
     emptyTitle: 'Nothing here yet',
     emptyBody: 'The first chore anybody logs shows up here.',
+
+    /** How an entry names the person who did it. */
+    you: 'You',
+    loggedMeta: '{{name}} · {{time}}',
+    passedMeta: '{{name}} passed it to {{to}} · {{time}}',
+    passedMetaNobody: '{{name}} passed it on · {{time}}',
+    /** What a pass cost the person who paid for it. */
+    passCost: '−{{count}} pts',
+    passLabel: 'Passed on',
+
+    /** Where a log came from, when it was not a tap on Home. */
+    sourceQr: 'Scanned',
+    sourceLink: 'From a link',
+    sourceWidget: 'From the widget',
+
+    /** How long ago, inside today; older entries show the clock instead. */
+    justNow: 'Just now',
+    minutesAgo: '{{count}} min ago',
+    hoursAgo: '{{count}} h ago',
+
+    /** Kudos: one small emoji per person per entry. */
+    kudosHint: 'Adds your thanks to this one',
+    kudosRemoveHint: 'Takes your thanks back',
+    kudosCount: '{{count}} said thanks',
+    kudosNone: 'Nobody has said thanks yet',
+    kudosFailed: 'Your thanks did not go through.',
+    kudosOpen: 'Choose a thank-you',
+    kudosClose: 'Never mind',
+    /**
+     * The five kudos have names so a screen reader announces five different
+     * buttons rather than five identical ones. Keys are positional against
+     * `REACTION_EMOJIS` in `@homy/domain`.
+     */
+    emoji: {
+      heart: 'Green heart',
+      sprig: 'Sprig',
+      sparkle: 'Sparkle',
+      hands: 'Raised hands',
+      cat: 'Cat',
+    },
+    kudosOwn: 'You cannot thank your own entry.',
+
+    /** Undo, for the logger, inside the API's day-long window (spec §3.1). */
+    undoHint: 'Takes the log back and returns the points',
+    undone: 'Taken back. The points went with it.',
+
+    loadFailed: 'The feed could not be loaded.',
+    older: 'Older entries',
+    end: 'That is the whole story so far.',
   },
 
   stats: {
@@ -218,7 +293,12 @@ export const en = {
     period7: '7 days',
     period30: '30 days',
     period90: '90 days',
-    periodAll: 'All time',
+    /**
+     * The longest period `stats.summary` answers is 366 days (spec §4), so the
+     * chip says a year rather than promising "all time" and being refused.
+     */
+    periodYear: 'Past year',
+    periodLabel: 'Period',
     balanceTitle: 'Balance',
     balanceHarmony: 'In harmony',
     balanceTilted: 'Slightly tilted',
@@ -228,6 +308,87 @@ export const en = {
     streaksTitle: 'Streaks',
     emptyTitle: 'Nothing to show yet',
     emptyBody: 'Log a few chores and the picture fills in.',
+
+    balanceCaption: 'noun · how evenly the house is carrying itself',
+    balanceScore: '{{score}} out of 100',
+    balanceUnknownBody: 'A balance needs two people and something logged between them.',
+    balanceSummary: 'Balance {{score}} out of 100 — {{label}}.',
+
+    shareCaption: 'every share of the load, named and counted',
+    shareSummary: 'Share of the load: {{parts}}.',
+    sharePart: '{{name}} {{percent}} per cent',
+    memberShare: '{{percent}}% of the load',
+    memberLogs: '{{count}} logged',
+    memberPasses: '{{count}} passed on',
+    memberEffort: '{{count}} pts of effort',
+    memberLeft: 'No longer here',
+
+    seriesTitle: 'Over time',
+    seriesCaptionDays: 'one column a day',
+    seriesCaptionWeeks: 'one column a week',
+    seriesSummary:
+      '{{total}} chores logged from {{from}} to {{to}}. Busiest: {{peakDay}} with {{peak}}.',
+    seriesAxisMax: '{{count}} a day, at most',
+    seriesAxisMaxWeek: '{{count}} a week, at most',
+
+    choresTitle: 'Most done',
+    choresCaption: 'and who has been doing them',
+    choreSummary: '{{chore}}: {{parts}}.',
+    chorePart: '{{name}} {{count}}',
+
+    streaksCaption: 'the same person, the same chore, again and again',
+    streakEntry: '{{count}} in a row',
+    streaksEmpty: 'No runs going right now.',
+
+    totalsTitle: 'The period',
+    totalLogs: '{{count}} chores logged',
+    totalPoints: '{{count}} points earned',
+    activeDays: '{{count}} days with something on them',
+
+    legendTitle: 'Colours',
+    chartEmpty: 'Nothing was logged in this period.',
+    loadFailed: 'The picture could not be loaded.',
+  },
+
+  /** Spending points to hand a turn to the next person (spec §3.1). */
+  pass: {
+    action: 'Pass it on',
+    actionHint: 'Costs {{count}} points and gives the turn to the next person',
+    sheetTitle: 'Pass this on?',
+    sheetCaption: 'verb · to hand a turn to the next pair of hands',
+    cost: 'It costs {{count}} points',
+    balanceNow: 'You have {{count}}',
+    balanceAfter: 'You would be left with {{count}}',
+    receiver: 'It goes to {{name}}',
+    receiverTwice: 'They take this turn, and their own one after it.',
+    confirm: 'Yes, pass it on',
+    passed: 'Passed to {{name}}',
+    passedFrom: '{{name}} passed this one to you',
+    cannotTitle: 'Not this one',
+    dismiss: 'Close this sheet',
+  },
+
+  /** The points ledger, reached from the balance on Home. */
+  points: {
+    title: 'Your points',
+    caption: 'noun · everything the house has paid you, and everything you spent',
+    balanceTitle: 'Banked right now',
+    ledgerTitle: 'Every movement',
+    ledgerCaption: 'newest first',
+    emptyTitle: 'Nothing banked yet',
+    emptyBody: 'Log a chore and the first line appears here.',
+    loadFailed: 'Your points could not be loaded.',
+    openHint: 'See every point you have earned and spent',
+    reasonChoreLog: 'Logged {{chore}}',
+    reasonChoreLogPlain: 'Logged a chore',
+    reasonPassSpent: 'Passed {{chore}} on',
+    reasonPassSpentPlain: 'Passed a chore on',
+    reasonPassBonus: 'Covered {{chore}} for somebody',
+    reasonPassBonusPlain: 'Covered a chore for somebody',
+    reasonUndo: 'Took {{chore}} back',
+    reasonUndoPlain: 'Took a log back',
+    earnedLabel: '{{count}} points in',
+    spentLabel: '{{count}} points out',
   },
 
   household: {

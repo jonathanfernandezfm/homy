@@ -1,17 +1,7 @@
 import type { ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Placeholder } from '../../src/features/scaffold/placeholder';
+import { ActivityContainer } from '../../src/features/activity/activity-container';
 
-/** The feed, grouped by day, with kudos and undo. Filled in by T11. */
+/** The feed, grouped by day, with kudos and undo (spec §6). */
 export default function ActivityRoute(): ReactElement {
-  const { t } = useTranslation();
-  return (
-    <Placeholder
-      title={t('activity.title')}
-      caption={t('activity.caption')}
-      body={t('activity.emptyBody')}
-      pose="sleeping"
-      sprig="fern"
-    />
-  );
+  return <ActivityContainer />;
 }

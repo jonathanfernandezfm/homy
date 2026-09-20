@@ -1,16 +1,20 @@
 import { toLocalDate } from '@homy/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { type ReactElement, useCallback, useMemo } from 'react';
+import { type ReactElement, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { authClient } from '../../lib/auth-client';
 import { translateChoreName } from '../../lib/i18n/chore-name';
+import { errorMessageForReason } from '../../lib/i18n/errors';
 import { useTRPC } from '../../lib/trpc';
 import { useActiveHouseholdId } from '../../state/household-store';
 import { useLogAttempt } from '../../state/log-attempt-store';
 import { hiddenTaskIds, isChoreLogging, projectBalance } from '../logging/log-attempt';
 import { useLogger } from '../logging/use-logger';
 import { useResumePendingScan } from '../logging/use-resume-pending-scan';
+import { buildPassPreview, isPassOffered } from '../schedule/pass-preview';
+import { PassSheet } from '../schedule/pass-sheet';
+import { usePass } from '../schedule/use-pass';
 import { useGateReady } from '../session/gate-ready';
 import { greetingKeyAt } from './greeting';
 import {
@@ -91,6 +95,108 @@ export function HomeContainer(): ReactElement {
     void balances.refetch();
   }, [balances, chores, household, tasks]);
 
+  /* ------------------------------------------------------------------ pass */
+
+  /**
+   * Passing a turn on: the confirmation sheet, and what the server said about
+   * it. The task id is the whole of the state — everything drawn is derived
+   * from the lists that are already on screen, so the sheet cannot show a cost
+   * or a receiver that has since changed underneath it.
+   */
+  const [passTaskId, setPassTaskId] = useState<string | null>(null);
+  /** A refusal the *server* authored, which outranks anything predicted here. */
+  const [passRefusal, setPassRefusal] = useState<string | null>(null);
+  const [notice, setNotice] = useState<HomeViewProps['notice']>(null);
+  const { pass, pending: passing } = usePass();
+
+  const taskViewById = useMemo(() => {
+    const groups = tasks.data;
+    const views =
+      groups === undefined ? [] : [...groups.overdue, ...groups.today, ...groups.upcoming];
+    return new Map(views.map((view) => [view.task.id, view]));
+  }, [tasks.data]);
+
+  const choreById = useMemo(
+    () => new Map((chores.data ?? []).map((entry) => [entry.chore.id, entry.chore])),
+    [chores.data],
+  );
+
+  /** Active members in the order `points.balances` lists them — the same order
+   * `tasks.pass` resolves the next person in (`list-tasks.ts`). */
+  const activeMembers = useMemo(
+    () => (balances.data ?? []).map((entry) => ({ memberId: entry.memberId, name: entry.name })),
+    [balances.data],
+  );
+
+  const bankedPoints =
+    balances.data === undefined
+      ? null
+      : (balances.data.find((entry) => entry.memberId === memberId)?.points ?? 0);
+
+  const openPass = useCallback((taskId: string) => {
+    setNotice(null);
+    setPassRefusal(null);
+    setPassTaskId(taskId);
+  }, []);
+
+  const closePass = useCallback(() => {
+    setPassTaskId(null);
+    setPassRefusal(null);
+  }, []);
+
+  /**
+   * What the sheet shows. The preview runs the domain's own `evaluatePass`
+   * (`pass-preview.ts`), so the cost, the receiver and any refusal are the same
+   * answers `tasks.pass` will give — and when they are not, the server's answer
+   * replaces them in place rather than closing the sheet.
+   */
+  const passModel = useMemo(() => {
+    if (passTaskId === null || memberId === null) return null;
+    const view = taskViewById.get(passTaskId);
+    if (view === undefined) return null;
+    const chore = choreById.get(view.chore.id);
+    if (chore === undefined) return null;
+
+    const preview = buildPassPreview({
+      task: {
+        status: view.task.status,
+        assigneeId: view.task.assigneeId,
+        passedFromId: view.task.passedFromId,
+      },
+      chore: { points: chore.points, assignment: chore.assignment },
+      memberId,
+      balance: bankedPoints ?? 0,
+      members: activeMembers,
+    });
+
+    return {
+      taskId: view.task.id,
+      choreName: translateChoreName(t, view.chore.name),
+      preview,
+    };
+  }, [activeMembers, bankedPoints, choreById, memberId, passTaskId, t, taskViewById]);
+
+  const confirmPass = useCallback(() => {
+    if (passModel === null) return;
+    const receiverName = passModel.preview.receiver?.name ?? null;
+    void (async () => {
+      const answer = await pass(passModel.taskId);
+      // `ignored` means the first tap is still travelling; the second must not
+      // close the sheet out from under it.
+      if (answer.status === 'ignored') return;
+      if (answer.status === 'refused') {
+        setPassRefusal(errorMessageForReason(t, answer.reason));
+        return;
+      }
+      closePass();
+      setNotice({
+        tone: 'success',
+        message:
+          receiverName === null ? t('pass.sheetTitle') : t('pass.passed', { name: receiverName }),
+      });
+    })();
+  }, [closePass, pass, passModel, t]);
+
   const timezone = household.data?.household.timezone ?? null;
   /**
    * Today, in the household's timezone — which is what `dueOn` is measured in, so
@@ -117,6 +223,36 @@ export function HomeContainer(): ReactElement {
       hiddenTaskIds: hiddenTaskIds(attempt),
     });
 
+    /**
+     * Whether this card carries "Pass it on".
+     *
+     * Only the reader's own turn of a chore that takes turns, which is what
+     * `isPassOffered` decides. Every *other* refusal — not enough points, the
+     * rotation has nobody else, it was already handed on once — keeps its
+     * button, because each of those is worth explaining in the sheet rather
+     * than hiding.
+     */
+    const passFor = (taskId: string, choreId: string): TodayCardModel['pass'] => {
+      const view = taskViewById.get(taskId);
+      const chore = choreById.get(choreId);
+      if (view === undefined || chore === undefined) return null;
+      const offered = isPassOffered(
+        {
+          status: view.task.status,
+          assigneeId: view.task.assigneeId,
+          passedFromId: view.task.passedFromId,
+        },
+        { points: chore.points, assignment: chore.assignment },
+        memberId,
+      );
+      if (!offered) return null;
+      return {
+        label: t('pass.action'),
+        hint: t('pass.actionHint', { count: view.passCost }),
+        onPress: () => openPass(taskId),
+      };
+    };
+
     const toCard = (item: (typeof list.mine)[number]): TodayCardModel => ({
       key: item.taskId,
       iconKey: item.iconKey,
@@ -135,6 +271,7 @@ export function HomeContainer(): ReactElement {
           taskId: item.taskId,
         }),
       onOpen: () => openChore(item.choreId),
+      pass: passFor(item.taskId, item.choreId),
     });
 
     return {
@@ -143,7 +280,19 @@ export function HomeContainer(): ReactElement {
       others: list.others.map(toCard),
       overdueCount: list.overdueCount,
     };
-  }, [attempt, log, memberId, openChore, t, tasks.data, tasks.isError, today]);
+  }, [
+    attempt,
+    choreById,
+    log,
+    memberId,
+    openChore,
+    openPass,
+    t,
+    taskViewById,
+    tasks.data,
+    tasks.isError,
+    today,
+  ]);
 
   const choresModel = useMemo((): HomeViewProps['chores'] => {
     const state = sectionStateOf(chores.isError, chores.data !== undefined);
@@ -166,11 +315,6 @@ export function HomeContainer(): ReactElement {
     return { state, tiles };
   }, [attempt, chores.data, chores.isError, log, openChore, t]);
 
-  const bankedPoints =
-    balances.data === undefined
-      ? null
-      : (balances.data.find((entry) => entry.memberId === memberId)?.points ?? 0);
-
   return (
     <HomeView
       greeting={t(greetingKeyAt(new Date()), { name: session.data?.user.name ?? t('app.name') })}
@@ -178,8 +322,34 @@ export function HomeContainer(): ReactElement {
       balance={projectBalance(bankedPoints, attempt)}
       today={todayModel}
       chores={choresModel}
+      notice={notice}
       onRetry={retry}
       onManageChores={() => router.push('/chores')}
+      onOpenPoints={() => router.push('/points')}
+      passSheet={
+        passModel === null ? null : (
+          <PassSheet
+            visible
+            choreName={passModel.choreName}
+            cost={passModel.preview.cost}
+            balanceNow={bankedPoints ?? 0}
+            balanceAfter={passModel.preview.balanceAfter}
+            receiverName={passModel.preview.receiver?.name ?? null}
+            receiverId={passModel.preview.receiver?.memberId ?? null}
+            // The server's own refusal wins over the predicted one.
+            refusal={
+              passRefusal ??
+              (passModel.preview.rejection === null
+                ? null
+                : errorMessageForReason(t, passModel.preview.rejection))
+            }
+            busy={passing}
+            onConfirm={confirmPass}
+            onClose={closePass}
+            testID="home-pass-sheet"
+          />
+        )
+      }
     />
   );
 }
