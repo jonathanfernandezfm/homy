@@ -8,7 +8,7 @@ export const SCHEDULER_INTERVAL_MS = 60_000;
 
 /**
  * Advisory lock id for "somebody is running the scheduler". Any constant works
- * as long as every instance uses the same one; this is `hofy` in hex, one past
+ * as long as every instance uses the same one; this is `homy` in hex, one past
  * the migration lock so the two never collide.
  */
 export const SCHEDULER_LOCK_KEY = 0x686f_6d7a;

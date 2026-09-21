@@ -1,5 +1,5 @@
 /**
- * Which languages Hofy speaks, and how a locale tag is read into one.
+ * Which languages Homy speaks, and how a locale tag is read into one.
  *
  * Kept apart from `index.ts` on purpose: that file starts i18next and reads the
  * device through `expo-localization`, both of which need a real runtime. This

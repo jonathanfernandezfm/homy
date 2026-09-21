@@ -1,9 +1,9 @@
-import { type CatalogChore, CHORE_AREAS, CHORE_CATALOG, type ChoreArea } from '@hofy/domain';
+import { type CatalogChore, CHORE_AREAS, CHORE_CATALOG, type ChoreArea } from '@homy/domain';
 
 /**
  * The "pick your chores" screen, as data.
  *
- * The catalog itself lives in `@hofy/domain` — it is the same list the API seeds
+ * The catalog itself lives in `@homy/domain` — it is the same list the API seeds
  * from, so a key ticked here is a key the server knows (spec §3.1). What belongs
  * to the client is the *arrangement*: which are ticked to begin with, which
  * section a chore sits in, and what the selection adds up to.

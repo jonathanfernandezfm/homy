@@ -176,7 +176,7 @@ describe('an error nobody planned for', () => {
   /** Deps whose membership lookup fails the way a broken database would. */
   function brokenDeps(): AppDeps {
     const boom = new Error(
-      'select "id" from "membership" where "user_id" = $1 -- /srv/hofy/apps/api/src/secret.ts',
+      'select "id" from "membership" where "user_id" = $1 -- /srv/homy/apps/api/src/secret.ts',
     );
     return {
       ...harness.deps,

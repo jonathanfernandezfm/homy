@@ -1,4 +1,4 @@
-import { buildQrPayload } from '@hofy/domain';
+import { buildQrPayload } from '@homy/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ReactElement, useCallback, useMemo, useState } from 'react';
@@ -22,7 +22,7 @@ import { type StickerChoiceModel, StickersView } from './stickers-view';
  * on a cupboard door from becoming a broken link — but printing a fresh one for
  * a chore the household has retired is not a thing anybody means to do.
  *
- * The sticker URL is built by `buildQrPayload` from `@hofy/domain`, the same
+ * The sticker URL is built by `buildQrPayload` from `@homy/domain`, the same
  * function the API's own landing page is reached through: the sticker and the
  * scanner agree because they are the same rule, not because two files match.
  */

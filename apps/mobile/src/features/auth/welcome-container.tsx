@@ -30,7 +30,7 @@ export function WelcomeContainer(): ReactElement {
           <View style={styles.art}>
             {/*
              * Both cats, sat together: this is the one screen whose job is to
-             * introduce Hofy, and the pair is the brand. Nothing here hangs over
+             * introduce Homy, and the pair is the brand. Nothing here hangs over
              * an edge, so the peeking pose had nothing to lean on anyway.
              */}
             <CatMascot pose="sitting" cat="both" size={168} />

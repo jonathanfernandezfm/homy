@@ -1,4 +1,4 @@
-import { isDomainError } from '@hofy/domain';
+import { isDomainError } from '@homy/domain';
 import { describe, expect, it } from 'vitest';
 import { getHousehold } from '../../src/households/application/get-household.js';
 import { joinHousehold } from '../../src/households/application/join-household.js';

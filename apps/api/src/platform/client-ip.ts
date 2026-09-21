@@ -5,7 +5,7 @@ import { isIP } from 'node:net';
  * better-auth. It is stripped from every incoming request before it is set, so
  * a client can never write it itself.
  */
-export const CLIENT_IP_HEADER = 'x-hofy-client-ip';
+export const CLIENT_IP_HEADER = 'x-homy-client-ip';
 
 const FORWARDED_FOR_HEADER = 'x-forwarded-for';
 const IPV4_MAPPED_PREFIX = '::ffff:';

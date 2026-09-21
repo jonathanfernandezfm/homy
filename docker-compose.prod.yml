@@ -1,4 +1,4 @@
-# Hofy, self-hosted: Postgres + the API.
+# Homy, self-hosted: Postgres + the API.
 #
 # Write a `.env` beside this file with the four variables below, then:
 #
@@ -13,18 +13,18 @@
 # and its `TRUSTED_ORIGINS=http://localhost:8099` would follow you into
 # production. `docs/self-hosting.md` has the whole procedure.
 #
-# The project name is deliberately NOT the default (`hofy`, taken from the
+# The project name is deliberately NOT the default (`homy`, taken from the
 # directory): `docker-compose.yml` beside this file runs the development
 # database under that name, and two files sharing a project would fight over
 # the same `db` container and the same volume.
-name: hofy-prod
+name: homy-prod
 
 services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: hofy
+      POSTGRES_USER: homy
       # No default. A database that is only reachable from the compose network
       # is still a database with a password on it.
       #
@@ -33,13 +33,13 @@ services:
       # die on `TypeError: Invalid URL` before it ever listens. `-hex`, not
       # `-base64`: base64's alphabet includes `/` and `+`.
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env — generate a URL-safe one with `openssl rand -hex 24`}
-      POSTGRES_DB: hofy
+      POSTGRES_DB: homy
     # Deliberately not published. The API reaches it over the compose network;
     # anything else (a backup, psql) goes through `docker compose exec db`.
     volumes:
-      - hofy-db-data:/var/lib/postgresql/data
+      - homy-db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U hofy -d hofy']
+      test: ['CMD-SHELL', 'pg_isready -U homy -d homy']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -57,13 +57,13 @@ services:
         # Postgres answers.
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://hofy:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env — it must be URL-safe, use `openssl rand -hex 24`}@db:5432/hofy
+      DATABASE_URL: postgres://homy:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env — it must be URL-safe, use `openssl rand -hex 24`}@db:5432/homy
       # The URL people and phones reach this API at. No default, deliberately:
       # every QR sticker is printed with this address inside it, and a sticker
       # glued to a cupboard with `http://localhost:3000` in it is wrong on every
       # device except the server. A silent fallback would only be discovered
       # after the stickers were on the furniture.
-      PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env — the address people and phones actually reach, e.g. https://hofy.example.org; it is printed into every QR sticker}
+      PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env — the address people and phones actually reach, e.g. https://homy.example.org; it is printed into every QR sticker}
       # No default, and no placeholder: every session in this household is
       # signed with it. `openssl rand -base64 32`.
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env — at least 32 characters, generate one with `openssl rand -base64 32`}
@@ -90,4 +90,4 @@ services:
     stop_grace_period: 30s
 
 volumes:
-  hofy-db-data:
+  homy-db-data:

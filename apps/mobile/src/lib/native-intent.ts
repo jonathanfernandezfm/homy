@@ -4,9 +4,9 @@ import { DEEP_LINK_SCHEME, parseChoreLogLink, parseDeepLink, pathForTarget } fro
  * What a URL handed to the app from outside is allowed to open.
  *
  * Registering a scheme hands anything on the device — a web page, a chat
- * message, another app — the power to open `hofy://<anything>`, and expo-router
+ * message, another app — the power to open `homy://<anything>`, and expo-router
  * will happily match that against the route table. That is how a link ends up
- * deep inside a flow it has no business in: `hofy://q/[token]` is the one screen
+ * deep inside a flow it has no business in: `homy://q/[token]` is the one screen
  * a stranger's URL is meant to reach, and it is the *only* one this returns.
  *
  * Everything else goes to the default route, where the session gate decides what
@@ -19,7 +19,7 @@ import { DEEP_LINK_SCHEME, parseChoreLogLink, parseDeepLink, pathForTarget } fro
  * which is the right default for a door that anybody can knock on.
  *
  * There are two shapes, and the second one was added with the Android widget:
- * `hofy://log/<choreId>?source=widget`, written only by a widget tile or an
+ * `homy://log/<choreId>?source=widget`, written only by a widget tile or an
  * app-icon quick action (`lib/deep-links.ts` explains why it names an id rather
  * than a sticker token). Both end on a screen that logs one chore and shows the
  * same success sheet, and neither decides on its own whether the reader may:
@@ -107,7 +107,7 @@ function candidateOf(url: string): string | null {
 
   if (DEV_SCHEMES.includes(scheme)) return devPathOf(url);
 
-  // `hofy://q/<token>` from the sticker camera, the widget or a quick action,
+  // `homy://q/<token>` from the sticker camera, the widget or a quick action,
   // and the printed `https://…/q/<token>` bounced through the API's landing page.
   return url;
 }

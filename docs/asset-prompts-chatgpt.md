@@ -1,4 +1,4 @@
-# ChatGPT prompts for every Hofy asset
+# ChatGPT prompts for every Homy asset
 
 Every prompt below is complete and self-contained: paste it as-is. Generated from the same style
 block, character sheets and subject tables as [`asset-prompts.md`](./asset-prompts.md), which

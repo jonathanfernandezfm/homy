@@ -1,4 +1,4 @@
-import { isTimeZone } from '@hofy/domain';
+import { isTimeZone } from '@homy/domain';
 
 /**
  * Which time zone a new household gets.

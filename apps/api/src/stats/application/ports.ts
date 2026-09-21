@@ -1,4 +1,4 @@
-import type { AvatarKey, IconKey, LocalDate, MemberColor } from '@hofy/domain';
+import type { AvatarKey, IconKey, LocalDate, MemberColor } from '@homy/domain';
 
 /** Buckets a series is cut into; `day` for short periods, ISO `week` for long ones. */
 export type StatsBucket = 'day' | 'week';

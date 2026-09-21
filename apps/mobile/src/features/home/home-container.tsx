@@ -1,4 +1,4 @@
-import { toLocalDate } from '@hofy/domain';
+import { toLocalDate } from '@homy/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { type ReactElement, useCallback, useMemo, useState } from 'react';

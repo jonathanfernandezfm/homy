@@ -12,7 +12,7 @@ const packagesRoot = path.join(workspaceRoot, 'packages');
 const config = getDefaultConfig(projectRoot);
 
 /**
- * `@hofy/domain` is consumed as TypeScript source and writes its relative
+ * `@homy/domain` is consumed as TypeScript source and writes its relative
  * imports the way Node's ESM resolver wants them — `export * from
  * './assignment.js'` — even though the file on disk is `assignment.ts`. The
  * TypeScript compiler understands that; Metro's resolver does not, and reports

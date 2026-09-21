@@ -4,7 +4,7 @@ import {
   REACTION_EMOJIS,
   type ReactionEmoji,
   toLocalDate,
-} from '@hofy/domain';
+} from '@homy/domain';
 
 /**
  * The household's activity, as the screen reads it.

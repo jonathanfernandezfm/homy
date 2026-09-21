@@ -12,7 +12,7 @@ const TOKEN = 'a1B2c3D4e5F6g7H8';
 
 describe('parseDeepLink', () => {
   it('reads the token out of the deep link form', () => {
-    expect(parseDeepLink(`hofy://q/${TOKEN}`)).toEqual({
+    expect(parseDeepLink(`homy://q/${TOKEN}`)).toEqual({
       kind: 'qr',
       token: TOKEN,
       source: 'qr',
@@ -32,50 +32,50 @@ describe('parseDeepLink', () => {
   });
 
   it('takes the attribution from ?source= when the opener is the OS', () => {
-    expect(parseDeepLink(`hofy://q/${TOKEN}?source=widget`)?.source).toBe('widget');
+    expect(parseDeepLink(`homy://q/${TOKEN}?source=widget`)?.source).toBe('widget');
   });
 
   it('ignores a source nobody issued rather than trusting the URL', () => {
-    expect(parseDeepLink(`hofy://q/${TOKEN}?source=app`)?.source).toBe('qr');
-    expect(parseDeepLink(`hofy://q/${TOKEN}?source=../../etc`)?.source).toBe('qr');
+    expect(parseDeepLink(`homy://q/${TOKEN}?source=app`)?.source).toBe('qr');
+    expect(parseDeepLink(`homy://q/${TOKEN}?source=../../etc`)?.source).toBe('qr');
   });
 
   it('never lets an https link claim an attribution it cannot have', () => {
-    // Anyone can put a URL in a chat message; only the OS opens `hofy://`.
+    // Anyone can put a URL in a chat message; only the OS opens `homy://`.
     expect(parseDeepLink(`https://h.example/q/${TOKEN}?source=widget`)?.source).toBe('link');
     expect(parseDeepLink(`https://h.example/q/${TOKEN}?source=qr`)?.source).toBe('link');
   });
 
   it('reads the scheme off the trimmed string, as the domain parser does', () => {
-    expect(parseDeepLink(`  hofy://q/${TOKEN}  `)?.source).toBe('qr');
-    expect(parseDeepLink(`\thofy://q/${TOKEN}?source=widget`)?.source).toBe('widget');
+    expect(parseDeepLink(`  homy://q/${TOKEN}  `)?.source).toBe('qr');
+    expect(parseDeepLink(`\thomy://q/${TOKEN}?source=widget`)?.source).toBe('widget');
     expect(parseDeepLink(` https://h.example/q/${TOKEN} `)?.source).toBe('link');
   });
 
   it('survives a malformed percent escape instead of throwing a URIError', () => {
-    expect(parseDeepLink(`hofy://q/${TOKEN}?source=%`)).toEqual({
+    expect(parseDeepLink(`homy://q/${TOKEN}?source=%`)).toEqual({
       kind: 'qr',
       token: TOKEN,
       source: 'qr',
     });
-    expect(parseDeepLink(`hofy://q/${TOKEN}?source=%zz&other=%E2%82`)?.source).toBe('qr');
-    expect(parseDeepLink(`hofy://q/${TOKEN}?utm=%&source=widget`)?.source).toBe('widget');
+    expect(parseDeepLink(`homy://q/${TOKEN}?source=%zz&other=%E2%82`)?.source).toBe('qr');
+    expect(parseDeepLink(`homy://q/${TOKEN}?utm=%&source=widget`)?.source).toBe('widget');
     // A malformed escape inside the token is simply not a token.
-    expect(parseDeepLink('hofy://q/%')).toBeNull();
-    expect(parseDeepLink(`hofy://q/${TOKEN}%`)).toBeNull();
+    expect(parseDeepLink('homy://q/%')).toBeNull();
+    expect(parseDeepLink(`homy://q/${TOKEN}%`)).toBeNull();
   });
 
   it('finds source among other query parameters', () => {
-    expect(parseDeepLink(`hofy://q/${TOKEN}?utm=x&source=widget&y=1`)?.source).toBe('widget');
+    expect(parseDeepLink(`homy://q/${TOKEN}?utm=x&source=widget&y=1`)?.source).toBe('widget');
   });
 
   it('stops at the fragment, which is not part of the query', () => {
-    expect(parseDeepLink(`hofy://q/${TOKEN}#source=widget`)?.source).toBe('qr');
+    expect(parseDeepLink(`homy://q/${TOKEN}#source=widget`)?.source).toBe('qr');
   });
 
-  it('refuses anything that is not a Hofy code', () => {
+  it('refuses anything that is not a Homy code', () => {
     expect(parseDeepLink('https://example.com/')).toBeNull();
-    expect(parseDeepLink('hofy://q/short')).toBeNull();
+    expect(parseDeepLink('homy://q/short')).toBeNull();
     expect(parseDeepLink('')).toBeNull();
     expect(parseDeepLink(null)).toBeNull();
     expect(parseDeepLink(undefined)).toBeNull();

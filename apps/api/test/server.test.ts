@@ -108,13 +108,13 @@ describe('GET /q/:token', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('text/html');
-    expect(html).toContain('hofy://q/qrtoken000000000001');
-    expect(html).toContain('Open Hofy to log this chore');
+    expect(html).toContain('homy://q/qrtoken000000000001');
+    expect(html).toContain('Open Homy to log this chore');
     expect(html).toContain('#F7F1DF');
   });
 
   it('tells nobody anything about the chore behind the token', async () => {
-    const { cookie } = await signUp('sticker@hofy.test', 'Sticker');
+    const { cookie } = await signUp('sticker@homy.test', 'Sticker');
     const client = clientWithCookie(cookie);
     const created = await client.households.create.mutate({
       name: 'Casa Verde',
@@ -146,22 +146,22 @@ describe('GET /q/:token', () => {
 
 describe('auth wiring', () => {
   it('signs a user up and lets the resulting session reach an authed procedure', async () => {
-    const { cookie, userId } = await signUp('ada@hofy.test', 'Ada');
+    const { cookie, userId } = await signUp('ada@homy.test', 'Ada');
 
     const profile = await clientWithCookie(cookie).me.get.query();
 
     expect(profile).toMatchObject({
       id: userId,
       name: 'Ada',
-      email: 'ada@hofy.test',
+      email: 'ada@homy.test',
       avatarKey: 'cat',
       locale: 'en',
     });
   });
 
   it('carries a session through a whole create-then-join flow', async () => {
-    const owner = await signUp('owner@hofy.test', 'Owner');
-    const guest = await signUp('guest@hofy.test', 'Guest');
+    const owner = await signUp('owner@homy.test', 'Owner');
+    const guest = await signUp('guest@homy.test', 'Guest');
 
     const created = await clientWithCookie(owner.cookie).households.create.mutate({
       name: 'Casa Verde',
@@ -206,7 +206,7 @@ describe('auth wiring', () => {
   });
 
   it('refuses a session that has expired', async () => {
-    const { cookie } = await signUp('expired@hofy.test', 'Expired');
+    const { cookie } = await signUp('expired@homy.test', 'Expired');
     expect(await clientWithCookie(cookie).me.get.query()).toMatchObject({ name: 'Expired' });
 
     await testDb.db
@@ -225,7 +225,7 @@ describe('auth wiring', () => {
   });
 
   it('refuses a session the user signed out of', async () => {
-    const { cookie } = await signUp('bye@hofy.test', 'Bye');
+    const { cookie } = await signUp('bye@homy.test', 'Bye');
 
     const signedOut = await app.request(`${ORIGIN}/api/auth/sign-out`, {
       method: 'POST',
@@ -247,7 +247,7 @@ describe('auth wiring', () => {
 
 describe('origins the API does not know', () => {
   it('refuses a cookie-carrying request posted from an origin nobody trusts', async () => {
-    const { cookie } = await signUp('victim@hofy.test', 'Victim');
+    const { cookie } = await signUp('victim@homy.test', 'Victim');
 
     // The shape of a cross-site request that rides on a victim's cookies.
     const response = await app.request(
@@ -260,7 +260,7 @@ describe('origins the API does not know', () => {
           cookie,
         },
         body: JSON.stringify({
-          email: 'evil@hofy.test',
+          email: 'evil@homy.test',
           password: 'correct-horse-battery',
           name: 'Evil',
         }),
@@ -270,7 +270,7 @@ describe('origins the API does not know', () => {
 
     expect(response.status).toBe(403);
     expect((await testDb.db.select().from(user)).map((row) => row.email)).toEqual([
-      'victim@hofy.test',
+      'victim@homy.test',
     ]);
   });
 
@@ -297,7 +297,7 @@ describe('rate limiting the credential doors', () => {
           origin: ORIGIN,
           'x-forwarded-for': forwardedFor,
         },
-        body: JSON.stringify({ email: 'nobody@hofy.test', password: 'not-the-password' }),
+        body: JSON.stringify({ email: 'nobody@homy.test', password: 'not-the-password' }),
       },
       CONNECTION,
     );

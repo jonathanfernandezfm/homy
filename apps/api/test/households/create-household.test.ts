@@ -1,4 +1,4 @@
-import { catalogNameKey, isQrToken } from '@hofy/domain';
+import { catalogNameKey, isQrToken } from '@homy/domain';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { createHousehold } from '../../src/households/application/create-household.js';

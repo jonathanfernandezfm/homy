@@ -9,7 +9,7 @@ import type {
  * Push, in a browser: there is none.
  *
  * Not "there might not be" — deliberately none, exactly like printing on a
- * device (`features/stickers/print-sheet.ts`). Hofy's nudges travel through
+ * device (`features/stickers/print-sheet.ts`). Homy's nudges travel through
  * Expo's push service to a built app; the web preview is a development and
  * verification surface (spec §8), it has no Expo push token, and the API's
  * `PUSH_PLATFORMS` entry for `web` exists for a future the MVP does not ship.

@@ -1,4 +1,4 @@
-import type { LocalDate } from '@hofy/domain';
+import type { LocalDate } from '@homy/domain';
 import type { SQL } from 'drizzle-orm';
 import { and, asc, eq, isNull, lte, sql } from 'drizzle-orm';
 import { chore, choreLog, membership, pointsEntry, user } from '../../platform/db/schema.js';

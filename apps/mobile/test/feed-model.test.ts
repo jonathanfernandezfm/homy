@@ -1,4 +1,4 @@
-import type { ReactionEmoji } from '@hofy/domain';
+import type { ReactionEmoji } from '@homy/domain';
 import { describe, expect, it } from 'vitest';
 import {
   applyReactionsToPages,

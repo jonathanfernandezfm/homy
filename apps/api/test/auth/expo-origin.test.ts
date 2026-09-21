@@ -11,7 +11,7 @@ import { createTestDatabase, type TestDatabase } from '../support/database.js';
 
 /**
  * The native app is the *only* client of a default self-host, and it does not
- * send a browser `Origin`: `@better-auth/expo` sends `expo-origin: hofy://`,
+ * send a browser `Origin`: `@better-auth/expo` sends `expo-origin: homy://`,
  * which the server-side plugin promotes to `Origin` before better-auth's CSRF
  * check runs. So the app scheme has to be trusted out of the box — an operator
  * who never wrote a `TRUSTED_ORIGINS` line would otherwise get 403
@@ -26,7 +26,7 @@ import { createTestDatabase, type TestDatabase } from '../support/database.js';
 
 /** Exactly what a container gets with nothing but the two required variables. */
 const DEFAULT_ENV = {
-  DATABASE_URL: 'postgres://hofy:hofy@localhost:5432/hofy',
+  DATABASE_URL: 'postgres://homy:homy@localhost:5432/homy',
   BETTER_AUTH_SECRET: 'jJ2v8sQ1pL6mZ0rT4yB7nX3wC5dF9gH1',
 };
 
@@ -84,7 +84,7 @@ function fromTheApp(path: string, expoOrigin: string, body: Record<string, strin
   );
 }
 
-const CREDENTIALS = { email: 'phone@hofy.test', password: 'correct-horse-battery', name: 'Phone' };
+const CREDENTIALS = { email: 'phone@homy.test', password: 'correct-horse-battery', name: 'Phone' };
 
 describe('the native app against a default self-host', () => {
   it('signs up over expo-origin without TRUSTED_ORIGINS being set', async () => {
@@ -108,7 +108,7 @@ describe('the native app against a default self-host', () => {
   });
 
   it('accepts the trailing-slash form `Linking.createURL` can produce', async () => {
-    const response = await fromTheApp('/api/auth/sign-up/email', 'hofy:///', CREDENTIALS);
+    const response = await fromTheApp('/api/auth/sign-up/email', 'homy:///', CREDENTIALS);
 
     expect(response.status, await response.clone().text()).toBe(200);
   });

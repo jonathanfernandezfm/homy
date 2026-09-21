@@ -1,4 +1,4 @@
-import type { FairnessLabel, LocalDate } from '@hofy/domain';
+import type { FairnessLabel, LocalDate } from '@homy/domain';
 import type { TFunction } from 'i18next';
 import { shortDateLabel } from '../../lib/i18n/dates';
 import type { SeriesPeak } from './stats-model';

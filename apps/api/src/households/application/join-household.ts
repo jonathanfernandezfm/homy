@@ -1,4 +1,4 @@
-import { DomainError, normalizeInviteCode } from '@hofy/domain';
+import { DomainError, normalizeInviteCode } from '@homy/domain';
 import { isUniqueViolation } from '../../platform/db/errors.js';
 import type { AppDeps, Repositories } from '../../platform/deps.js';
 import type { HouseholdRecord, MemberRecord } from './ports.js';

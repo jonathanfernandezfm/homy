@@ -7,7 +7,7 @@ import {
 } from 'react-native-reanimated';
 
 /**
- * Hofy moves like something made of paper and felt: it settles, it does not
+ * Homy moves like something made of paper and felt: it settles, it does not
  * snap. Three springs cover everything (spec §6) — a press, a piece of content
  * arriving, and a sheet.
  *

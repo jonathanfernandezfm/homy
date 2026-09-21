@@ -1,4 +1,4 @@
-import { isRemindable, localTimeOf, reminderTone, toLocalDate } from '@hofy/domain';
+import { isRemindable, localTimeOf, reminderTone, toLocalDate } from '@homy/domain';
 import { deliverNotifications } from '../../notifications/application/deliver.js';
 import type { Recipient } from '../../notifications/application/ports.js';
 import type { AppDeps } from '../../platform/deps.js';

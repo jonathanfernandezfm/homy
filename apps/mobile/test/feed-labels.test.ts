@@ -1,4 +1,4 @@
-import { parseLocalDate } from '@hofy/domain';
+import { parseLocalDate } from '@homy/domain';
 import type { TFunction } from 'i18next';
 import { describe, expect, it } from 'vitest';
 import {

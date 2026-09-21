@@ -23,7 +23,7 @@ export interface SectionHeaderProps {
 }
 
 /**
- * The dictionary-style section header that gives Hofy its apothecary feel
+ * The dictionary-style section header that gives Homy its apothecary feel
  * (spec §6): a serif headword, a hairline rule that runs to the right edge, and
  * an italic gloss underneath.
  *

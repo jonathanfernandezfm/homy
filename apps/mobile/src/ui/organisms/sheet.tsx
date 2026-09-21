@@ -19,7 +19,7 @@ export interface SheetProps {
 }
 
 /**
- * The bottom sheet every modal moment in Hofy uses: the success sheet after a
+ * The bottom sheet every modal moment in Homy uses: the success sheet after a
  * log, the sticker preview, the chore editor's pickers.
  *
  * It is the *base* — it owns the scrim, the rounded top, the grab handle, the

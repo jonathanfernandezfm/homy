@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { APP_SCHEME_ORIGIN, loadConfig } from '../../src/platform/config.js';
 
 const validEnv = {
-  DATABASE_URL: 'postgres://hofy:hofy@localhost:5432/hofy',
+  DATABASE_URL: 'postgres://homy:homy@localhost:5432/homy',
   BETTER_AUTH_SECRET: 'jJ2v8sQ1pL6mZ0rT4yB7nX3wC5dF9gH1',
 };
 
@@ -24,20 +24,20 @@ describe('loadConfig', () => {
   it('splits trusted origins on commas and always trusts the public url', () => {
     const config = loadConfig({
       ...validEnv,
-      PUBLIC_URL: 'https://hofy.example.com',
-      TRUSTED_ORIGINS: 'http://localhost:8081, hofy://',
+      PUBLIC_URL: 'https://homy.example.com',
+      TRUSTED_ORIGINS: 'http://localhost:8081, homy://',
     });
 
     expect(config.trustedOrigins).toEqual([
-      'https://hofy.example.com',
+      'https://homy.example.com',
       'http://localhost:8081',
-      'hofy://',
+      'homy://',
     ]);
   });
 
   it('strips a trailing slash from the public url so QR payloads stay clean', () => {
-    expect(loadConfig({ ...validEnv, PUBLIC_URL: 'https://hofy.example.com/' }).publicUrl).toBe(
-      'https://hofy.example.com',
+    expect(loadConfig({ ...validEnv, PUBLIC_URL: 'https://homy.example.com/' }).publicUrl).toBe(
+      'https://homy.example.com',
     );
   });
 
@@ -106,7 +106,7 @@ describe('loadConfig and the mobile app scheme', () => {
   });
 
   it('does not list the app scheme twice when TRUSTED_ORIGINS already names it', () => {
-    const config = loadConfig({ ...validEnv, TRUSTED_ORIGINS: 'hofy://' });
+    const config = loadConfig({ ...validEnv, TRUSTED_ORIGINS: 'homy://' });
 
     expect(config.authTrustedOrigins.filter((origin) => origin === APP_SCHEME_ORIGIN)).toHaveLength(
       1,
@@ -116,12 +116,12 @@ describe('loadConfig and the mobile app scheme', () => {
   it('keeps every operator origin alongside it', () => {
     const config = loadConfig({
       ...validEnv,
-      PUBLIC_URL: 'https://hofy.example.com',
+      PUBLIC_URL: 'https://homy.example.com',
       TRUSTED_ORIGINS: 'http://localhost:8081',
     });
 
     expect(config.authTrustedOrigins).toEqual([
-      'https://hofy.example.com',
+      'https://homy.example.com',
       'http://localhost:8081',
       APP_SCHEME_ORIGIN,
     ]);
@@ -129,7 +129,7 @@ describe('loadConfig and the mobile app scheme', () => {
 });
 
 describe('loadConfig and trusted origins', () => {
-  it.each(['*', 'https://hofy.example.com,*', 'https://*.example.com'])(
+  it.each(['*', 'https://homy.example.com,*', 'https://*.example.com'])(
     'rejects the wildcard entry in %o in development',
     (origins) => {
       expect(() => loadConfig({ ...validEnv, TRUSTED_ORIGINS: origins })).toThrow(

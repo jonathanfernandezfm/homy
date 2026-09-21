@@ -5,8 +5,8 @@ import type {
   LocalDate,
   MemberColor,
   MemberShare,
-} from '@hofy/domain';
-import { addDays, currentStreak, diffDays, fairness, partsOf, startOfIsoWeek } from '@hofy/domain';
+} from '@homy/domain';
+import { addDays, currentStreak, diffDays, fairness, partsOf, startOfIsoWeek } from '@homy/domain';
 import type { AppDeps } from '../../platform/deps.js';
 import { badRequest, notFound } from '../../platform/errors.js';
 import type {

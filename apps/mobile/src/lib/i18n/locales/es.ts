@@ -14,7 +14,7 @@ type LocaleShape<T> = {
 
 export const es: LocaleShape<Translation> = {
   app: {
-    name: 'Hofy',
+    name: 'Homy',
     tagline: 'Una forma más amable de compartir la casa',
   },
 
@@ -64,7 +64,7 @@ export const es: LocaleShape<Translation> = {
   },
 
   auth: {
-    welcomeTitle: 'Bienvenido a Hofy',
+    welcomeTitle: 'Bienvenido a Homy',
     welcomeCaption: 'nombre · el acuerdo silencioso que mantiene una casa',
     welcomeBody: 'Repartid las tareas, ved quién hizo qué y mantenedlo justo, con un solo toque.',
     signIn: 'Iniciar sesión',
@@ -84,7 +84,7 @@ export const es: LocaleShape<Translation> = {
     signOut: 'Cerrar sesión',
     notYou: '¿No eres tú?',
     validation: {
-      nameRequired: 'Hofy necesita algo con lo que llamarte.',
+      nameRequired: 'Homy necesita algo con lo que llamarte.',
       nameTooLong: 'Un poco más corto, por favor: {{count}} caracteres como máximo.',
       emailRequired: 'Aquí va tu correo electrónico.',
       emailInvalid: 'Eso no parece un correo electrónico.',
@@ -99,7 +99,7 @@ export const es: LocaleShape<Translation> = {
       passwordTooShort: 'Esa contraseña es más corta de lo que permite esta casa.',
       passwordTooLong: 'Esa contraseña es más larga de lo que permite esta casa.',
       rateLimited: 'Demasiados intentos. Espera unos minutos.',
-      unreachable: 'Hofy no puede llegar a tu servidor. Revisa la conexión e inténtalo otra vez.',
+      unreachable: 'Homy no puede llegar a tu servidor. Revisa la conexión e inténtalo otra vez.',
       generic: 'Algo ha fallado por nuestra parte. Inténtalo de nuevo en un momento.',
     },
   },
@@ -131,8 +131,8 @@ export const es: LocaleShape<Translation> = {
     notificationsTitle: '¿Quieres un aviso suave?',
     notificationsCaption: 'nunca más de uno por tarea, nunca de noche',
     notificationsBody:
-      'Hofy puede avisarte cuando una tarea te espera y cuando alguien te da las gracias.',
-    notificationsAsk: 'Tu teléfono te pedirá permiso la próxima vez que abras Hofy.',
+      'Homy puede avisarte cuando una tarea te espera y cuando alguien te da las gracias.',
+    notificationsAsk: 'Tu teléfono te pedirá permiso la próxima vez que abras Homy.',
     notificationsWeb: 'Los avisos llegan a la app del móvil. Esta vista del navegador no vibrará.',
     enableNotifications: 'Sí, avísame',
   },
@@ -143,7 +143,7 @@ export const es: LocaleShape<Translation> = {
     unreachableTitle: 'No se puede llegar a tu casa',
     unreachableCaption: 'nombre · una puerta que nadie abre',
     unreachableBody:
-      'Hofy no ha podido llegar al servidor de {{url}}. Puede que esté arrancando o que la dirección no sea correcta.',
+      'Homy no ha podido llegar al servidor de {{url}}. Puede que esté arrancando o que la dirección no sea correcta.',
   },
 
   home: {
@@ -189,7 +189,7 @@ export const es: LocaleShape<Translation> = {
     scanTitle: 'Apunta a una pegatina',
     scanCaption: 'el QR registra la tarea por ti',
     scanInvalid: 'Ese código no es de los nuestros',
-    scanRetry: 'Busca la pequeña marca de Hofy debajo del código.',
+    scanRetry: 'Busca la pequeña marca de Homy debajo del código.',
 
     pendingTitle: 'Registrando',
     pendingBody: 'Lo estamos apuntando.',
@@ -201,12 +201,12 @@ export const es: LocaleShape<Translation> = {
     undoRefusedTitle: 'Sigue registrado',
 
     scanFrameHint: 'Mantén la pegatina dentro del marco.',
-    scanPermissionTitle: 'Hofy necesita la cámara',
+    scanPermissionTitle: 'Homy necesita la cámara',
     scanPermissionBody: 'Solo para leer el cuadradito de la pegatina. No se guarda ninguna foto.',
     scanPermissionAsk: 'Permitir la cámara',
     scanBlockedTitle: 'La cámara está desactivada',
     scanBlockedBody:
-      'Esto lo deciden los ajustes del dispositivo. Permite la cámara para Hofy y vuelve.',
+      'Esto lo deciden los ajustes del dispositivo. Permite la cámara para Homy y vuelve.',
     scanOpenSettings: 'Abrir ajustes',
     scanUnsupportedTitle: 'Aquí no hay cámara',
     scanUnsupportedBody:
@@ -406,7 +406,7 @@ export const es: LocaleShape<Translation> = {
     codeCopied: 'Código copiado.',
     copyFailed: 'No se ha podido copiar el código. Dilo en voz alta.',
     shareFailed: 'Aquí no se puede compartir. Copia el código.',
-    shareMessage: 'Únete a {{household}} en Hofy. El código de invitación es {{code}}.',
+    shareMessage: 'Únete a {{household}} en Homy. El código de invitación es {{code}}.',
     regenerate: 'Código nuevo',
     regenerateTitle: '¿Generar un código nuevo?',
     regenerateBody:
@@ -423,7 +423,7 @@ export const es: LocaleShape<Translation> = {
     timezoneValue: 'Zona horaria · {{zone}}',
     timezoneHint:
       'Un nombre IANA como Europe/Madrid. Decide cuándo termina el día para todos los de aquí.',
-    timezoneInvalid: 'Esa no es una zona horaria que Hofy conozca.',
+    timezoneInvalid: 'Esa no es una zona horaria que Homy conozca.',
     useDeviceTimezone: 'Usar la de este dispositivo',
     reminderLabel: 'Hora de aviso por defecto',
     reminderValue: 'Avisa a las {{time}} salvo que la tarea diga otra cosa',
@@ -442,7 +442,7 @@ export const es: LocaleShape<Translation> = {
     left: 'Has salido de {{household}}.',
     signOutTitle: '¿Cerrar sesión?',
     signOutBody:
-      'Hofy olvida esta sesión en este dispositivo. Tu casa y todo lo que hay en ella se queda igual.',
+      'Homy olvida esta sesión en este dispositivo. Tu casa y todo lo que hay en ella se queda igual.',
     signOutConfirm: 'Sí, cerrar sesión',
     signOutHint: 'Termina esta sesión en este dispositivo',
 
@@ -615,23 +615,23 @@ export const es: LocaleShape<Translation> = {
     noChoresBody: 'Añade una tarea primero: cada tarea tiene su pegatina automáticamente.',
     unsupportedTitle: 'Imprimir se hace desde el navegador',
     unsupportedBody:
-      'Hofy todavía no puede llegar a una impresora desde la aplicación del móvil. Abre Hofy en el navegador de un ordenador e imprime la hoja desde ahí.',
+      'Homy todavía no puede llegar a una impresora desde la aplicación del móvil. Abre Homy en el navegador de un ordenador e imprime la hoja desde ahí.',
     cutHint: 'Corta por la línea fina que rodea cada pegatina.',
-    documentTitle: 'Pegatinas de Hofy — {{household}}',
+    documentTitle: 'Pegatinas de Homy — {{household}}',
   },
 
   widget: {
     title: 'En tu pantalla de inicio',
     caption: 'un widget y una pulsación larga, para las tareas de siempre',
     androidBody:
-      'Añade el widget de Hofy desde tu lanzador y tus cuatro tareas favoritas quedan en la pantalla de inicio: un toque registra una. Mantén pulsado el icono de Hofy para los mismos accesos directos y el escáner.',
+      'Añade el widget de Homy desde tu lanzador y tus cuatro tareas favoritas quedan en la pantalla de inicio: un toque registra una. Mantén pulsado el icono de Homy para los mismos accesos directos y el escáner.',
     otherBody:
-      'El widget de pantalla de inicio es solo para Android por ahora. Mantén pulsado el icono de Hofy para el escáner y tus tareas favoritas.',
+      'El widget de pantalla de inicio es solo para Android por ahora. Mantén pulsado el icono de Homy para el escáner y tus tareas favoritas.',
     webBody:
-      'Un widget de pantalla de inicio es cosa del móvil. Instala Hofy en Android y tus cuatro tareas favoritas quedan a un toque.',
+      'Un widget de pantalla de inicio es cosa del móvil. Instala Homy en Android y tus cuatro tareas favoritas quedan a un toque.',
     favouritesHint:
       'Muestra las tareas que has marcado como favoritas y después el resto en tu propio orden. Marca una tarea para subirla.',
-    empty: 'Abre Hofy para elegir tus tareas.',
+    empty: 'Abre Homy para elegir tus tareas.',
     scanShortcut: 'Escanear una pegatina',
     scanShortcutHint: 'Apunta la cámara a una tarea',
     linkInvalid: 'Ese acceso directo está desactualizado',
@@ -654,7 +654,7 @@ export const es: LocaleShape<Translation> = {
     notifyFairnessBody:
       'Un aviso amable cuando una persona lleva una racha larga de la misma tarea.',
     notifyKudosBody: 'Cuando alguien te da las gracias por algo que hiciste.',
-    prefsSection: 'Lo que Hofy te cuenta',
+    prefsSection: 'Lo que Homy te cuenta',
     prefsCaption: 'estos ajustes son solo de esta casa',
     prefsFailed: 'Ese ajuste no se ha guardado. Vuelve a estar como estaba.',
     prefsLoadFailed: 'No se han podido cargar tus ajustes de avisos.',
@@ -662,9 +662,9 @@ export const es: LocaleShape<Translation> = {
     permissionSection: 'Este dispositivo',
     permissionCaption: 'lo que tu teléfono permite',
     permissionChecking: 'Preguntando a tu teléfono…',
-    permissionGranted: 'Tu teléfono deja que Hofy te avise.',
+    permissionGranted: 'Tu teléfono deja que Homy te avise.',
     permissionAskable: 'Todavía no se lo hemos preguntado a tu teléfono.',
-    permissionBlocked: 'Tu teléfono está bloqueando los avisos de Hofy.',
+    permissionBlocked: 'Tu teléfono está bloqueando los avisos de Homy.',
     permissionDenied:
       'Tu teléfono ha dicho que no. Solo se puede cambiar desde sus propios ajustes.',
     permissionUnsupported:
@@ -672,7 +672,7 @@ export const es: LocaleShape<Translation> = {
     permissionAsk: 'Preguntar a mi teléfono',
     permissionOpenSettings: 'Abrir ajustes del teléfono',
     permissionFootnote:
-      'Los interruptores de arriba deciden qué enviaría Hofy. Tu teléfono decide si llega.',
+      'Los interruptores de arriba deciden qué enviaría Homy. Tu teléfono decide si llega.',
 
     profileSection: 'Tu nombre',
     profileNameHint: 'Lo que ven los demás junto a todo lo que registras.',
@@ -683,7 +683,7 @@ export const es: LocaleShape<Translation> = {
     colourCaption: 'el de tu cara y el de tu parte en los gráficos',
     colourOption: 'Color {{number}}',
     languageSection: 'Idioma',
-    languageCaption: 'cambia aquí al instante, y también en lo que Hofy te envía',
+    languageCaption: 'cambia aquí al instante, y también en lo que Homy te envía',
     languageDevice: 'Seguir a este dispositivo',
     languageFailed:
       'El idioma ha cambiado aquí, pero no se ha podido avisar al servidor. Los avisos pueden llegar en el anterior.',
@@ -693,7 +693,7 @@ export const es: LocaleShape<Translation> = {
   error: {
     title: 'Eso no ha funcionado',
     generic: 'Algo ha fallado por nuestra parte. Inténtalo de nuevo en un momento.',
-    offline: 'Sin conexión. Hofy lo volverá a intentar cuando vuelvas.',
+    offline: 'Sin conexión. Homy lo volverá a intentar cuando vuelvas.',
     not_authenticated: 'Vuelve a iniciar sesión, por favor.',
     not_a_member: 'Ya no formas parte de esta casa.',
     owner_required: 'Solo el propietario puede hacer eso.',

@@ -1,4 +1,4 @@
-import type { ChoreInput } from '@hofy/domain';
+import type { ChoreInput } from '@homy/domain';
 import { describe, expect, it } from 'vitest';
 import { runSchedulerTick } from '../../src/schedule/application/run-scheduler-tick.js';
 import { seedHousehold } from '../households/fixtures.js';

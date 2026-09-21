@@ -1,4 +1,4 @@
-import { can } from '@hofy/domain';
+import { can } from '@homy/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { type ReactElement, useCallback, useMemo } from 'react';

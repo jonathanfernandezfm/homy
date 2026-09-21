@@ -1,7 +1,7 @@
 import { betterTextColor } from './contrast';
 
 /**
- * The whole visual vocabulary of Hofy, in one file (spec §6, "cozy apothecary").
+ * The whole visual vocabulary of Homy, in one file (spec §6, "cozy apothecary").
  *
  * Nothing below is computed at runtime: these are the literal values a designer
  * agreed to, so that a component never invents a colour, a corner or a gap. If
@@ -58,7 +58,7 @@ export const colors = {
   /**
    * Near-black. It was the drawn mascot's coat; the painted cats brought their
    * own fur, so what is left of it is the scanner's surround (`scan-frame.tsx`),
-   * the one place in Hofy that wants a colour darker than `ink`.
+   * the one place in Homy that wants a colour darker than `ink`.
    */
   cat: '#1E2320',
 

@@ -35,7 +35,7 @@ export interface TileGridProps {
 }
 
 /**
- * The one grid in Hofy: it measures itself, decides how many columns of at
+ * The one grid in Homy: it measures itself, decides how many columns of at
  * least `minColumnWidth` fit, and lays its children out on those exact tracks.
  *
  * It exists because `flexWrap` plus a fixed tile width is a trap. Three 88 px

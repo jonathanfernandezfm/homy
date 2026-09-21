@@ -1,5 +1,5 @@
 {
-  "name": "@hofy/api",
+  "name": "@homy/api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@better-auth/expo": "1.7.5",
-    "@hofy/domain": "workspace:*",
+    "@homy/domain": "workspace:*",
     "@hono/node-server": "2.1.1",
     "@hono/trpc-server": "0.4.2",
     "@trpc/server": "11.19.0",

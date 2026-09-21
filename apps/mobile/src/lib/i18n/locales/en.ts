@@ -8,7 +8,7 @@
  */
 export const en = {
   app: {
-    name: 'Hofy',
+    name: 'Homy',
     tagline: 'A kinder way to share the house',
   },
 
@@ -70,7 +70,7 @@ export const en = {
   },
 
   auth: {
-    welcomeTitle: 'Welcome to Hofy',
+    welcomeTitle: 'Welcome to Homy',
     welcomeCaption: 'noun · the quiet agreement that keeps a home running',
     welcomeBody: 'Share the chores, see who did what, and keep it fair — one tap at a time.',
     signIn: 'Sign in',
@@ -91,7 +91,7 @@ export const en = {
     notYou: 'Not you?',
     /** Field-level problems, keyed by `CredentialProblem`. */
     validation: {
-      nameRequired: 'Hofy needs something to call you.',
+      nameRequired: 'Homy needs something to call you.',
       nameTooLong: 'A little shorter, please — {{count}} characters at most.',
       emailRequired: 'Your email address goes here.',
       emailInvalid: 'That does not look like an email address.',
@@ -107,7 +107,7 @@ export const en = {
       passwordTooShort: 'That password is shorter than this home allows.',
       passwordTooLong: 'That password is longer than this home allows.',
       rateLimited: 'Too many tries. Give it a few minutes.',
-      unreachable: 'Hofy cannot reach your home server. Check the connection and try again.',
+      unreachable: 'Homy cannot reach your home server. Check the connection and try again.',
       generic: 'Something went wrong on our side. Try again in a moment.',
     },
   },
@@ -139,8 +139,8 @@ export const en = {
     notificationsTitle: 'Want a gentle nudge?',
     notificationsCaption: 'never more than one per chore, never at night',
     notificationsBody:
-      'Hofy can tell you when a chore is waiting for you, and when somebody thanks you.',
-    notificationsAsk: 'Your phone will ask for permission the next time you open Hofy.',
+      'Homy can tell you when a chore is waiting for you, and when somebody thanks you.',
+    notificationsAsk: 'Your phone will ask for permission the next time you open Homy.',
     notificationsWeb: 'Nudges travel to the phone app. This browser preview will not buzz.',
     enableNotifications: 'Yes, nudge me',
   },
@@ -152,7 +152,7 @@ export const en = {
     unreachableTitle: 'Cannot reach your home',
     unreachableCaption: 'noun · a door that nobody is answering',
     unreachableBody:
-      'Hofy could not reach the server at {{url}}. It may be starting up, or the address may be wrong.',
+      'Homy could not reach the server at {{url}}. It may be starting up, or the address may be wrong.',
   },
 
   home: {
@@ -204,7 +204,7 @@ export const en = {
     scanTitle: 'Point at a sticker',
     scanCaption: 'the QR logs the chore for you',
     scanInvalid: 'That code is not one of ours',
-    scanRetry: 'Look for the small Hofy mark under the code.',
+    scanRetry: 'Look for the small Homy mark under the code.',
 
     /** The success sheet, from the tap to the last thing it says. */
     pendingTitle: 'Logging it',
@@ -218,12 +218,12 @@ export const en = {
 
     /** The scanner, in each of the states it can open in. */
     scanFrameHint: 'Hold the sticker inside the frame.',
-    scanPermissionTitle: 'Hofy needs the camera',
+    scanPermissionTitle: 'Homy needs the camera',
     scanPermissionBody: 'Only to read the little square on a sticker. No photo is kept.',
     scanPermissionAsk: 'Allow the camera',
     scanBlockedTitle: 'The camera is switched off',
     scanBlockedBody:
-      'Your device settings decide this one. Allow the camera for Hofy and come back.',
+      'Your device settings decide this one. Allow the camera for Homy and come back.',
     scanOpenSettings: 'Open settings',
     scanUnsupportedTitle: 'No camera here',
     scanUnsupportedBody:
@@ -274,7 +274,7 @@ export const en = {
     /**
      * The five kudos have names so a screen reader announces five different
      * buttons rather than five identical ones. Keys are positional against
-     * `REACTION_EMOJIS` in `@hofy/domain`.
+     * `REACTION_EMOJIS` in `@homy/domain`.
      */
     emoji: {
       heart: 'Green heart',
@@ -442,7 +442,7 @@ export const en = {
     codeCopied: 'Code copied.',
     copyFailed: 'The code could not be copied. Read it out instead.',
     shareFailed: 'Sharing is not available here. Copy the code instead.',
-    shareMessage: 'Join {{household}} on Hofy. The invite code is {{code}}.',
+    shareMessage: 'Join {{household}} on Homy. The invite code is {{code}}.',
     regenerate: 'New code',
     regenerateTitle: 'Make a new code?',
     regenerateBody:
@@ -459,7 +459,7 @@ export const en = {
     timezoneLabel: 'Time zone',
     timezoneValue: 'Time zone · {{zone}}',
     timezoneHint: 'An IANA name like Europe/Madrid. It decides when today ends for everybody here.',
-    timezoneInvalid: 'That is not a time zone Hofy knows.',
+    timezoneInvalid: 'That is not a time zone Homy knows.',
     useDeviceTimezone: 'Use this device',
     reminderLabel: 'Default reminder time',
     reminderValue: 'Reminds at {{time}} unless a chore says otherwise',
@@ -478,7 +478,7 @@ export const en = {
     left: 'You left {{household}}.',
     signOutTitle: 'Sign out?',
     signOutBody:
-      'Hofy forgets this session on this device. Your home and everything in it stays exactly as it is.',
+      'Homy forgets this session on this device. Your home and everything in it stays exactly as it is.',
     signOutConfirm: 'Yes, sign out',
     signOutHint: 'Ends this session on this device',
 
@@ -666,9 +666,9 @@ export const en = {
     noChoresBody: 'Add a chore first — every chore gets its own sticker automatically.',
     unsupportedTitle: 'Printing lives in the browser',
     unsupportedBody:
-      'Hofy cannot reach a printer from the phone app yet. Open Hofy in a browser on a computer and print the sheet from there.',
+      'Homy cannot reach a printer from the phone app yet. Open Homy in a browser on a computer and print the sheet from there.',
     cutHint: 'Cut along the thin line around each sticker.',
-    documentTitle: 'Hofy stickers — {{household}}',
+    documentTitle: 'Homy stickers — {{household}}',
   },
 
   /** The Android home-screen widget and the app-icon shortcuts (spec §6). */
@@ -676,15 +676,15 @@ export const en = {
     title: 'On your home screen',
     caption: 'a widget and a long press, for the chores you do most',
     androidBody:
-      'Add the Hofy widget from your launcher and your four favourite chores sit on the home screen — one tap logs one. Long-press the Hofy icon for the same shortcuts and the scanner.',
+      'Add the Homy widget from your launcher and your four favourite chores sit on the home screen — one tap logs one. Long-press the Homy icon for the same shortcuts and the scanner.',
     otherBody:
-      'The home-screen widget is Android only for now. Long-press the Hofy icon for the scanner and your favourite chores.',
+      'The home-screen widget is Android only for now. Long-press the Homy icon for the scanner and your favourite chores.',
     webBody:
-      'A home-screen widget belongs to a phone. Install Hofy on Android and your four favourite chores sit one tap away.',
+      'A home-screen widget belongs to a phone. Install Homy on Android and your four favourite chores sit one tap away.',
     favouritesHint:
       'It shows the chores you have starred, then the rest in your own order. Star a chore to move it up.',
     /** Drawn by the widget itself, so it is written down in the snapshot. */
-    empty: 'Open Hofy to pick your chores.',
+    empty: 'Open Homy to pick your chores.',
     scanShortcut: 'Scan a sticker',
     scanShortcutHint: 'Point the camera at a chore',
     linkInvalid: 'That shortcut is out of date',
@@ -707,7 +707,7 @@ export const en = {
     notifyRemindersBody: 'A patient note when a turn of yours is waiting, never at night.',
     notifyFairnessBody: 'A gentle nudge when one person has been carrying a run of the same chore.',
     notifyKudosBody: 'When somebody says thanks for something you did.',
-    prefsSection: 'What Hofy tells you',
+    prefsSection: 'What Homy tells you',
     prefsCaption: 'these are for this home only',
     prefsFailed: 'That switch did not save. It is back as it was.',
     prefsLoadFailed: 'Your nudge settings could not be loaded.',
@@ -716,16 +716,16 @@ export const en = {
     permissionSection: 'This device',
     permissionCaption: 'what your phone allows',
     permissionChecking: 'Asking your phone…',
-    permissionGranted: 'Your phone lets Hofy nudge you.',
+    permissionGranted: 'Your phone lets Homy nudge you.',
     permissionAskable: 'Your phone has not been asked yet.',
-    permissionBlocked: 'Your phone is holding Hofy’s nudges back.',
+    permissionBlocked: 'Your phone is holding Homy’s nudges back.',
     permissionDenied: 'Your phone said no. Its own settings are the only way to change that.',
     permissionUnsupported:
       'Nudges travel to the phone app. This browser preview will never buzz, whatever these switches say.',
     permissionAsk: 'Ask my phone',
     permissionOpenSettings: 'Open phone settings',
     permissionFootnote:
-      'The switches above decide what Hofy would send. Your phone decides whether it arrives.',
+      'The switches above decide what Homy would send. Your phone decides whether it arrives.',
 
     /** The profile screen. */
     profileSection: 'Your name',
@@ -737,7 +737,7 @@ export const en = {
     colourCaption: 'the one on your face, and on your share of the charts',
     colourOption: 'Colour {{number}}',
     languageSection: 'Language',
-    languageCaption: 'changes here at once, and in what Hofy sends you',
+    languageCaption: 'changes here at once, and in what Homy sends you',
     languageDevice: 'Follow this device',
     languageFailed:
       'The language changed here, but the server could not be told. Nudges may arrive in the old one.',
@@ -747,7 +747,7 @@ export const en = {
   error: {
     title: 'That did not work',
     generic: 'Something went wrong on our side. Try again in a moment.',
-    offline: 'No connection. Hofy will try again when you are back.',
+    offline: 'No connection. Homy will try again when you are back.',
     // Every `reason` the API can send back (spec §4). Keep in step with
     // `DOMAIN_ERROR_REASONS` and `AppErrorReason`.
     not_authenticated: 'Please sign in again.',
@@ -783,7 +783,7 @@ export const en = {
   /**
    * What each tile in the icon picker *is*, for a screen reader — the picker
    * shows nothing but the drawing, and a grid of thirty-six unlabelled buttons
-   * is unusable without eyes. Keys must match `ICON_KEYS` in `@hofy/domain`.
+   * is unusable without eyes. Keys must match `ICON_KEYS` in `@homy/domain`.
    */
   icon: {
     dishes: 'Plate and cutlery',
@@ -824,7 +824,7 @@ export const en = {
     cat: 'Cat',
   },
 
-  /** Areas a chore can belong to (`@hofy/domain` `CHORE_AREAS`). */
+  /** Areas a chore can belong to (`@homy/domain` `CHORE_AREAS`). */
   area: {
     kitchen: 'Kitchen',
     laundry: 'Laundry',

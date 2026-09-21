@@ -3,7 +3,7 @@
  * computed.
  *
  * Two windows, and they are not the same length. The API lets the logger take a
- * log back for a whole day (`canUndo` in `@hofy/domain`); the success sheet
+ * log back for a whole day (`canUndo` in `@homy/domain`); the success sheet
  * offers it for eight seconds (spec §6), because the sheet is a *moment* — it is
  * dismissed, the house moves on, and an Undo button that lingers on a screen
  * nobody is looking at is not a safety net. The rest of the day is reached
@@ -25,7 +25,7 @@ export const SHEET_UNDO_WINDOW_MS = 8_000;
 /** The same window in whole seconds, for the copy that names it once. */
 export const SHEET_UNDO_SECONDS = SHEET_UNDO_WINDOW_MS / 1_000;
 
-/** Mirrors `UNDO_WINDOW_MS` in `@hofy/domain`'s `logging.ts`, which is private. */
+/** Mirrors `UNDO_WINDOW_MS` in `@homy/domain`'s `logging.ts`, which is private. */
 export const API_UNDO_WINDOW_MS = 24 * 60 * 60 * 1_000;
 
 /** Ticks that keep the countdown honest without re-rendering on every frame. */

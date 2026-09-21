@@ -1,4 +1,4 @@
-import type { AvatarKey, LocalTime, MemberColor, Plan } from '@hofy/domain';
+import type { AvatarKey, LocalTime, MemberColor, Plan } from '@homy/domain';
 import type { MembershipRole } from '../../platform/db/schema.js';
 
 export interface HouseholdRecord {

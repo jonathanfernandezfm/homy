@@ -1,4 +1,4 @@
-import { canUndo, DomainError, rewindRotationCursor } from '@hofy/domain';
+import { canUndo, DomainError, rewindRotationCursor } from '@homy/domain';
 import type { ChoreRecord } from '../../chores/application/ports.js';
 import { requireActiveMember } from '../../households/application/require-member.js';
 import type { AppDeps, Repositories } from '../../platform/deps.js';

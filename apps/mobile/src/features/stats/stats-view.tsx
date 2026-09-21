@@ -1,4 +1,4 @@
-import type { FairnessLabel } from '@hofy/domain';
+import type { FairnessLabel } from '@homy/domain';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';

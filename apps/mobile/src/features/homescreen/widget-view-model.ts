@@ -24,7 +24,7 @@ export interface WidgetTile {
   readonly choreId: string;
   readonly name: string;
   readonly pointsLabel: string;
-  /** `hofy://log/<choreId>?source=widget`, handed to Android as `OPEN_URI`. */
+  /** `homy://log/<choreId>?source=widget`, handed to Android as `OPEN_URI`. */
   readonly uri: string;
   readonly accessibilityLabel: string;
   readonly background: WidgetColor;
@@ -42,8 +42,8 @@ export interface WidgetModel {
 const TILES_PER_ROW = 2;
 
 /** What a widget with nothing behind it says, in the last language it knew. */
-const FALLBACK_TITLE = 'Hofy';
-const FALLBACK_EMPTY = 'Open Hofy to set this up.';
+const FALLBACK_TITLE = 'Homy';
+const FALLBACK_EMPTY = 'Open Homy to set this up.';
 
 /**
  * A snapshot — or the absence of one — as a picture.

@@ -1,4 +1,4 @@
-import type { ChoreInput, LocalDate, LogSource, ReactionEmoji } from '@hofy/domain';
+import type { ChoreInput, LocalDate, LogSource, ReactionEmoji } from '@homy/domain';
 import {
   addDays,
   currentStreak,
@@ -6,7 +6,7 @@ import {
   isDomainError,
   REACTION_EMOJIS,
   toLocalDate,
-} from '@hofy/domain';
+} from '@homy/domain';
 import { and, eq, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import type { ChoreRecord } from '../chores/application/ports.js';
 import type { FakeClock } from '../platform/clock.js';

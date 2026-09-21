@@ -1,6 +1,6 @@
 # ui-polish-audit
 
-**Objective.** Walk every screen of the Hofy mobile app (Expo web preview, seeded Casa Demo) at 360 / 390 / 412 / 768 / 1280 px, find visual and layout defects, and fix them so every screen fits its viewport cleanly.
+**Objective.** Walk every screen of the Homy mobile app (Expo web preview, seeded Casa Demo) at 360 / 390 / 412 / 768 / 1280 px, find visual and layout defects, and fix them so every screen fits its viewport cleanly.
 
 **Problem / why.** The owner reported grids that show three columns and a blank fourth because a tile misses by a few pixels, and asked for a top-to-bottom visual pass. The audit (2026-09-20) confirmed that class of defect plus others listed below.
 
@@ -8,9 +8,9 @@
 
 **Constraints.** Same code renders on Android: no web-only CSS unless guarded (`Platform.OS === "web"`). Accessibility roles/labels and existing `testID`s stay. Generated artifacts in English. Conventional commits, no AI attribution, nothing pushed.
 
-**TDD.** No TDD mode is configured for mobile UI work (ledger names strict TDD only for `packages/domain` and API tasks). Resolved: ordinary functional checks. Runner: `pnpm --filter @hofy/mobile test` (vitest). Pure layout helpers that get extracted (e.g. column math) get unit tests.
+**TDD.** No TDD mode is configured for mobile UI work (ledger names strict TDD only for `packages/domain` and API tasks). Resolved: ordinary functional checks. Runner: `pnpm --filter @homy/mobile test` (vitest). Pure layout helpers that get extracted (e.g. column math) get unit tests.
 
-**Audit tooling (outside the repo).** `%LOCALAPPDATA%\Temp\hofy-audit\audit.mjs <w> <h>` (static routes: screenshots + wrap/overflow/clipping heuristics → `shots/<w>/report.json`) and `flows.mjs <w> <h>` (dynamic routes + onboarding). Needs: `docker compose up -d db`, seeded DB (`SEED_PASSWORD=hofy-demo-pass-2026`), API on 3000 with `TRUSTED_ORIGINS=http://localhost:8099`, Metro web on 8099.
+**Audit tooling (outside the repo).** `%LOCALAPPDATA%\Temp\homy-audit\audit.mjs <w> <h>` (static routes: screenshots + wrap/overflow/clipping heuristics → `shots/<w>/report.json`) and `flows.mjs <w> <h>` (dynamic routes + onboarding). Needs: `docker compose up -d db`, seeded DB (`SEED_PASSWORD=homy-demo-pass-2026`), API on 3000 with `TRUSTED_ORIGINS=http://localhost:8099`, Metro web on 8099.
 
 ## Findings → tasks
 
@@ -31,7 +31,7 @@
 - [x] **V1–V4 Verifier correction (independent verifier, native-only defects).** V1 section-header action slot pinned to 28 px clips the 48 px button's Android touch bounds ("Manage", "Pick all", "Clear"); V2 fixed-height tile caption slices text under OS font scaling → `minHeight`; V3 kudos opener visible label "Say thanks" not contained in its accessible name; V4 BackLink negative margin leaves the parent's bounds.
 
 ## Checks
-`pnpm --filter @hofy/mobile test`, `pnpm typecheck`, `pnpm lint`, plus the visual re-audit (U11).
+`pnpm --filter @homy/mobile test`, `pnpm typecheck`, `pnpm lint`, plus the visual re-audit (U11).
 
 ## Progress
 - 2026-09-20 — audit complete (5 widths, 21 static routes, dynamic routes, onboarding as a new account).
@@ -43,7 +43,7 @@
 - 2026-09-20 — native review: `gentle-ai review status` stops at `collect / intended_untracked_selection_required` (5 untracked files), so no review transaction was started. `gentle-ai review assess` with the untracked files declared → **high** (`hot_path`: `features/auth/auth-form-view.tsx`; 44 paths, 1454 lines) → independent read-only verifier (full-size model): **pass-with-followups** — behaviour, testIDs/roles/labels, hydration, cross-platform styles, `gridTracks()` and i18n all confirmed; four native-only findings → V1–V4, fixed in one bounded correction (section header restructured so the action slot contains its 48 px button; caption boxes use `minHeight`; kudos opener's accessible name is its visible words; `Button` gained `flush`, `BackLink` dropped the negative margin).
 - 2026-09-20 — parent: section-header rule hides itself below 32 px (it was a 12 px stub beside "Pick all / Clear" at 360). Final parent run: mobile **645 passed**, `pnpm typecheck` clean, `pnpm lint` clean apart from the known Biome info; final 360 px shots of `/`, `/stickers`, `/stats`, `/activity`: no clipping, no console errors.
 - Verifier note, pre-existing and NOT fixed here: `stats-view.tsx` and `stickers-view.tsx` read `useWindowDimensions()` during the first render (SSR/client divergence risk on web).
-- Left in the dev database: throwaway `audit-*@hofy.test` accounts with their own "Audit House" households (created by `flows.mjs`); a reseed with `--reset --allow-existing-users` is unaffected.
+- Left in the dev database: throwaway `audit-*@homy.test` accounts with their own "Audit House" households (created by `flows.mjs`); a reseed with `--reset --allow-existing-users` is unaffected.
 - Not committed, nothing pushed. `.env.example` is still the owner's own unstaged change.
 
 ## Next step

@@ -26,7 +26,7 @@ describe('buildShortcutItems', () => {
     expect(items.map((item) => item.id)).toEqual(['scan', 'chore-a', 'chore-b', 'chore-c']);
     expect(items).toHaveLength(SHORTCUT_LIMIT);
     expect(items[0]?.params.href).toBe(SCAN_HREF);
-    expect(items[1]?.params.href).toBe('hofy://log/a?source=widget');
+    expect(items[1]?.params.href).toBe('homy://log/a?source=widget');
   });
 
   it('still offers the scanner when there are no chores at all', () => {
@@ -117,7 +117,7 @@ describe('resolveShortcutPath', () => {
   });
 
   it('opens a chore through the very same door the widget uses', () => {
-    expect(resolveShortcutPath({ params: { href: 'hofy://log/ok-1?source=widget' } })).toBe(
+    expect(resolveShortcutPath({ params: { href: 'homy://log/ok-1?source=widget' } })).toBe(
       '/log/ok-1?source=widget',
     );
   });
@@ -138,11 +138,11 @@ describe('resolveShortcutPath', () => {
       // one, or a stale shortcut could open a screen that has since moved.
       { params: { href: '/settings/profile' } },
       { params: { href: '/household/switch' } },
-      { params: { href: 'hofy://settings/profile' } },
-      { params: { href: 'hofy://log/../../settings?source=widget' } },
+      { params: { href: 'homy://settings/profile' } },
+      { params: { href: 'homy://log/../../settings?source=widget' } },
       // Without the attribution the app itself writes, it is not one of ours.
-      { params: { href: 'hofy://log/ok-1' } },
-      { params: { href: 'hofy://log/ok-1?source=app' } },
+      { params: { href: 'homy://log/ok-1' } },
+      { params: { href: 'homy://log/ok-1?source=app' } },
       { params: { href: 'https://evil.example/log/ok-1?source=widget' } },
       { params: { href: 'javascript:alert(1)' } },
     ];
@@ -152,7 +152,7 @@ describe('resolveShortcutPath', () => {
   });
 
   it('still lets a sticker link through, because that door was already open', () => {
-    expect(resolveShortcutPath({ params: { href: `hofy://q/${TOKEN}` } })).toBe(
+    expect(resolveShortcutPath({ params: { href: `homy://q/${TOKEN}` } })).toBe(
       `/q/${TOKEN}?source=qr`,
     );
   });

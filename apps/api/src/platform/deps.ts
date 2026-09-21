@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import type { RandomIndex } from '@hofy/domain';
+import type { RandomIndex } from '@homy/domain';
 import type { FeedRepository, ReactionRepository } from '../activity/application/ports.js';
 import type { ChoreRepository } from '../chores/application/ports.js';
 import type { HouseholdRepository, MemberRepository } from '../households/application/ports.js';

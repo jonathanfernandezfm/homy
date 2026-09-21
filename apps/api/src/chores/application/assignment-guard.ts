@@ -1,4 +1,4 @@
-import type { Assignment } from '@hofy/domain';
+import type { Assignment } from '@homy/domain';
 import type { Repositories } from '../../platform/deps.js';
 import { badRequest } from '../../platform/errors.js';
 

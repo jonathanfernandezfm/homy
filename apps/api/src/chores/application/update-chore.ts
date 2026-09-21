@@ -1,4 +1,4 @@
-import type { ChoreInput } from '@hofy/domain';
+import type { ChoreInput } from '@homy/domain';
 import type { AppDeps, Repositories } from '../../platform/deps.js';
 import { sameJson } from '../../platform/json.js';
 import { materializeNextTask } from '../../schedule/application/materialize-next-task.js';

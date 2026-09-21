@@ -1,4 +1,4 @@
-# AI generation prompts for Hofy's missing assets
+# AI generation prompts for Homy's missing assets
 
 Companion to [`assets-needed.md`](./assets-needed.md): one prompt per asset listed there, in the
 same order. Sizes, file paths and where each file plugs in live in that document, not here.
@@ -47,7 +47,7 @@ line** — never the subject line alone, or the set stops looking like one set.
 
 ## M. The two mascots (generate first — they anchor everything)
 
-Hofy has two mascots, modelled on the owner's two real cats: a brown tabby and a calico. Attach
+Homy has two mascots, modelled on the owner's two real cats: a brown tabby and a calico. Attach
 the matching photo as a **character/image reference** alongside the prompt whenever the tool
 allows it — the words below get the coat right, the photo gets the cat right.
 

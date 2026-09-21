@@ -1,4 +1,4 @@
-import { normalizeInviteCode } from '@hofy/domain';
+import { normalizeInviteCode } from '@homy/domain';
 
 /**
  * The two things onboarding asks somebody to type, checked before a request is
@@ -20,7 +20,7 @@ import { normalizeInviteCode } from '@hofy/domain';
  */
 export const INVITE_CODE_INPUT_MAX = 16;
 
-/** Matches `displayNameSchema` in `@hofy/domain`'s `householdInputSchema`. */
+/** Matches `displayNameSchema` in `@homy/domain`'s `householdInputSchema`. */
 export const MAX_HOUSEHOLD_NAME_LENGTH = 40;
 
 export function householdNameProblem(value: string): 'required' | null {

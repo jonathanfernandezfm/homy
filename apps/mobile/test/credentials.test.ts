@@ -15,7 +15,7 @@ import {
 describe('validateEmail', () => {
   it('accepts the shapes a real address takes', () => {
     for (const email of [
-      'ana@hofy.test',
+      'ana@homy.test',
       'ana.ruiz+chores@mail.example.co.uk',
       "o'brien@example.org",
       'ana_ruiz@sub.domain.example',
@@ -25,23 +25,23 @@ describe('validateEmail', () => {
   });
 
   it('forgives the whitespace a keyboard adds', () => {
-    expect(validateEmail('  ana@hofy.test ')).toBeNull();
-    expect(normalizeEmail('  ana@hofy.test ')).toBe('ana@hofy.test');
+    expect(validateEmail('  ana@homy.test ')).toBeNull();
+    expect(normalizeEmail('  ana@homy.test ')).toBe('ana@homy.test');
   });
 
   it('refuses what cannot have been meant', () => {
     expect(validateEmail('')).toBe('emailRequired');
     expect(validateEmail('   ')).toBe('emailRequired');
     expect(validateEmail('ana')).toBe('emailInvalid');
-    expect(validateEmail('ana@hofy')).toBe('emailInvalid');
-    expect(validateEmail('ana@@hofy.test')).toBe('emailInvalid');
-    expect(validateEmail('ana hofy@test.org')).toBe('emailInvalid');
-    expect(validateEmail('ana@hofy.test.')).toBe('emailInvalid');
-    expect(validateEmail('@hofy.test')).toBe('emailInvalid');
+    expect(validateEmail('ana@homy')).toBe('emailInvalid');
+    expect(validateEmail('ana@@homy.test')).toBe('emailInvalid');
+    expect(validateEmail('ana homy@test.org')).toBe('emailInvalid');
+    expect(validateEmail('ana@homy.test.')).toBe('emailInvalid');
+    expect(validateEmail('@homy.test')).toBe('emailInvalid');
   });
 
   it('refuses a paste of prose before it refuses its shape', () => {
-    expect(validateEmail(`${'a'.repeat(MAX_EMAIL_LENGTH)}@hofy.test`)).toBe('emailTooLong');
+    expect(validateEmail(`${'a'.repeat(MAX_EMAIL_LENGTH)}@homy.test`)).toBe('emailTooLong');
   });
 });
 
@@ -78,7 +78,7 @@ describe('signInProblems', () => {
   it('never calls an existing password too short', () => {
     // The length rule arrived with this build; an account older than it must
     // still be able to sign in, and the server is the authority anyway.
-    expect(signInProblems({ email: 'ana@hofy.test', password: 'old' })).toEqual({
+    expect(signInProblems({ email: 'ana@homy.test', password: 'old' })).toEqual({
       email: null,
       password: null,
     });
@@ -104,7 +104,7 @@ describe('signUpProblems', () => {
   it('passes a complete form', () => {
     const problems = signUpProblems({
       name: 'Ana',
-      email: 'ana@hofy.test',
+      email: 'ana@homy.test',
       password: 'chore-points',
     });
     expect(problems).toEqual({ name: null, email: null, password: null });

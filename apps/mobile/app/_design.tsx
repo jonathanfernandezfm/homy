@@ -1,4 +1,4 @@
-import { CHORE_CATALOG, ICON_KEYS } from '@hofy/domain';
+import { CHORE_CATALOG, ICON_KEYS } from '@homy/domain';
 import { type ReactElement, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -343,7 +343,7 @@ export default function DesignGalleryRoute(): ReactElement {
             label={t('auth.email')}
             value={fieldValue}
             onChangeText={setFieldValue}
-            placeholder="ana@hofy.test"
+            placeholder="ana@homy.test"
             keyboardType="email-address"
             autoCapitalize="none"
             hint={t('onboarding.notificationsCaption')}
@@ -420,7 +420,7 @@ export default function DesignGalleryRoute(): ReactElement {
 
           <View style={styles.stack}>
             <InlineNotice tone="info" message={t('onboarding.notificationsBody')} />
-            <InlineNotice tone="success" message={t('logging.successBody', { chore: 'Hofy' })} />
+            <InlineNotice tone="success" message={t('logging.successBody', { chore: 'Homy' })} />
             <InlineNotice tone="warning" message={t('error.rate_limited')} />
             <InlineNotice
               tone="danger"

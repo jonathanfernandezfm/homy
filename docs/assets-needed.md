@@ -1,4 +1,4 @@
-# Hofy's artwork: what is in, what is missing
+# Homy's artwork: what is in, what is missing
 
 The painted set has landed. Everything below says where a delivered asset lives and what still
 falls back to a default — each remaining gap is a one-line change once the art exists.

@@ -1,4 +1,4 @@
-import { type LocalDate, parseLocalDate } from '@hofy/domain';
+import { type LocalDate, parseLocalDate } from '@homy/domain';
 import { useQuery } from '@tanstack/react-query';
 import { type ReactElement, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';

@@ -2,7 +2,7 @@ import type { ExpoConfig } from 'expo/config';
 import type { WithAndroidWidgetsParams } from 'react-native-android-widget';
 
 /**
- * Hofy's Expo config. Written as TypeScript rather than `app.json` because the
+ * Homy's Expo config. Written as TypeScript rather than `app.json` because the
  * bundle identifiers are placeholders a self-hoster is expected to replace, and
  * a commented file is the only place to say so.
  */
@@ -72,7 +72,7 @@ const shortcutIcons = {
  * The Android home-screen widget (spec §6, "Widgets & shortcuts").
  *
  * A 2×2 "Quick log" of up to four chores, each tile an `OPEN_URI` click to
- * `hofy://log/<choreId>?source=widget`. Resizable up to 4×2, because a widget
+ * `homy://log/<choreId>?source=widget`. Resizable up to 4×2, because a widget
  * that holds four tiles reads better wide than tall on most launchers.
  *
  * No `previewImage`: the widget picker wants a PNG of the widget, and there is
@@ -95,7 +95,7 @@ const widgets: WithAndroidWidgetsParams = {
        * source — `test/widget-config.test.ts` holds the two together.
        */
       name: 'QuickLog',
-      label: 'Hofy — Quick log',
+      label: 'Homy — Quick log',
       description: 'Log a chore straight from the home screen.',
       minWidth: '160dp',
       minHeight: '160dp',
@@ -109,13 +109,13 @@ const widgets: WithAndroidWidgetsParams = {
 };
 
 const config: ExpoConfig = {
-  name: 'Hofy',
-  slug: 'hofy',
+  name: 'Homy',
+  slug: 'homy',
   version: '0.1.0',
   orientation: 'portrait',
   // The deep-link scheme the printed QR stickers and the Android widget use:
-  // `hofy://q/<token>` (spec §3.1, `parseQrPayload`).
-  scheme: 'hofy',
+  // `homy://q/<token>` (spec §3.1, `parseQrPayload`).
+  scheme: 'homy',
   userInterfaceStyle: 'light',
   // Opaque and square, which is what iOS requires and what Android flattens a
   // transparent icon onto anyway.
@@ -128,11 +128,11 @@ const config: ExpoConfig = {
   ios: {
     supportsTablet: true,
     // Placeholder: replace with your own reverse-DNS id before building.
-    bundleIdentifier: 'dev.hofy.app',
+    bundleIdentifier: 'dev.homy.app',
   },
   android: {
     // Placeholder: replace with your own package name before building.
-    package: 'dev.hofy.app',
+    package: 'dev.homy.app',
     /**
      * `#DDE4BF` is not a token: it is the backdrop the icon itself was painted
      * on. The foreground is feathered at its edges so it dissolves into exactly
@@ -144,9 +144,9 @@ const config: ExpoConfig = {
       backgroundColor: '#DDE4BF',
     },
     // The sticker URL form of the same link, so a phone camera pointed at a
-    // sticker offers Hofy instead of a browser — and the widget/shortcut form
-    // beside it, `hofy://log/<choreId>?source=widget`. Two hosts rather than
-    // one open filter: `hofy://<anything>` would hand every app on the device a
+    // sticker offers Homy instead of a browser — and the widget/shortcut form
+    // beside it, `homy://log/<choreId>?source=widget`. Two hosts rather than
+    // one open filter: `homy://<anything>` would hand every app on the device a
     // route name, and `+native-intent` would then be the only thing standing
     // between a hostile URL and a screen (`src/lib/native-intent.ts`).
     intentFilters: [
@@ -154,8 +154,8 @@ const config: ExpoConfig = {
         action: 'VIEW',
         autoVerify: false,
         data: [
-          { scheme: 'hofy', host: 'q' },
-          { scheme: 'hofy', host: 'log' },
+          { scheme: 'homy', host: 'q' },
+          { scheme: 'homy', host: 'log' },
         ],
         category: ['BROWSABLE', 'DEFAULT'],
       },
@@ -176,14 +176,14 @@ const config: ExpoConfig = {
       'expo-camera',
       {
         /**
-         * What the operating system asks on Hofy's behalf. The default — "Allow
-         * Hofy to access your camera" — tells somebody nothing about why, and a
+         * What the operating system asks on Homy's behalf. The default — "Allow
+         * Homy to access your camera" — tells somebody nothing about why, and a
          * permission prompt with no reason is the one most often refused.
          */
         cameraPermission:
-          'Hofy uses the camera to read the QR sticker on a chore. No photo is taken or kept.',
+          'Homy uses the camera to read the QR sticker on a chore. No photo is taken or kept.',
         /**
-         * Hofy never records anything. `false` removes
+         * Homy never records anything. `false` removes
          * `NSMicrophoneUsageDescription` from the iOS Info.plist entirely rather
          * than declaring a use that does not exist, and `recordAudioAndroid`
          * keeps `android.permission.RECORD_AUDIO` out of the manifest — both are
@@ -218,7 +218,7 @@ const config: ExpoConfig = {
          */
         defaultChannel: 'default',
         /**
-         * Hofy pushes nothing that has to wake the app in the background: every
+         * Homy pushes nothing that has to wake the app in the background: every
          * notification is read by a person and acted on in the foreground
          * (spec §5). Off keeps the background-modes entitlement out of the
          * build entirely.
@@ -250,7 +250,7 @@ const config: ExpoConfig = {
      * The long-press menu on the app icon. The plugin itself only carries
      * icons and *static iOS* actions: Android shortcuts cannot be declared
      * statically at all, because they do not support a complex intent, so
-     * Hofy's four are published at runtime from `lib/home-screen.ts`.
+     * Homy's four are published at runtime from `lib/home-screen.ts`.
      *
      * `androidIcons` carries the four painted ones (`shortcutIcons` above), and
      * the runtime items name them by key. No `iosIcons`: iOS quick actions take

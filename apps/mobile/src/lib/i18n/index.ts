@@ -20,7 +20,7 @@ export {
   SUPPORTED_LANGUAGES,
 } from './languages';
 
-/** The first of the device's preferred languages that Hofy actually speaks. */
+/** The first of the device's preferred languages that Homy actually speaks. */
 export function deviceLanguage(): Language {
   for (const locale of Localization.getLocales()) {
     const candidate = locale.languageCode ?? locale.languageTag;

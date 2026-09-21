@@ -4,13 +4,13 @@ import QRCode from 'qrcode';
  * A chore's sticker, as geometry.
  *
  * The encoder is `qrcode` — the same library spec §2 names — but nothing here
- * uses its renderers: they draw onto a canvas or into an SVG string, and Hofy
+ * uses its renderers: they draw onto a canvas or into an SVG string, and Homy
  * needs the modules themselves so the same matrix can be drawn by
  * `react-native-svg` on a phone, in the browser preview, and on a printed sheet
  * without three different code paths.
  *
  * What a sticker *says* is not decided here. It is `buildQrPayload` in
- * `@hofy/domain`, which is the one authority on the sticker URL.
+ * `@homy/domain`, which is the one authority on the sticker URL.
  */
 
 /** Modules of quiet zone the QR spec requires around the symbol. */

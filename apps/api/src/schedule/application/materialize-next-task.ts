@@ -1,11 +1,11 @@
-import type { LocalDate } from '@hofy/domain';
+import type { LocalDate } from '@homy/domain';
 import {
   firstDueOn,
   nextDueOn,
   resolveAssignee,
   rewindRotationCursor,
   toLocalDate,
-} from '@hofy/domain';
+} from '@homy/domain';
 import type { ChoreRecord } from '../../chores/application/ports.js';
 import type { AppDeps, Repositories } from '../../platform/deps.js';
 import { notFound } from '../../platform/errors.js';

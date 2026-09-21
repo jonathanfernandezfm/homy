@@ -1,4 +1,4 @@
-import type { IconKey } from '@hofy/domain';
+import type { IconKey } from '@homy/domain';
 import type { PointsReason } from '../../platform/db/schema.js';
 
 export interface PointsEntryRecord {

@@ -1,4 +1,4 @@
-import type { ReactionEmoji } from '@hofy/domain';
+import type { ReactionEmoji } from '@homy/domain';
 import { requireActiveMember } from '../../households/application/require-member.js';
 import type { AppDeps } from '../../platform/deps.js';
 import { badRequest, notFound } from '../../platform/errors.js';

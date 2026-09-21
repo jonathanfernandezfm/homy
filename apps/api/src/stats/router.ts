@@ -1,4 +1,4 @@
-import { localDateSchema } from '@hofy/domain';
+import { localDateSchema } from '@homy/domain';
 import { z } from 'zod';
 import { memberProcedure, router } from '../platform/trpc.js';
 import { summarizeStats } from './application/summarize-stats.js';

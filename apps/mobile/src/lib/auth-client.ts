@@ -18,8 +18,8 @@ import { AUTH_BASE_URL } from './env';
 const IS_WEB = Platform.OS === 'web';
 
 const expoPlugin = expoClient({
-  scheme: 'hofy',
-  storagePrefix: 'hofy',
+  scheme: 'homy',
+  storagePrefix: 'homy',
   storage: SecureStore,
 });
 

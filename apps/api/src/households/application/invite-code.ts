@@ -1,4 +1,4 @@
-import { generateInviteCode, type RandomIndex } from '@hofy/domain';
+import { generateInviteCode, type RandomIndex } from '@homy/domain';
 import { isUniqueViolation } from '../../platform/db/errors.js';
 import { AppError } from '../../platform/errors.js';
 

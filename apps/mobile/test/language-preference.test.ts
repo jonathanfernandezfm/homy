@@ -57,7 +57,7 @@ describe('localeUpdateFor', () => {
 });
 
 describe('resolveLanguage', () => {
-  it('reads a locale tag down to the language Hofy speaks', () => {
+  it('reads a locale tag down to the language Homy speaks', () => {
     expect(resolveLanguage('es-ES')).toBe('es');
     expect(resolveLanguage('es_419')).toBe('es');
     expect(resolveLanguage('en-GB')).toBe('en');

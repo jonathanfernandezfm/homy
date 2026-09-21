@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { INVITE_CODE_ALPHABET, INVITE_CODE_LENGTH, type RandomIndex } from '@hofy/domain';
+import { INVITE_CODE_ALPHABET, INVITE_CODE_LENGTH, type RandomIndex } from '@homy/domain';
 import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { createNotificationDispatcher } from '../../src/notifications/application/dispatch.js';
 import { createFakeClock, type FakeClock } from '../../src/platform/clock.js';

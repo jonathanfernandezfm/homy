@@ -80,7 +80,7 @@ function TabButton({
 }
 
 /**
- * Hofy's own tab bar, because the stock one cannot hold a raised scan button in
+ * Homy's own tab bar, because the stock one cannot hold a raised scan button in
  * the middle and would paint its own greys over the paper.
  *
  * Presentational: it is told which tab is active and calls back. Which route

@@ -45,7 +45,7 @@ function tokenOf(ticket: ExpoPushTicket, message: ExpoPushMessage): string | nul
 }
 
 /**
- * Expo Push, the one third-party service Hofy depends on (spec §1).
+ * Expo Push, the one third-party service Homy depends on (spec §1).
  *
  * Chunked because the service caps a request; per chunk rather than all or
  * nothing because one rejected chunk must not silence the rest; and every

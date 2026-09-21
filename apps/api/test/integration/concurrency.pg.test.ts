@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { ChoreInput } from '@hofy/domain';
+import type { ChoreInput } from '@homy/domain';
 import { sql } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
@@ -69,11 +69,11 @@ const ERRAND = {
  * The locking these use-cases rely on can only be observed where transactions
  * genuinely overlap. PGlite runs them one after another, so a `Promise.all` there
  * proves nothing about locks: these proofs need a real server and are skipped
- * unless `TEST_DATABASE_URL` names one (`pnpm --filter @hofy/api test:pg`).
+ * unless `TEST_DATABASE_URL` names one (`pnpm --filter @homy/api test:pg`).
  */
 describe.skipIf(DATABASE_URL === undefined)('concurrent writers on real Postgres', () => {
   const adminUrl = DATABASE_URL ?? '';
-  const databaseName = `hofy_test_${randomUUID().replaceAll('-', '')}`;
+  const databaseName = `homy_test_${randomUUID().replaceAll('-', '')}`;
   let pool: Pool;
   // The migrator is driver-specific, so this is the node-postgres database
   // rather than the driver-agnostic `Database` the repositories are written to.
@@ -138,7 +138,7 @@ describe.skipIf(DATABASE_URL === undefined)('concurrent writers on real Postgres
   it(
     'lets two instances migrate the same empty database on boot',
     async () => {
-      const bootName = `hofy_boot_${randomUUID().replaceAll('-', '')}`;
+      const bootName = `homy_boot_${randomUUID().replaceAll('-', '')}`;
       await onAdmin(`create database "${bootName}"`);
       // Two pools, the way two containers starting at once would connect.
       const pools = [
@@ -218,7 +218,7 @@ describe.skipIf(DATABASE_URL === undefined)('concurrent writers on real Postgres
     await db.execute(
       sql.raw(
         `insert into "user" (id, name, email)
-         values ('joiner-1', 'First', 'first@hofy.test'), ('joiner-2', 'Second', 'second@hofy.test')`,
+         values ('joiner-1', 'First', 'first@homy.test'), ('joiner-2', 'Second', 'second@homy.test')`,
       ),
     );
 

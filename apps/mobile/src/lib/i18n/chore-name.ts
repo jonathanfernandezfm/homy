@@ -1,4 +1,4 @@
-import { catalogChore, catalogNameKey } from '@hofy/domain';
+import { catalogChore, catalogNameKey } from '@homy/domain';
 import type { TFunction } from 'i18next';
 import { en } from './locales/en';
 

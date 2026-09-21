@@ -45,8 +45,8 @@ export interface ScreenProps {
 const DEFAULT_EDGES: readonly Edge[] = ['top', 'left', 'right'];
 
 /**
- * Every screen starts here. It owns the three things that make Hofy look like
- * Hofy and that no screen should have to remember: the paper background, the
+ * Every screen starts here. It owns the three things that make Homy look like
+ * Homy and that no screen should have to remember: the paper background, the
  * grain over it, and a botanical in the corner.
  *
  * The grain and the sprig sit between the background and the content, are

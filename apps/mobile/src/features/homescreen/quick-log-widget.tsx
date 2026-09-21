@@ -23,7 +23,7 @@ import { buildWidgetModel, type WidgetModel, type WidgetTile } from './widget-vi
  * So the tiles are the palette's own squircle tints carrying the chore's name
  * and its points, which is the part that matters: which chore, and what it is
  * worth. Each tile is one `OPEN_URI` click straight to
- * `hofy://log/<choreId>?source=widget`, so the launcher opens the app on the
+ * `homy://log/<choreId>?source=widget`, so the launcher opens the app on the
  * success moment and no headless code ever has to hold a session.
  */
 

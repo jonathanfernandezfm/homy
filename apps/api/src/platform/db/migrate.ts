@@ -8,7 +8,7 @@ export const MIGRATIONS_FOLDER = fileURLToPath(new URL('../../../drizzle', impor
 
 /**
  * Advisory lock id for "this database is being migrated". Any constant works
- * as long as every instance uses the same one; this is `hofy` in hex.
+ * as long as every instance uses the same one; this is `homy` in hex.
  */
 const MIGRATION_LOCK_KEY = 0x686f_6d79;
 

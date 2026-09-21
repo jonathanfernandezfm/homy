@@ -1,4 +1,4 @@
-import { householdInputSchema, isDomainError, localTimeSchema } from '@hofy/domain';
+import { householdInputSchema, isDomainError, localTimeSchema } from '@homy/domain';
 import { z } from 'zod';
 import { rateLimitKeyForIp } from '../platform/client-ip.js';
 import {

@@ -20,7 +20,7 @@ import { StickerPreview } from './sticker-preview';
 /**
  * "Sticker sheet", drawn: pick the chores, look at the sheet, print it.
  *
- * The preview is not a nicety. Printing is the one thing in Hofy that costs
+ * The preview is not a nicety. Printing is the one thing in Homy that costs
  * paper and cannot be undone, and twelve stickers a sheet means the difference
  * between picking twelve chores and thirteen is a second sheet with one sticker
  * on it — which is exactly what the count under the picker says out loud.

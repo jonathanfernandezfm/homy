@@ -1,4 +1,4 @@
-import { INVITE_CODE_LENGTH } from '@hofy/domain';
+import { INVITE_CODE_LENGTH } from '@homy/domain';
 import type { MemberRecord } from '../../src/households/application/ports.js';
 import type { UserRow } from '../../src/platform/db/schema.js';
 import { makeUser } from '../support/factories.js';

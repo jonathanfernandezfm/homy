@@ -1,7 +1,7 @@
 import { FALLBACK_LANGUAGE, type Language, SUPPORTED_LANGUAGES } from './languages';
 
 /**
- * Which language Hofy speaks, and where that answer comes from.
+ * Which language Homy speaks, and where that answer comes from.
  *
  * Three choices rather than two. "Follow this device" is a real preference and
  * not the same as picking English: somebody who moves a phone between languages

@@ -31,7 +31,7 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://hofy.change-me.example"
+        "EXPO_PUBLIC_API_URL": "https://homy.change-me.example"
       }
     }
   },
