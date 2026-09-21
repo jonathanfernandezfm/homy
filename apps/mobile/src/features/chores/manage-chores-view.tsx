@@ -1,15 +1,15 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { spacing } from '../../design/tokens';
+import { colors, spacing } from '../../design/tokens';
 import { Button } from '../../ui/atoms/button';
 import { Card } from '../../ui/atoms/card';
-import { Chip } from '../../ui/atoms/chip';
 import { IconTile } from '../../ui/atoms/icon-tile';
 import { PointsBadge } from '../../ui/atoms/points-badge';
 import { Skeleton } from '../../ui/atoms/skeleton';
 import { Text } from '../../ui/atoms/text';
 import { uiIcons } from '../../ui/icons/registry';
+import { BackLink } from '../../ui/molecules/back-link';
 import { EmptyState } from '../../ui/molecules/empty-state';
 import { InlineNotice } from '../../ui/molecules/inline-notice';
 import { ListRow } from '../../ui/molecules/list-row';
@@ -76,34 +76,41 @@ export function ManageChoresView({
   onRetry,
 }: ManageChoresViewProps): ReactElement {
   const { t } = useTranslation();
+  const Favorite = uiIcons.favorite;
 
   return (
     <Screen sprig="fern" testID="screen-manage-chores">
       <View style={styles.page}>
-        <Button
-          label={t('common.back')}
-          onPress={onBack}
-          variant="ghost"
-          icon={uiIcons.back}
-          testID="chores-back"
-        />
+        <BackLink label={t('common.back')} onPress={onBack} testID="chores-back" />
 
         <SectionHeader title={t('chores.manageTitle')} caption={t('chores.manageCaption')} />
 
+        {/*
+         * The pair shares the row rather than sitting in it: each cell grows
+         * into whatever is left over, so two buttons fill the width and a
+         * translation long enough to need two lines still wraps to two full-
+         * width ones instead of two ragged halves.
+         */}
         <View style={styles.actions}>
-          <Button
-            label={t('chores.newChore')}
-            onPress={onNew}
-            icon={uiIcons.add}
-            testID="chores-new"
-          />
-          <Button
-            label={t('chores.stickerSheet')}
-            onPress={onStickers}
-            variant="secondary"
-            icon={uiIcons.print}
-            testID="chores-stickers"
-          />
+          <View style={styles.action}>
+            <Button
+              label={t('chores.newChore')}
+              onPress={onNew}
+              icon={uiIcons.add}
+              fullWidth
+              testID="chores-new"
+            />
+          </View>
+          <View style={styles.action}>
+            <Button
+              label={t('chores.stickerSheet')}
+              onPress={onStickers}
+              variant="secondary"
+              icon={uiIcons.print}
+              fullWidth
+              testID="chores-stickers"
+            />
+          </View>
         </View>
 
         {failure === null ? null : (
@@ -155,8 +162,17 @@ export function ManageChoresView({
                     />
                   }
                   trailing={
+                    /*
+                     * A star, not a "Show on Home" chip. The chip was a second
+                     * column of words in a row that already has two, and it
+                     * squeezed the chore's own name down to "Wash the dis…" —
+                     * so the state keeps the mark and gives back the width. It
+                     * is announced on the row's label rather than drawn alone.
+                     */
                     <View style={styles.trailing}>
-                      {row.favorite ? <Chip label={t('chores.favorite')} tone="marigold" /> : null}
+                      {row.favorite ? (
+                        <Favorite size={16} weight="fill" color={colors.marigold} />
+                      ) : null}
                       <PointsBadge
                         points={row.points}
                         size="sm"
@@ -164,7 +180,9 @@ export function ManageChoresView({
                       />
                     </View>
                   }
-                  accessibilityLabel={`${row.name}, ${row.schedule}, ${row.pointsLabel}`}
+                  accessibilityLabel={`${row.name}, ${row.schedule}, ${row.pointsLabel}${
+                    row.favorite ? `, ${t('chores.favorite')}` : ''
+                  }`}
                   testID={`chore-row-${row.key}`}
                 />
               ))}
@@ -255,6 +273,13 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.sm,
   },
+  action: {
+    // `flexBasis: 'auto'` keeps the label's own width as the starting point, so
+    // a pair that cannot share one row wraps instead of being squeezed.
+    flexGrow: 1,
+    flexBasis: 'auto',
+    minWidth: 0,
+  },
   section: {
     gap: spacing.md,
   },
@@ -262,7 +287,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   trailing: {
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.xs,
   },
   archived: {

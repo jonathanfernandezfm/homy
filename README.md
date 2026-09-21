@@ -52,7 +52,7 @@ corepack enable
 pnpm install
 docker compose up -d db          # the development database, separate from the stack above
 
-DATABASE_URL=postgres://homy:homy@localhost:5432/homy \
+DATABASE_URL=postgres://homy:homy@localhost:54329/homy \
 BETTER_AUTH_SECRET=<at least 32 characters> \
 PUBLIC_URL=http://localhost:3000 \
 TRUSTED_ORIGINS=http://localhost:8099 \
@@ -77,7 +77,7 @@ It is kept out of the production image entirely, and the build fails if it ever 
 The seed reads the same configuration the API does, so it needs the same variables in the shell:
 
 ```sh
-DATABASE_URL=postgres://homy:homy@localhost:5432/homy \
+DATABASE_URL=postgres://homy:homy@localhost:54329/homy \
 BETTER_AUTH_SECRET=<at least 32 characters> \
 PUBLIC_URL=http://localhost:3000 \
 SEED_PASSWORD=<at least 12 characters> \
@@ -125,8 +125,8 @@ docker-compose.prod.yml    The self-hosting stack: database + API.
   TLS, backups, upgrades, troubleshooting, security notes.
 - [Building the app](docs/building-mobile.md) — EAS profiles, pointing the app at your server, push
   notifications, the widget, deep links, and the device checklist.
-- [Assets still needed](docs/assets-needed.md) — every missing image, with size and where it plugs
-  in.
+- [Artwork](docs/assets-needed.md) — what the painted set delivers, where it lives, and the few
+  images still missing.
 - [Roadmap](docs/roadmap.md) — what is out of scope, open decisions, and known defects.
 - [Design spec](docs/superpowers/specs/2026-09-19-homy-mvp-design.md) — the whole thing, as
   designed.

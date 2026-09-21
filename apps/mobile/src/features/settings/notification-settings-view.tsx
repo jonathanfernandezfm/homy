@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { spacing } from '../../design/tokens';
 import { Button } from '../../ui/atoms/button';
-import { Card } from '../../ui/atoms/card';
 import { Skeleton } from '../../ui/atoms/skeleton';
 import { Text } from '../../ui/atoms/text';
 import { uiIcons } from '../../ui/icons/registry';
+import { BackLink } from '../../ui/molecules/back-link';
 import { InlineNotice } from '../../ui/molecules/inline-notice';
 import { SectionHeader } from '../../ui/molecules/section-header';
 import { SwitchRow } from '../../ui/molecules/switch-row';
@@ -68,13 +68,7 @@ export function NotificationSettingsView({
   return (
     <Screen sprig="olive" testID="screen-notification-settings">
       <View style={styles.page}>
-        <Button
-          label={t('common.back')}
-          onPress={onBack}
-          variant="ghost"
-          icon={uiIcons.back}
-          testID="notification-settings-back"
-        />
+        <BackLink label={t('common.back')} onPress={onBack} testID="notification-settings-back" />
         <SectionHeader
           title={t('settings.notificationsTitle')}
           caption={t('settings.notificationsCaption')}
@@ -121,25 +115,28 @@ export function NotificationSettingsView({
             title={t('settings.permissionSection')}
             caption={t('settings.permissionCaption')}
           />
-          <Card tone="raised" padding="lg">
-            <View style={styles.permission}>
-              <InlineNotice
-                tone={permissionTone}
-                message={permissionMessage}
-                icon={uiIcons.bell}
-                testID="push-permission"
+          {/*
+           * No card around this. `InlineNotice` already draws its own tinted
+           * panel, and wrapping one in a second sheet of paper gave the section
+           * a border inside a border with nothing between them.
+           */}
+          <View style={styles.permission}>
+            <InlineNotice
+              tone={permissionTone}
+              message={permissionMessage}
+              icon={uiIcons.bell}
+              testID="push-permission"
+            />
+            {permissionAction === null ? null : (
+              <Button
+                label={permissionAction.label}
+                onPress={permissionAction.onPress}
+                loading={permissionBusy}
+                fullWidth
+                testID="push-permission-action"
               />
-              {permissionAction === null ? null : (
-                <Button
-                  label={permissionAction.label}
-                  onPress={permissionAction.onPress}
-                  loading={permissionBusy}
-                  fullWidth
-                  testID="push-permission-action"
-                />
-              )}
-            </View>
-          </Card>
+            )}
+          </View>
         </View>
       </View>
     </Screen>

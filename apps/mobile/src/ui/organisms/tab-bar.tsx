@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CONTENT_MAX_WIDTH } from '../../design/layout';
 import {
   borderWidth,
   colors,
@@ -102,50 +103,62 @@ export function TabBar({
       accessibilityRole="tablist"
       style={[styles.bar, shadows.floating, { paddingBottom: insets.bottom + spacing.sm }]}
     >
-      {LEFT_TABS.map((key) => (
-        <TabButton
-          key={key}
-          tabKey={key}
-          label={labels[key]}
-          active={activeKey === key}
-          onSelect={onSelect}
-        />
-      ))}
+      {/*
+       * The bar's paper runs edge to edge; the tabs inside it keep to the same
+       * reading column the screens above do, so a desktop window does not put
+       * "Home" and "Home base" three hundred pixels apart.
+       */}
+      <View style={styles.inner}>
+        {LEFT_TABS.map((key) => (
+          <TabButton
+            key={key}
+            tabKey={key}
+            label={labels[key]}
+            active={activeKey === key}
+            onSelect={onSelect}
+          />
+        ))}
 
-      <PressableScale
-        accessibilityLabel={scanLabel}
-        accessibilityRole="button"
-        onPress={onScan}
-        haptic="medium"
-        unconstrained
-        style={[styles.scan, shadows.raised]}
-      >
-        <ScanIcon size={28} weight="duotone" color={colors.onDark} duotoneOpacity={0.35} />
-      </PressableScale>
+        <PressableScale
+          accessibilityLabel={scanLabel}
+          accessibilityRole="button"
+          onPress={onScan}
+          haptic="medium"
+          unconstrained
+          style={[styles.scan, shadows.raised]}
+        >
+          <ScanIcon size={28} weight="duotone" color={colors.onDark} duotoneOpacity={0.35} />
+        </PressableScale>
 
-      {RIGHT_TABS.map((key) => (
-        <TabButton
-          key={key}
-          tabKey={key}
-          label={labels[key]}
-          active={activeKey === key}
-          onSelect={onSelect}
-        />
-      ))}
+        {RIGHT_TABS.map((key) => (
+          <TabButton
+            key={key}
+            tabKey={key}
+            label={labels[key]}
+            active={activeKey === key}
+            onSelect={onSelect}
+          />
+        ))}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
     backgroundColor: colors.paperRaised,
     borderTopWidth: borderWidth.hairline,
     borderTopColor: colors.border,
     paddingTop: spacing.sm,
     paddingHorizontal: spacing.sm,
+  },
+  inner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: CONTENT_MAX_WIDTH,
   },
   tab: {
     flex: 1,

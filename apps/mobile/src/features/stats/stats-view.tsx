@@ -2,7 +2,8 @@ import type { FairnessLabel } from '@homy/domain';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { colors, spacing } from '../../design/tokens';
+import { contentInnerWidth } from '../../design/layout';
+import { colors, spacing, tileSize } from '../../design/tokens';
 import { Avatar } from '../../ui/atoms/avatar';
 import { Button } from '../../ui/atoms/button';
 import { Card } from '../../ui/atoms/card';
@@ -119,9 +120,10 @@ export interface StatsViewProps {
   readonly onRetry: () => void;
 }
 
-/** Screen padding plus card padding, on both sides. */
-const CHART_INSET = spacing.lg * 4;
+/** A chart sits inside a card, so its own padding comes off both sides too. */
+const CARD_INSET = spacing.lg * 2;
 const MIN_CHART_WIDTH = 200;
+const MIN_SPLIT_BAR_WIDTH = 60;
 const DONUT_SIZE = 132;
 
 export function StatsView({
@@ -144,11 +146,17 @@ export function StatsView({
 }: StatsViewProps): ReactElement {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
-  const chartWidth = Math.max(MIN_CHART_WIDTH, width - CHART_INSET);
+  const chartWidth = Math.max(MIN_CHART_WIDTH, contentInnerWidth(width) - CARD_INSET);
+  /**
+   * A split bar lives in the text column of a row, not in the card: the icon
+   * tile beside it and the gap after it are not the bar's to use, and taking
+   * them anyway is what pushed the bars under the card's right edge.
+   */
+  const splitBarWidth = Math.max(MIN_SPLIT_BAR_WIDTH, chartWidth - tileSize.sm - spacing.md);
 
   return (
     <Screen
-      sprig="berry"
+      sprig="chamomile"
       testID="screen-stats"
       refreshControl={
         <RefreshControl
@@ -162,12 +170,18 @@ export function StatsView({
       <View style={styles.page}>
         <SectionHeader title={t('stats.title')} caption={t('stats.caption')} />
 
+        {/*
+         * Segmented rather than wrapped: four periods that broke 3 + 1 on a
+         * narrow phone read as one option having been left behind. Equal
+         * columns say what they are — one question, four answers.
+         */}
         <OptionChips
           label={t('stats.periodLabel')}
           options={periodOptions}
           selected={period}
           onSelect={onPeriod}
           tone="sage"
+          layout="segmented"
           testID="stats-period"
         />
 
@@ -204,18 +218,20 @@ export function StatsView({
             <View style={styles.section}>
               <SectionHeader title={t('stats.balanceTitle')} caption={t('stats.balanceCaption')} />
               <Card padding="lg" testID="stats-balance">
-                <BalanceGauge
-                  score={balance.score}
-                  band={balance.band}
-                  label={balance.label}
-                  accessibilityLabel={balance.summary}
-                  width={chartWidth}
-                />
-                {balance.score === null ? (
-                  <Text variant="caption" align="center">
-                    {t('stats.balanceUnknownBody')}
-                  </Text>
-                ) : null}
+                <View style={styles.balance}>
+                  <BalanceGauge
+                    score={balance.score}
+                    band={balance.band}
+                    label={balance.label}
+                    accessibilityLabel={balance.summary}
+                    width={chartWidth}
+                  />
+                  {balance.score === null ? (
+                    <Text variant="caption" align="center">
+                      {t('stats.balanceUnknownBody')}
+                    </Text>
+                  ) : null}
+                </View>
               </Card>
             </View>
 
@@ -271,12 +287,7 @@ export function StatsView({
                 <Card padding="lg" testID="stats-chores">
                   <View style={styles.memberList}>
                     {chores.map((chore, index) => (
-                      <ChoreRow
-                        key={chore.key}
-                        chore={chore}
-                        index={index}
-                        width={chartWidth - spacing.xxxl}
-                      />
+                      <ChoreRow key={chore.key} chore={chore} index={index} width={splitBarWidth} />
                     ))}
                   </View>
                 </Card>
@@ -383,7 +394,7 @@ function ChoreRow({
           {chore.name}
         </Text>
         <Text variant="caption">{chore.totalLabel}</Text>
-        <SplitBar parts={chore.parts} width={Math.max(60, width)} />
+        <SplitBar parts={chore.parts} width={width} />
       </View>
     </View>
   );
@@ -409,6 +420,9 @@ const styles = StyleSheet.create({
   },
   totals: {
     gap: spacing.xs,
+  },
+  balance: {
+    gap: spacing.sm,
   },
   donutRow: {
     alignItems: 'center',

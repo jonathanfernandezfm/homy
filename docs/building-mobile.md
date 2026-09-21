@@ -159,9 +159,9 @@ says so itself. You need a `development` or `preview` build.
   pick your chores."
 - The long-press menu carries "Scan a sticker" plus the top three favourites, published at runtime.
   Android cannot declare shortcuts statically, so they appear only after the app has run once.
-- Neither has artwork yet: no widget preview image, no shortcut icons. Android falls back to
-  rendering the widget itself in the picker and to the app icon in the menu. See
-  [`assets-needed.md`](./assets-needed.md).
+- The menu's four icons are painted (`assets/shortcuts/`) and generated as adaptive mipmaps by the
+  `expo-quick-actions` plugin. The widget still has no preview image, so Android renders the widget
+  itself in the picker. See [`assets-needed.md`](./assets-needed.md).
 
 ## Deep links
 
@@ -188,7 +188,7 @@ push, no widget, no printing — but every screen renders.
 ```sh
 # terminal 1: the development database and API
 docker compose up -d db
-DATABASE_URL=postgres://homy:homy@localhost:5432/homy \
+DATABASE_URL=postgres://homy:homy@localhost:54329/homy \
 BETTER_AUTH_SECRET=<32+ characters> \
 PUBLIC_URL=http://localhost:3000 \
 TRUSTED_ORIGINS=http://localhost:8099 \

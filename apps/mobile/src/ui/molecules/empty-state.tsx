@@ -37,7 +37,9 @@ export function EmptyState({
       <View style={styles.art}>
         {sprig === null ? null : (
           <View style={styles.sprig}>
-            <Sprig kind={sprig} width={56} height={76} opacity={0.5} />
+            {/* Behind the mascot, so it stays under the cat: 0.5 on painted art
+                competed with her (`illustrations/sprigs.tsx`). */}
+            <Sprig kind={sprig} width={56} height={76} opacity={0.34} />
           </View>
         )}
         <CatMascot pose={pose} size={132} />

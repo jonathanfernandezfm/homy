@@ -3,6 +3,7 @@ import { type ReactElement, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { contrastRatio } from '../src/design/contrast';
+import { CHORE_COLUMN_MIN_WIDTH } from '../src/design/layout';
 import {
   avatarInkFor,
   colors,
@@ -29,7 +30,7 @@ import { Skeleton, SkeletonLines } from '../src/ui/atoms/skeleton';
 import { Text } from '../src/ui/atoms/text';
 import { TextField } from '../src/ui/atoms/text-field';
 import { uiIcons } from '../src/ui/icons/registry';
-import { CatMascot, MASCOT_POSES } from '../src/ui/illustrations/cat';
+import { CatMascot, MASCOT_CATS, MASCOT_POSES } from '../src/ui/illustrations/cat';
 import { SPRIG_KINDS, Sprig } from '../src/ui/illustrations/sprigs';
 import { EmptyState } from '../src/ui/molecules/empty-state';
 import { InlineNotice } from '../src/ui/molecules/inline-notice';
@@ -41,6 +42,7 @@ import { Toast } from '../src/ui/molecules/toast';
 import { Screen } from '../src/ui/organisms/screen';
 import { Sheet } from '../src/ui/organisms/sheet';
 import { TabBar, type TabKey } from '../src/ui/organisms/tab-bar';
+import { TileGrid } from '../src/ui/organisms/tile-grid';
 
 /**
  * `/_design` — the whole design system on one scrollable page.
@@ -111,6 +113,11 @@ function Swatch({ name, value }: { name: string; value: string }): ReactElement 
 
 const TEXT_VARIANTS = Object.keys(textVariants) as readonly TextVariant[];
 
+/** Column floors for the galleries `TileGrid` lays out; see `design/layout.ts`. */
+const SWATCH_WIDTH = 92;
+const CONTRAST_WIDTH = 132;
+const ICON_CELL_WIDTH = 72;
+
 /**
  * A sample of a text colour on the fill it is painted on, with the measured
  * ratio under it. The whole table is asserted in `test/contrast.test.ts`; this
@@ -173,11 +180,11 @@ export default function DesignGalleryRoute(): ReactElement {
 
         {/* -------------------------------------------------------- colour */}
         <Gallery title={t('design.colors')}>
-          <View style={styles.wrap}>
+          <TileGrid minColumnWidth={SWATCH_WIDTH}>
             {Object.entries(colors).map(([name, value]) => (
               <Swatch key={name} name={name} value={value} />
             ))}
-          </View>
+          </TileGrid>
         </Gallery>
 
         <Gallery title={t('design.memberColors')} caption={t('design.memberColorsCaption')}>
@@ -199,7 +206,7 @@ export default function DesignGalleryRoute(): ReactElement {
 
         {/* ------------------------------------------------------ contrast */}
         <Gallery title={t('design.contrast')} caption={t('design.contrastCaption')}>
-          <View style={styles.wrap}>
+          <TileGrid minColumnWidth={CONTRAST_WIDTH}>
             <ContrastSample label="terracotta" text={colors.onDark} on={colors.terracotta} />
             <ContrastSample
               label="terracottaDeep"
@@ -212,12 +219,12 @@ export default function DesignGalleryRoute(): ReactElement {
             <ContrastSample label="teal700" text={colors.onDark} on={colors.teal700} />
             <ContrastSample label="inkFaint" text={colors.inkFaint} on={colors.paperRaised} />
             <ContrastSample label="inkSoft" text={colors.inkSoft} on={colors.paperRaised} />
-          </View>
-          <View style={styles.wrap}>
+          </TileGrid>
+          <TileGrid minColumnWidth={CONTRAST_WIDTH}>
             {memberAvatarColors.map((value) => (
               <ContrastSample key={value} label={value} text={avatarInkFor(value)} on={value} />
             ))}
-          </View>
+          </TileGrid>
         </Gallery>
 
         {/* ----------------------------------------------------------- type */}
@@ -371,7 +378,7 @@ export default function DesignGalleryRoute(): ReactElement {
               />
             ))}
           </View>
-          <View style={styles.wrap}>
+          <TileGrid minColumnWidth={ICON_CELL_WIDTH}>
             {ICON_KEYS.map((iconKey, index) => (
               <View key={iconKey} style={styles.iconCell}>
                 <IconTile iconKey={iconKey} index={index} size="sm" accessibilityLabel={iconKey} />
@@ -380,7 +387,7 @@ export default function DesignGalleryRoute(): ReactElement {
                 </Text>
               </View>
             ))}
-          </View>
+          </TileGrid>
         </Gallery>
 
         {/* ------------------------------------------------------- molecules */}
@@ -463,7 +470,7 @@ export default function DesignGalleryRoute(): ReactElement {
           </View>
 
           {/* The quick-log grid, including a tile mid-log. */}
-          <View style={styles.row}>
+          <TileGrid minColumnWidth={CHORE_COLUMN_MIN_WIDTH}>
             {CHORE_CATALOG.slice(0, 5).map((chore, index) => (
               <QuickLogTile
                 key={chore.key}
@@ -476,7 +483,7 @@ export default function DesignGalleryRoute(): ReactElement {
                 index={index}
               />
             ))}
-          </View>
+          </TileGrid>
         </Gallery>
 
         {/* ------------------------------------------------------- organisms */}
@@ -521,6 +528,21 @@ export default function DesignGalleryRoute(): ReactElement {
               </View>
             ))}
           </View>
+          {/*
+           * The same pose as each cat, which is also where the gaps show: a cell
+           * that repeats a painting is one the art does not have yet
+           * (`illustrations/cat.tsx`).
+           */}
+          <View style={styles.row}>
+            {MASCOT_CATS.map((cat) => (
+              <View key={cat} style={styles.metric}>
+                <CatMascot pose="sitting" cat={cat} size={108} title={cat} />
+                <Text variant="caption" tone="inkFaint">
+                  {cat}
+                </Text>
+              </View>
+            ))}
+          </View>
         </Gallery>
 
         <Gallery title={t('design.sprigs')}>
@@ -552,7 +574,8 @@ export default function DesignGalleryRoute(): ReactElement {
         dismissLabel={t('common.close')}
       >
         <View style={styles.sheetBody}>
-          <CatMascot pose="sitting" size={120} />
+          {/* The success sheet's own cat, so this preview matches it. */}
+          <CatMascot pose="happy" size={120} />
           <PointsBadge
             points={15}
             signed
@@ -593,7 +616,6 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
   },
   swatch: {
-    width: 92,
     gap: 2,
   },
   swatchChip: {
@@ -612,7 +634,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   contrastCell: {
-    width: 132,
+    alignSelf: 'stretch',
     gap: spacing.xs,
   },
   contrastPatch: {
@@ -654,7 +676,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   iconCell: {
-    width: 72,
     alignItems: 'center',
     gap: spacing.xs,
   },

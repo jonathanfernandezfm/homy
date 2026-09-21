@@ -22,6 +22,12 @@ export interface OptionChipsProps<T extends string | number> {
   readonly onSelect: (value: T) => void;
   readonly tone?: ChipTone;
   readonly disabled?: boolean;
+  /**
+   * `wrap` — the default — lets the chips take their own widths and spill onto
+   * a second line. `segmented` gives every option an equal share of one row,
+   * for a closed set small enough to be read as a single control.
+   */
+  readonly layout?: 'wrap' | 'segmented';
   readonly testID?: string;
 }
 
@@ -54,24 +60,31 @@ export function OptionChips<T extends string | number>({
   onSelect,
   tone = 'sage',
   disabled = false,
+  layout = 'wrap',
   testID,
 }: OptionChipsProps<T>): ReactElement {
+  const segmented = layout === 'segmented';
+
   return (
     <View style={styles.group} testID={testID}>
       {label === undefined ? null : <Text variant="label">{label}</Text>}
       {caption === undefined ? null : <Text variant="caption">{caption}</Text>}
-      <View style={styles.row}>
+      <View style={segmented ? styles.segments : styles.row}>
         {options.map((option) => (
-          <Chip
-            key={String(option.value)}
-            label={option.label}
-            accessibilityLabel={option.accessibilityLabel ?? option.label}
-            tone={tone}
-            selected={isSelected(selected, option.value)}
-            disabled={disabled || option.disabled === true}
-            onPress={() => onSelect(option.value)}
-            testID={testID === undefined ? undefined : `${testID}-${option.value}`}
-          />
+          // Every chip gets a cell so the segmented row has something to divide
+          // equally; in `wrap` the cell is invisible and takes the chip's width.
+          <View key={String(option.value)} style={segmented ? styles.segment : null}>
+            <Chip
+              label={option.label}
+              accessibilityLabel={option.accessibilityLabel ?? option.label}
+              tone={tone}
+              selected={isSelected(selected, option.value)}
+              disabled={disabled || option.disabled === true}
+              fullWidth={segmented}
+              onPress={() => onSelect(option.value)}
+              testID={testID === undefined ? undefined : `${testID}-${option.value}`}
+            />
+          </View>
         ))}
       </View>
     </View>
@@ -86,5 +99,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
+  },
+  segments: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: spacing.sm,
+  },
+  segment: {
+    // `minWidth: 0` is what lets a cell go narrower than its own label on the
+    // web build, where a flex item refuses to shrink past its content without it.
+    flex: 1,
+    minWidth: 0,
   },
 });

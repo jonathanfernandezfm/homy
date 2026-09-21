@@ -11,8 +11,8 @@ import { useHouseholdStore } from '../../state/household-store';
 import { Button } from '../../ui/atoms/button';
 import { Text } from '../../ui/atoms/text';
 import { TextField } from '../../ui/atoms/text-field';
-import { uiIcons } from '../../ui/icons/registry';
 import { CatMascot } from '../../ui/illustrations/cat';
+import { BackLink } from '../../ui/molecules/back-link';
 import { InlineNotice } from '../../ui/molecules/inline-notice';
 import { SectionHeader } from '../../ui/molecules/section-header';
 import { Screen } from '../../ui/organisms/screen';
@@ -91,11 +91,9 @@ export function JoinHouseholdContainer(): ReactElement {
   return (
     <Screen sprig="lavender" avoidKeyboard testID="screen-join-household">
       <View style={styles.wrapper}>
-        <Button
+        <BackLink
           label={t('common.back')}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/start'))}
-          variant="ghost"
-          icon={uiIcons.back}
         />
         <View style={styles.art}>
           <CatMascot pose="peeking" size={116} />

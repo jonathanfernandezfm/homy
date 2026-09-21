@@ -24,6 +24,13 @@ export interface ButtonProps {
   readonly loading?: boolean;
   readonly icon?: Icon;
   readonly fullWidth?: boolean;
+  /**
+   * Drops the horizontal padding, so the icon starts where the button's own box
+   * starts. For a `ghost` link that has to line up with the content inset
+   * around it — `BackLink` is the one caller — and never for a filled variant,
+   * whose padding is most of what makes it look like a button.
+   */
+  readonly flush?: boolean;
   /** Defaults to the label; override when the label alone is not a sentence. */
   readonly accessibilityLabel?: string;
   readonly accessibilityHint?: string;
@@ -86,6 +93,7 @@ export function Button({
   loading = false,
   icon: IconComponent,
   fullWidth = false,
+  flush = false,
   accessibilityLabel,
   accessibilityHint,
   testID,
@@ -110,7 +118,7 @@ export function Button({
         shadows[palette.shadow],
         {
           height: metrics.height,
-          paddingHorizontal: metrics.paddingHorizontal,
+          paddingHorizontal: flush ? 0 : metrics.paddingHorizontal,
           backgroundColor: palette.background,
           borderColor: palette.border,
         },

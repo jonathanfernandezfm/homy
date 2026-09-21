@@ -58,7 +58,13 @@ export function ListRow({
         </View>
       )}
       <View style={styles.text}>
-        <Text variant="bodyStrong" numberOfLines={1}>
+        {/*
+         * Two lines, not one. A row's text column is whatever the leading tile
+         * and the trailing badge leave behind, and on a 360 px phone that is
+         * narrow enough for a five-word chore name to end in an ellipsis. A
+         * name that wraps is still a name; a truncated one is a guess.
+         */}
+        <Text variant="bodyStrong" numberOfLines={2}>
           {title}
         </Text>
         {subtitle === undefined ? null : (

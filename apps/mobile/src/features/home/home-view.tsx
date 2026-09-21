@@ -1,7 +1,8 @@
 import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { spacing } from '../../design/tokens';
+import { CHORE_COLUMN_MIN_WIDTH } from '../../design/layout';
+import { spacing, tileSize } from '../../design/tokens';
 import { Button } from '../../ui/atoms/button';
 import { Card } from '../../ui/atoms/card';
 import { Chip } from '../../ui/atoms/chip';
@@ -16,6 +17,7 @@ import { QuickLogTile } from '../../ui/molecules/quick-log-tile';
 import { SectionHeader } from '../../ui/molecules/section-header';
 import { TaskCard } from '../../ui/molecules/task-card';
 import { Screen } from '../../ui/organisms/screen';
+import { TileGrid } from '../../ui/organisms/tile-grid';
 
 /**
  * Home, drawn. No queries, no mutations, no router — every string it shows that
@@ -272,7 +274,7 @@ export function HomeView({
           ) : null}
 
           {chores.state === 'ready' && chores.tiles.length > 0 ? (
-            <View style={styles.grid} testID="home-quick-log">
+            <TileGrid minColumnWidth={CHORE_COLUMN_MIN_WIDTH} testID="home-quick-log">
               {chores.tiles.map((tile, index) => (
                 <QuickLogTile
                   key={tile.key}
@@ -289,7 +291,7 @@ export function HomeView({
                   testID={`quick-log-${tile.key}`}
                 />
               ))}
-            </View>
+            </TileGrid>
           ) : null}
         </View>
 
@@ -305,6 +307,11 @@ export function HomeView({
  * pressable would fire both handlers on the web build, where a click bubbles up
  * the DOM. A quiet ghost row underneath is also the right weight for it —
  * logging is the ordinary thing, passing is the exception.
+ *
+ * Being a sibling is a fact about the DOM, though, not a licence to float: the
+ * row is tucked hard against the bottom of its own card and indented to start
+ * under the chore's *name*, so the eye reads it as that line's second option.
+ * Right-aligned in the middle of the gap it belonged to neither card.
  */
 function TodayGroup({
   items,
@@ -364,11 +371,11 @@ const TILE_PLACEHOLDERS = [0, 1, 2, 3, 4, 5];
 
 function TileSkeletons(): ReactElement {
   return (
-    <View style={styles.grid}>
+    <TileGrid minColumnWidth={CHORE_COLUMN_MIN_WIDTH} align="center">
       {TILE_PLACEHOLDERS.map((slot) => (
-        <Skeleton key={slot} width={72} height={72} radiusToken="lg" />
+        <Skeleton key={slot} width={tileSize.md} height={tileSize.md} radiusToken="lg" />
       ))}
-    </View>
+    </TileGrid>
   );
 }
 
@@ -394,17 +401,23 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   list: {
-    gap: spacing.sm,
+    // Wider than the nothing between a card and its own pass row, so a group
+    // reads as one unit with air around it rather than as three loose things.
+    gap: spacing.lg,
   },
   taskGroup: {
-    gap: spacing.xs,
+    // Flush, and no further: a negative margin would tuck the label closer
+    // still, but it would also lay the pass button's touch area over the bottom
+    // of the card — and the card *is* the log button. Passing a turn by aiming
+    // at "done" is not a trade worth eight pixels.
+    gap: 0,
   },
   passRow: {
-    alignItems: 'flex-end',
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
+    alignItems: 'flex-start',
+    // Lines the label up with the chore's name: the card's own padding plus its
+    // icon tile plus the gap after it, less the ghost button's own padding.
+    paddingLeft: spacing.md + tileSize.sm + spacing.md - spacing.lg,
+    // Holds the next card off, so the row is plainly nearer the one above it.
+    paddingBottom: spacing.xs,
   },
 });

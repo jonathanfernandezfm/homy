@@ -16,6 +16,8 @@ export interface HomeScreenShortcut {
   readonly id: string;
   readonly title: string;
   readonly subtitle: string | null;
+  /** An Android mipmap name, generated from `assets/shortcuts/` at build time. */
+  readonly icon: string;
   readonly params: { readonly href: string };
 }
 

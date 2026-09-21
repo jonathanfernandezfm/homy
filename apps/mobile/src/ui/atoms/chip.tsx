@@ -14,6 +14,13 @@ export interface ChipProps {
   readonly tone?: ChipTone;
   readonly icon?: Icon;
   readonly disabled?: boolean;
+  /**
+   * Fills the column it is given instead of hugging its label — what a chip
+   * does inside a segmented row (`OptionChips`, `layout="segmented"`). The
+   * padding shrinks to match: in a segmented control the fill *is* the column,
+   * so the padding buys nothing and the label needs every pixel of it.
+   */
+  readonly fullWidth?: boolean;
   readonly accessibilityLabel?: string;
   readonly testID?: string;
 }
@@ -80,6 +87,7 @@ export function Chip({
   tone = 'neutral',
   icon: IconComponent,
   disabled = false,
+  fullWidth = false,
   accessibilityLabel,
   testID,
 }: ChipProps): ReactElement {
@@ -88,11 +96,18 @@ export function Chip({
   const content = selected ? palette.activeContent : palette.idleContent;
 
   const body = (
-    <View style={styles.row}>
+    <View style={[styles.row, fullWidth ? styles.rowFull : null]}>
       {IconComponent === undefined ? null : (
         <IconComponent size={16} weight="duotone" color={content} duotoneColor={content} />
       )}
-      <Text variant="label" style={{ color: content }} numberOfLines={1}>
+      <Text
+        variant="label"
+        style={{ color: content }}
+        align={fullWidth ? 'center' : undefined}
+        // Two lines only where the column is fixed and the label is not: a
+        // period named "Último año" has to fit a quarter of a 360 px phone.
+        numberOfLines={fullWidth ? 2 : 1}
+      >
         {label}
       </Text>
     </View>
@@ -101,6 +116,7 @@ export function Chip({
   const shape = [
     styles.chip,
     { backgroundColor: background, borderColor: selected ? background : colors.border },
+    fullWidth ? styles.full : null,
   ];
 
   if (onPress === undefined) {
@@ -146,9 +162,17 @@ const styles = StyleSheet.create({
     // target (spec §6).
     justifyContent: 'center',
   },
+  full: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    paddingHorizontal: spacing.xs,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
+  },
+  rowFull: {
+    justifyContent: 'center',
   },
 });

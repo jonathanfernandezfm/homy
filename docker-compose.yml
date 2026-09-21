@@ -15,7 +15,9 @@ services:
       POSTGRES_PASSWORD: homy
       POSTGRES_DB: homy
     ports:
-      - '5432:5432'
+      # Host port 54329, not 5432: a developer machine usually has another
+      # Postgres on the default port already. Inside the container it stays 5432.
+      - '54329:5432'
     volumes:
       - homy-db-data:/var/lib/postgresql/data
     healthcheck:

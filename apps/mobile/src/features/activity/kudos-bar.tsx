@@ -25,6 +25,11 @@ export interface KudosBarProps {
    * notification, which is not a thing a house does. The counts still show.
    */
   readonly canReact: boolean;
+  /**
+   * The two words drawn beside the icon while the row is otherwise empty —
+   * "Say thanks". `openLabel` is what a screen reader hears either way.
+   */
+  readonly addLabel: string;
   readonly openLabel: string;
   readonly closeLabel: string;
   readonly addHint: string;
@@ -46,6 +51,12 @@ export interface KudosBarProps {
  * rule `toggledReaction` holds; this component only reports the tap. Nothing
  * here waits for the server either: the container draws the optimistic answer
  * (`reaction-drafts.ts`), so a pill lights up on the frame it was pressed.
+ *
+ * On an entry nobody has thanked yet, the opener carries its words: a lone
+ * 48 px circle under a feed card reads as a strip of empty paper with a dot in
+ * it, and the undo row two lines below has been setting the right example all
+ * along. Once there are pills to sit beside, the words would be noise on every
+ * row of a scrolling feed, so they go away again.
  */
 export function KudosBar({
   options,
@@ -53,6 +64,7 @@ export function KudosBar({
   mine,
   onTap,
   canReact,
+  addLabel,
   openLabel,
   closeLabel,
   addHint,
@@ -63,6 +75,8 @@ export function KudosBar({
   const [picking, setPicking] = useState(false);
   const Kudos = uiIcons.kudos;
   const Close = uiIcons.close;
+  /** Nothing to sit beside: the opener is the whole row and says so. */
+  const bare = counts.length === 0 && !picking;
 
   const labelFor = (emoji: ReactionEmoji): string =>
     options.find((option) => option.emoji === emoji)?.label ?? emoji;
@@ -126,7 +140,13 @@ export function KudosBar({
       {canReact ? (
         <PressableScale
           testID={testID === undefined ? undefined : `${testID}-toggle`}
-          accessibilityLabel={picking ? closeLabel : openLabel}
+          // When the opener carries its words, they *are* its name: a control
+          // labelled "Say thanks" on screen and "Choose a thank-you" to the
+          // accessibility layer cannot be asked for by the name it shows
+          // (WCAG 2.5.3). What it opens moves to the hint instead, which is
+          // what a hint is for. Bare, there is nothing visible to contain.
+          accessibilityLabel={picking ? closeLabel : bare ? addLabel : openLabel}
+          accessibilityHint={bare ? openLabel : undefined}
           accessibilityRole="button"
           accessibilityState={{ selected: picking }}
           // Derived from the current value rather than from the rendered one,
@@ -135,7 +155,11 @@ export function KudosBar({
           haptic="light"
           style={styles.pill}
         >
-          <View style={styles.pillContent}>
+          <View
+            style={styles.pillContent}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
             {picking ? (
               <Close size={16} weight="bold" color={colors.inkSoft} />
             ) : (
@@ -146,6 +170,11 @@ export function KudosBar({
                 duotoneColor={colors.forest}
               />
             )}
+            {bare ? (
+              <Text variant="label" tone="inkSoft">
+                {addLabel}
+              </Text>
+            ) : null}
           </View>
         </PressableScale>
       ) : null}

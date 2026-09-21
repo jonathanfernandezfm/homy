@@ -8,7 +8,7 @@ import { Button } from '../../ui/atoms/button';
 import { Card } from '../../ui/atoms/card';
 import { Text } from '../../ui/atoms/text';
 import { TextField } from '../../ui/atoms/text-field';
-import { uiIcons } from '../../ui/icons/registry';
+import { BackLink } from '../../ui/molecules/back-link';
 import { SectionHeader } from '../../ui/molecules/section-header';
 import { Screen } from '../../ui/organisms/screen';
 import { useHouseholdDraftStore } from './draft-store';
@@ -55,11 +55,9 @@ export function CreateHouseholdContainer(): ReactElement {
   return (
     <Screen sprig="fern" avoidKeyboard testID="screen-create-household">
       <View style={styles.wrapper}>
-        <Button
+        <BackLink
           label={t('common.back')}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/start'))}
-          variant="ghost"
-          icon={uiIcons.back}
         />
         <SectionHeader
           title={t('onboarding.createHousehold')}

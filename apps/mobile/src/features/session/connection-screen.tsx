@@ -44,7 +44,11 @@ export function ConnectionScreen({
   return (
     <Screen sprig="olive" testID={testID}>
       <View style={styles.wrapper}>
-        <CatMascot pose={waiting ? 'sleeping' : 'sitting'} size={148} />
+        {/*
+         * The calico either way. `sleeping` is only painted for her, and the
+         * cat should not change identity when the wait turns into a failure.
+         */}
+        <CatMascot pose={waiting ? 'sleeping' : 'sitting'} cat="calico" size={148} />
         <View style={styles.copy}>
           <SectionHeader title={title} caption={caption} />
           <Text variant="body" tone="inkSoft">

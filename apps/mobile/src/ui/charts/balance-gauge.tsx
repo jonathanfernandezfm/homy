@@ -22,6 +22,15 @@ const STROKE = 14;
 const SCORE_MAX = 100;
 
 /**
+ * A half dial drawn at the full width of a phone is 174 px tall with nothing
+ * inside it, and the card around it becomes the tallest thing on the stats
+ * screen for the sake of one two-digit number. Capped, the arc stays a dial
+ * rather than becoming an arch, and the readout sits in its hollow where it
+ * was always meant to.
+ */
+const MAX_WIDTH = 240;
+
+/**
  * How evenly the house is carrying itself, as a half dial.
  *
  * The number and the band are written underneath in words, and the arc is the
@@ -43,8 +52,9 @@ export function BalanceGauge({
   width,
   testID,
 }: BalanceGaugeProps): ReactElement {
-  const radius = Math.max(STROKE, width / 2 - STROKE);
-  const center = width / 2;
+  const size = Math.max(0, Math.min(width, MAX_WIDTH));
+  const radius = Math.max(STROKE, size / 2 - STROKE);
+  const center = size / 2;
   const height = radius + STROKE;
   const fraction = score === null ? 0 : score / SCORE_MAX;
 
@@ -56,33 +66,41 @@ export function BalanceGauge({
       accessibilityLabel={accessibilityLabel}
       style={styles.wrapper}
     >
-      <Svg width={width} height={height}>
-        <Path
-          d={gaugeArcPath(center, radius + STROKE / 2, radius, 1)}
-          stroke={colors.sage100}
-          strokeWidth={STROKE}
-          strokeLinecap="round"
-          fill="none"
-        />
-        {score === null ? null : (
+      {/*
+       * The readout is laid over the dial rather than under it. A negative
+       * margin would have done the same job and then reported a height shorter
+       * than the arc it sits in — which the card's `overflow: hidden` would
+       * have cropped the moment there was no score to draw.
+       */}
+      <View style={{ width: size, height }}>
+        <Svg width={size} height={height}>
           <Path
-            d={gaugeArcPath(center, radius + STROKE / 2, radius, fraction)}
-            stroke={BAND_COLORS[band ?? 'in_harmony']}
+            d={gaugeArcPath(center, radius + STROKE / 2, radius, 1)}
+            stroke={colors.sage100}
             strokeWidth={STROKE}
             strokeLinecap="round"
             fill="none"
           />
-        )}
-      </Svg>
-      <View
-        style={styles.readout}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        {score === null ? null : <Text variant="numeral">{score}</Text>}
-        <Text variant="label" align="center">
-          {label}
-        </Text>
+          {score === null ? null : (
+            <Path
+              d={gaugeArcPath(center, radius + STROKE / 2, radius, fraction)}
+              stroke={BAND_COLORS[band ?? 'in_harmony']}
+              strokeWidth={STROKE}
+              strokeLinecap="round"
+              fill="none"
+            />
+          )}
+        </Svg>
+        <View
+          style={styles.readout}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {score === null ? null : <Text variant="numeral">{score}</Text>}
+          <Text variant="label" align="center">
+            {label}
+          </Text>
+        </View>
       </View>
     </View>
   );
@@ -99,12 +117,16 @@ const styles = StyleSheet.create({
   wrapper: {
     alignItems: 'center',
     alignSelf: 'stretch',
-    gap: spacing.sm,
   },
   readout: {
+    // The arc's own ends sit at its centre line, leaving a natural shelf just
+    // above them for the number and the band.
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: spacing.sm,
     alignItems: 'center',
-    // The arc's own ends sit at its centre line, leaving a natural shelf.
-    marginTop: -spacing.xl,
     gap: 2,
+    pointerEvents: 'none',
   },
 });

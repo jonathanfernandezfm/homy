@@ -70,6 +70,8 @@ export function SignUpContainer(): ReactElement {
       title={t('auth.signUpTitle')}
       caption={t('auth.signUpCaption')}
       pose="sitting"
+      // The calico here, the tabby on sign-in: two doors, two cats.
+      cat="calico"
       sprig="lavender"
       name={{
         label: t('auth.name'),

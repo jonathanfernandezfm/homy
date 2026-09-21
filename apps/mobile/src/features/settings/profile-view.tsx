@@ -10,11 +10,12 @@ import { PressableScale } from '../../ui/atoms/pressable-scale';
 import { Skeleton } from '../../ui/atoms/skeleton';
 import { Text } from '../../ui/atoms/text';
 import { TextField } from '../../ui/atoms/text-field';
-import { uiIcons } from '../../ui/icons/registry';
+import { BackLink } from '../../ui/molecules/back-link';
 import { InlineNotice } from '../../ui/molecules/inline-notice';
 import { OptionChips } from '../../ui/molecules/option-chips';
 import { SectionHeader } from '../../ui/molecules/section-header';
 import { Screen } from '../../ui/organisms/screen';
+import { TileGrid } from '../../ui/organisms/tile-grid';
 
 export interface ColourOption {
   /** The value stored on the user (`MEMBER_COLORS` in `@homy/domain`). */
@@ -54,6 +55,14 @@ const MAX_NAME_LENGTH = 40;
 const SWATCH = MIN_TOUCH_TARGET;
 
 /**
+ * Six colours, and the grid is asked for six columns: at 360 px that is exactly
+ * 48 px a swatch with `sm` between them, and anything wider simply spaces them
+ * out. A cap matters here because a seventh column on a tablet would leave a
+ * gap where a seventh colour is not.
+ */
+const SWATCH_COLUMNS = 6;
+
+/**
  * You: your name, the colour you are drawn in, and which language Homy speaks.
  *
  * The colour is a row of swatches rather than a list of colour names, because
@@ -85,15 +94,9 @@ export function ProfileView({
   const { t } = useTranslation();
 
   return (
-    <Screen sprig="berry" avoidKeyboard testID="screen-profile">
+    <Screen sprig="chamomile" avoidKeyboard testID="screen-profile">
       <View style={styles.page}>
-        <Button
-          label={t('common.back')}
-          onPress={onBack}
-          variant="ghost"
-          icon={uiIcons.back}
-          testID="profile-back"
-        />
+        <BackLink label={t('common.back')} onPress={onBack} testID="profile-back" />
         <SectionHeader title={t('settings.profileTitle')} caption={t('settings.profileCaption')} />
 
         {notice === null ? null : <InlineNotice tone={notice.tone} message={notice.message} />}
@@ -158,7 +161,12 @@ export function ProfileView({
                 title={t('settings.colourSection')}
                 caption={t('settings.colourCaption')}
               />
-              <View style={styles.swatches}>
+              <TileGrid
+                minColumnWidth={SWATCH}
+                gap={spacing.sm}
+                maxColumns={SWATCH_COLUMNS}
+                align="center"
+              >
                 {colours.map((colour, index) => (
                   <PressableScale
                     key={colour.value}
@@ -180,7 +188,7 @@ export function ProfileView({
                     <View />
                   </PressableScale>
                 ))}
-              </View>
+              </TileGrid>
             </View>
 
             <View style={styles.section}>
@@ -222,11 +230,6 @@ const styles = StyleSheet.create({
   identityText: {
     flex: 1,
     gap: 2,
-  },
-  swatches: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
   },
   swatch: {
     width: SWATCH,

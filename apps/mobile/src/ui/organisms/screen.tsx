@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
+import { CONTENT_MAX_WIDTH } from '../../design/layout';
 import { colors, spacing } from '../../design/tokens';
 import { PaperGrain } from '../illustrations/paper-grain';
 import { Sprig, type SprigKind } from '../illustrations/sprigs';
@@ -51,6 +52,13 @@ const DEFAULT_EDGES: readonly Edge[] = ['top', 'left', 'right'];
  * The grain and the sprig sit between the background and the content, are
  * `pointerEvents="none"`, and are hidden from screen readers — decoration has
  * to be invisible to everything except the eye.
+ *
+ * It also owns the reading column: the content is capped at `CONTENT_MAX_WIDTH`
+ * and centred, so a browser window twice the width of a phone shows a phone's
+ * worth of cards with paper either side rather than a row of stretched ones.
+ * The paper, the grain and the sprig stay full-bleed on purpose — the column is
+ * the *content's*, not the screen's, and a hard edge down both sides would look
+ * like a page inside a page.
  */
 export function Screen({
   children,
@@ -64,7 +72,7 @@ export function Screen({
   refreshControl,
   testID,
 }: ScreenProps): ReactElement {
-  const content = padded ? <View style={styles.padded}>{children}</View> : children;
+  const content = <View style={[styles.column, padded ? styles.padded : null]}>{children}</View>;
 
   const body = scroll ? (
     <ScrollView
@@ -87,11 +95,17 @@ export function Screen({
       <PaperGrain />
       {sprig === null ? null : (
         <View style={[styles.sprig, sprigSide === 'left' ? styles.sprigLeft : styles.sprigRight]}>
+          {/*
+           * Quieter than the 0.28 the drawn sprigs used. The painted stems
+           * carry real gouache darks in their stems and shadows, so the same
+           * number read as a plant standing in the corner rather than as
+           * texture under the paper.
+           */}
           <Sprig
             kind={sprig}
             width={132}
             height={176}
-            opacity={0.28}
+            opacity={0.22}
             flipped={sprigSide === 'left'}
           />
         </View>
@@ -138,8 +152,13 @@ const styles = StyleSheet.create({
   static: {
     flex: 1,
   },
-  padded: {
+  column: {
     flex: 1,
+    width: '100%',
+    maxWidth: CONTENT_MAX_WIDTH,
+    alignSelf: 'center',
+  },
+  padded: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
     gap: spacing.xl,

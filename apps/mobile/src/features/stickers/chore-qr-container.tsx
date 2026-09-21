@@ -15,6 +15,7 @@ import { QrCode } from '../../ui/atoms/qr-code';
 import { Skeleton } from '../../ui/atoms/skeleton';
 import { Text } from '../../ui/atoms/text';
 import { uiIcons } from '../../ui/icons/registry';
+import { BackLink } from '../../ui/molecules/back-link';
 import { EmptyState } from '../../ui/molecules/empty-state';
 import { SectionHeader } from '../../ui/molecules/section-header';
 import { Screen } from '../../ui/organisms/screen';
@@ -58,11 +59,9 @@ export function ChoreQrContainer({ choreId }: ChoreQrContainerProps): ReactEleme
   return (
     <Screen sprig="olive" testID="screen-chore-qr">
       <View style={styles.page}>
-        <Button
+        <BackLink
           label={t('common.back')}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/chores'))}
-          variant="ghost"
-          icon={uiIcons.back}
           testID="qr-back"
         />
 

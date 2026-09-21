@@ -11,20 +11,22 @@ import type { TFunction } from 'i18next';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { spacing } from '../../design/tokens';
+import { spacing, tileSize } from '../../design/tokens';
 import { Button } from '../../ui/atoms/button';
 import { Card } from '../../ui/atoms/card';
 import { IconTile } from '../../ui/atoms/icon-tile';
 import { Skeleton } from '../../ui/atoms/skeleton';
 import { Text } from '../../ui/atoms/text';
 import { TextField } from '../../ui/atoms/text-field';
-import { choreIconKeys, uiIcons } from '../../ui/icons/registry';
+import { choreIconKeys } from '../../ui/icons/registry';
+import { BackLink } from '../../ui/molecules/back-link';
 import { InlineNotice } from '../../ui/molecules/inline-notice';
 import { OptionChips } from '../../ui/molecules/option-chips';
 import { SectionHeader } from '../../ui/molecules/section-header';
 import { Stepper } from '../../ui/molecules/stepper';
 import { SwitchRow } from '../../ui/molecules/switch-row';
 import { Screen } from '../../ui/organisms/screen';
+import { TileGrid } from '../../ui/organisms/tile-grid';
 import {
   type AssignmentMode,
   type ChoreForm,
@@ -161,13 +163,7 @@ export function ChoreEditorView({
   return (
     <Screen sprig="fern" avoidKeyboard testID="screen-chore-editor">
       <View style={styles.page}>
-        <Button
-          label={t('common.back')}
-          onPress={onCancel}
-          variant="ghost"
-          icon={uiIcons.back}
-          testID="editor-back"
-        />
+        <BackLink label={t('common.back')} onPress={onCancel} testID="editor-back" />
 
         <SectionHeader
           title={mode === 'create' ? t('chores.newTitle') : t('chores.editTitle')}
@@ -199,7 +195,17 @@ export function ChoreEditorView({
             three screens of reading. The name is still there for a screen
             reader, which is the only thing that needs it.
           */}
-          <View style={styles.iconGrid} testID="editor-icons">
+          {/*
+            The squircle keeps its size; the *cell* around it takes the extra
+            room, so a row of icons spans the form instead of leaving a column's
+            worth of paper on the right.
+          */}
+          <TileGrid
+            minColumnWidth={tileSize.sm}
+            gap={spacing.sm}
+            align="center"
+            testID="editor-icons"
+          >
             {choreIconKeys.map((iconKey: IconKey, index) => (
               <IconTile
                 key={iconKey}
@@ -212,7 +218,7 @@ export function ChoreEditorView({
                 testID={`editor-icon-${iconKey}`}
               />
             ))}
-          </View>
+          </TileGrid>
         </View>
 
         <OptionChips<ChoreArea>
@@ -449,11 +455,6 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   section: {
-    gap: spacing.sm,
-  },
-  iconGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: spacing.sm,
   },
   actions: {

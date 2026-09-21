@@ -119,8 +119,8 @@ function styles(layout: SheetLayout): string {
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: ${layout.sticker * 0.075}mm;
-      line-height: 1.1;
+      font-size: ${parts.nameFontSize}mm;
+      line-height: ${parts.nameLineHeight}mm;
       overflow: hidden;
     }
     .hint {

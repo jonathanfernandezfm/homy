@@ -7,6 +7,7 @@ import type { StickerItem } from './sticker-document';
 import {
   paginate,
   type SheetLayout,
+  STICKER_NAME_LINES,
   sheetLayout,
   slotPosition,
   stickerParts,
@@ -82,7 +83,24 @@ export function StickerPreview({
                   accessibilityLabel={item.name}
                 />
                 <View style={[styles.caption, { height: parts.caption * scale }]}>
-                  <Text variant="caption" align="center" numberOfLines={2} tone="ink">
+                  {/*
+                   * The name is drawn at the sheet's own type size scaled down,
+                   * not at the app's caption size: a 12 px line inside a
+                   * caption band that is 20 px tall on a 360 px phone loses its
+                   * second line to the cut guide, which is a picture of a sheet
+                   * that will not print that way. Two lines, then an ellipsis —
+                   * never half a line.
+                   */}
+                  <Text
+                    variant="caption"
+                    align="center"
+                    numberOfLines={STICKER_NAME_LINES}
+                    tone="ink"
+                    style={{
+                      fontSize: parts.nameFontSize * scale,
+                      lineHeight: parts.nameLineHeight * scale,
+                    }}
+                  >
                     {item.name}
                   </Text>
                 </View>

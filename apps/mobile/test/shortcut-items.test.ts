@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   buildShortcutItems,
   resolveShortcutPath,
   SCAN_HREF,
+  SHORTCUT_ICONS,
   SHORTCUT_LIMIT,
 } from '../src/features/homescreen/shortcut-items';
 
@@ -40,6 +43,65 @@ describe('buildShortcutItems', () => {
       ],
     });
     expect(items.map((item) => item.id)).toEqual(['scan', 'chore-ok-1']);
+  });
+
+  it('gives the scanner its own icon and the chores one each, in slot order', () => {
+    const items = buildShortcutItems({
+      ...SCAN,
+      chores: ['a', 'b', 'c'].map((id) => ({ id, name: `Chore ${id}`, pointsLabel: '10 pts' })),
+    });
+
+    expect(items.map((item) => item.icon)).toEqual([SHORTCUT_ICONS.scan, ...SHORTCUT_ICONS.chores]);
+  });
+
+  /**
+   * The dropped chore is the interesting case: the icon belongs to the slot in
+   * the menu, not to the chore's place in the list it arrived in, so a chore
+   * that cannot stand in a link must not take its picture with it and leave the
+   * second slot showing the third tile.
+   */
+  it('keeps the icons consecutive when a chore is dropped', () => {
+    const items = buildShortcutItems({
+      ...SCAN,
+      chores: [
+        { id: 'ok-1', name: 'Yes', pointsLabel: '1 pt' },
+        { id: 'not a link', name: 'Nope', pointsLabel: '1 pt' },
+        { id: 'ok-2', name: 'Yes', pointsLabel: '1 pt' },
+      ],
+    });
+
+    expect(items.map((item) => item.icon)).toEqual([
+      SHORTCUT_ICONS.scan,
+      SHORTCUT_ICONS.chores[0],
+      SHORTCUT_ICONS.chores[1],
+    ]);
+  });
+});
+
+/**
+ * The icon names are Android resource names, and they are written twice: here,
+ * on the items the app publishes at runtime, and in `app.config.ts`, where the
+ * `expo-quick-actions` plugin is told which PNG to generate under each one. They
+ * cannot share a constant — Expo loads the config file with no resolver for the
+ * app's own source — so this holds them together, exactly as
+ * `test/widget-config.test.ts` does for the widget's name.
+ *
+ * The failure it prevents is quiet: a shortcut with a title and no picture,
+ * visible only on a device with the app installed.
+ */
+describe('the shortcut icons declared in app.config.ts', () => {
+  const config = readFileSync(join(__dirname, '..', 'app.config.ts'), 'utf8');
+
+  it('are generated under every name the app publishes', () => {
+    for (const icon of [SHORTCUT_ICONS.scan, ...SHORTCUT_ICONS.chores]) {
+      expect(config, icon).toContain(`${icon}: {`);
+    }
+  });
+
+  it('are named the way Android reads a resource', () => {
+    for (const icon of [SHORTCUT_ICONS.scan, ...SHORTCUT_ICONS.chores]) {
+      expect(icon, icon).toMatch(/^[a-z][a-z0-9_]*$/);
+    }
   });
 });
 

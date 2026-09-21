@@ -303,7 +303,7 @@ Running it against the development stack:
 
 ```sh
 docker compose up -d db          # the development database, project `homy`
-DATABASE_URL=postgres://homy:homy@localhost:5432/homy \
+DATABASE_URL=postgres://homy:homy@localhost:54329/homy \
 BETTER_AUTH_SECRET=<32+ characters> \
 PUBLIC_URL=http://localhost:3000 \
 SEED_PASSWORD=<12+ characters> \

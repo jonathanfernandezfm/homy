@@ -9,6 +9,7 @@ import { IconTile } from '../../ui/atoms/icon-tile';
 import { PointsBadge } from '../../ui/atoms/points-badge';
 import { Skeleton } from '../../ui/atoms/skeleton';
 import { Text } from '../../ui/atoms/text';
+import { BackLink } from '../../ui/molecules/back-link';
 import { EmptyState } from '../../ui/molecules/empty-state';
 import { InlineNotice } from '../../ui/molecules/inline-notice';
 import { SectionHeader } from '../../ui/molecules/section-header';
@@ -81,18 +82,9 @@ export function LedgerView({
       }
     >
       <View style={styles.page}>
-        <SectionHeader
-          title={t('points.title')}
-          caption={t('points.caption')}
-          action={
-            <Button
-              label={t('common.back')}
-              onPress={onBack}
-              variant="ghost"
-              testID="points-back"
-            />
-          }
-        />
+        <BackLink label={t('common.back')} onPress={onBack} testID="points-back" />
+
+        <SectionHeader title={t('points.title')} caption={t('points.caption')} />
 
         <Card tone="sage" padding="lg" testID="points-balance">
           <View style={styles.balanceRow}>

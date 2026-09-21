@@ -1,16 +1,19 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { CHORE_COLUMN_MIN_WIDTH, contentInnerWidth } from '../../design/layout';
 import { spacing } from '../../design/tokens';
 import { Button } from '../../ui/atoms/button';
 import { Skeleton } from '../../ui/atoms/skeleton';
 import { Text } from '../../ui/atoms/text';
 import { uiIcons } from '../../ui/icons/registry';
+import { BackLink } from '../../ui/molecules/back-link';
 import { EmptyState } from '../../ui/molecules/empty-state';
 import { InlineNotice } from '../../ui/molecules/inline-notice';
 import { SectionHeader } from '../../ui/molecules/section-header';
 import { SelectableTile } from '../../ui/molecules/selectable-tile';
 import { Screen } from '../../ui/organisms/screen';
+import { TileGrid } from '../../ui/organisms/tile-grid';
 import type { StickerItem } from './sticker-document';
 import { StickerPreview } from './sticker-preview';
 
@@ -65,25 +68,19 @@ export function StickersView({
   const { t } = useTranslation();
   /**
    * How wide the sheet may be drawn: the content column, which is the window
-   * less `Screen`'s own horizontal padding.
+   * capped at the reading width and less `Screen`'s own horizontal padding.
    *
    * Derived rather than measured with `onLayout`. An A4 page is the tallest
    * thing in the app and it is laid out from this number, so a first frame at
    * zero width is a first frame with no preview in it — and a measurement that
    * never resolves is a preview that never appears at all.
    */
-  const previewWidth = Math.max(0, useWindowDimensions().width - spacing.lg * 2);
+  const previewWidth = contentInnerWidth(useWindowDimensions().width);
 
   return (
     <Screen sprig="olive" testID="screen-stickers">
       <View style={styles.page}>
-        <Button
-          label={t('common.back')}
-          onPress={onBack}
-          variant="ghost"
-          icon={uiIcons.back}
-          testID="stickers-back"
-        />
+        <BackLink label={t('common.back')} onPress={onBack} testID="stickers-back" />
 
         <SectionHeader title={t('stickers.title')} caption={t('stickers.caption')} />
         <Text variant="body" tone="inkSoft">
@@ -144,7 +141,7 @@ export function StickersView({
                   </View>
                 }
               />
-              <View style={styles.grid} testID="stickers-choices">
+              <TileGrid minColumnWidth={CHORE_COLUMN_MIN_WIDTH} testID="stickers-choices">
                 {choices.map((choice, index) => (
                   <SelectableTile
                     key={choice.key}
@@ -156,7 +153,7 @@ export function StickersView({
                     testID={`sticker-choice-${choice.key}`}
                   />
                 ))}
-              </View>
+              </TileGrid>
               <Text variant="caption" testID="stickers-count">
                 {items.length === 0
                   ? t('stickers.emptyTitle')
@@ -214,11 +211,6 @@ const styles = StyleSheet.create({
   headerActions: {
     flexDirection: 'row',
     gap: spacing.xs,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
   },
   preview: {
     alignSelf: 'stretch',

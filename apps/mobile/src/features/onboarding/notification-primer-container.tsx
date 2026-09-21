@@ -52,7 +52,8 @@ export function NotificationPrimerContainer(): ReactElement {
     <Screen sprig="olive" testID="screen-notification-primer">
       <View style={styles.wrapper}>
         <View style={styles.art}>
-          <CatMascot pose="sitting" size={140} />
+          {/* The calico, so the last onboarding step is not the third tabby. */}
+          <CatMascot pose="sitting" cat="calico" size={140} />
         </View>
         <SectionHeader
           title={t('onboarding.notificationsTitle')}

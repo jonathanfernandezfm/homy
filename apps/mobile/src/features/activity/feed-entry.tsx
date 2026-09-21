@@ -16,6 +16,7 @@ export interface FeedKudosModel {
   readonly mine: ReactionEmoji | null;
   readonly canReact: boolean;
   readonly summary: string;
+  readonly addLabel: string;
   readonly openLabel: string;
   readonly closeLabel: string;
   readonly addHint: string;
@@ -126,6 +127,7 @@ export function FeedEntry({
           mine={kudos.mine}
           canReact={kudos.canReact}
           onTap={kudos.onTap}
+          addLabel={kudos.addLabel}
           openLabel={kudos.openLabel}
           closeLabel={kudos.closeLabel}
           addHint={kudos.addHint}

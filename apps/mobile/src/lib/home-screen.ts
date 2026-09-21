@@ -59,6 +59,15 @@ export async function publishShortcuts(items: readonly HomeScreenShortcut[]): Pr
         id: item.id,
         title: item.title,
         ...(item.subtitle === null ? {} : { subtitle: item.subtitle }),
+        /**
+         * A resource name, not a path. Android resolves it against the mipmaps
+         * the `expo-quick-actions` config plugin generated from
+         * `assets/shortcuts/`. iOS gets none: it would read an unknown name as
+         * a template image in the bundle, find nothing, and draw an empty icon
+         * well beside every item — and no `iosIcons` are declared, because a
+         * one-colour template cannot be a painted tile.
+         */
+        ...(Platform.OS === 'android' ? { icon: item.icon } : {}),
         params: { ...item.params },
       })),
     );

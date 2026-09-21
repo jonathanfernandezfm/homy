@@ -278,6 +278,7 @@ export function ActivityContainer(): ReactElement {
             mine,
             canReact: memberId !== null && !isMine,
             summary: kudosCountLabel(t, total),
+            addLabel: t('activity.kudos'),
             openLabel: t('activity.kudosOpen'),
             closeLabel: t('activity.kudosClose'),
             addHint: t('activity.kudosHint'),

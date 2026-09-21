@@ -9,6 +9,7 @@ import { PointsBadge } from '../../ui/atoms/points-badge';
 import { SkeletonLines } from '../../ui/atoms/skeleton';
 import { Text } from '../../ui/atoms/text';
 import { uiIcons } from '../../ui/icons/registry';
+import { BackLink } from '../../ui/molecules/back-link';
 import { EmptyState } from '../../ui/molecules/empty-state';
 import { InlineNotice } from '../../ui/molecules/inline-notice';
 import { SectionHeader } from '../../ui/molecules/section-header';
@@ -74,15 +75,9 @@ export function ChoreDetailView({
   const { t } = useTranslation();
 
   return (
-    <Screen sprig="berry" testID="screen-chore-detail">
+    <Screen sprig="chamomile" testID="screen-chore-detail">
       <View style={styles.page}>
-        <Button
-          label={t('common.back')}
-          onPress={onBack}
-          variant="ghost"
-          icon={uiIcons.back}
-          testID="chore-back"
-        />
+        <BackLink label={t('common.back')} onPress={onBack} testID="chore-back" />
 
         {state === 'loading' ? <SkeletonLines /> : null}
 

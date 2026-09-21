@@ -42,12 +42,12 @@ export const colors = {
 
   /** Highlight; points are always this colour. */
   marigold: '#E39A3B',
-  /** Danger, overdue, and the mascot's bow. */
+  /** Danger and overdue. Also the drawn mascot's bow, before she was painted. */
   terracotta: '#D2573A',
   /**
    * The one that carries words: danger buttons, danger toasts, the selected
    * danger chip, and error text on paper — 4.91:1 both ways. `terracotta`
-   * itself stays exactly as the design drew it, on borders and the bow.
+   * itself stays exactly as the design drew it, on borders.
    */
   terracottaDeep: '#AF4830',
 
@@ -55,7 +55,11 @@ export const colors = {
   inkSoft: '#5C6754',
   inkFaint: '#8E977F',
 
-  /** The mascot's coat. */
+  /**
+   * Near-black. It was the drawn mascot's coat; the painted cats brought their
+   * own fur, so what is left of it is the scanner's surround (`scan-frame.tsx`),
+   * the one place in Homy that wants a colour darker than `ink`.
+   */
   cat: '#1E2320',
 
   /** Hairlines: a warm border rather than a grey one. */

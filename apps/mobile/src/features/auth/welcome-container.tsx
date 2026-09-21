@@ -19,15 +19,27 @@ export function WelcomeContainer(): ReactElement {
   const router = useRouter();
 
   return (
-    <Screen sprig="berry" sprigSide="left" testID="screen-welcome">
+    <Screen sprig="chamomile" sprigSide="left" testID="screen-welcome">
       <View style={styles.wrapper}>
-        <View style={styles.art}>
-          <CatMascot pose="peeking" size={168} />
+        {/*
+         * The mascot and the copy are centred in whatever height is left after
+         * the two doors, rather than stacked at the top: on a tall phone that
+         * was a paragraph of welcome followed by half a screen of blank paper.
+         */}
+        <View style={styles.intro}>
+          <View style={styles.art}>
+            {/*
+             * Both cats, sat together: this is the one screen whose job is to
+             * introduce Homy, and the pair is the brand. Nothing here hangs over
+             * an edge, so the peeking pose had nothing to lean on anyway.
+             */}
+            <CatMascot pose="sitting" cat="both" size={168} />
+          </View>
+          <SectionHeader title={t('auth.welcomeTitle')} caption={t('auth.welcomeCaption')} />
+          <Text variant="body" tone="inkSoft">
+            {t('auth.welcomeBody')}
+          </Text>
         </View>
-        <SectionHeader title={t('auth.welcomeTitle')} caption={t('auth.welcomeCaption')} />
-        <Text variant="body" tone="inkSoft">
-          {t('auth.welcomeBody')}
-        </Text>
         <View style={styles.actions}>
           {/*
            * `router.push` rather than `<Link asChild>`: `Link` clones its child
@@ -60,13 +72,16 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: spacing.xl,
   },
+  intro: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: spacing.xl,
+  },
   art: {
     alignItems: 'center',
-    paddingTop: spacing.xl,
   },
   actions: {
     gap: spacing.md,
-    marginTop: 'auto',
     paddingBottom: spacing.xl,
   },
 });

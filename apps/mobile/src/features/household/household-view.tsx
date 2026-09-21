@@ -190,23 +190,30 @@ export function HouseholdView({
                   {inviteCode}
                 </Text>
               )}
+              {/* Paired actions share the row; see `manage-chores-view`. */}
               <View style={styles.inviteActions}>
-                <Button
-                  label={t('household.copyCode')}
-                  onPress={onCopyCode}
-                  variant="primary"
-                  icon={uiIcons.copy}
-                  disabled={inviteCode === null}
-                  testID="invite-copy"
-                />
-                <Button
-                  label={t('household.share')}
-                  onPress={onShareCode}
-                  variant="secondary"
-                  icon={uiIcons.share}
-                  disabled={inviteCode === null}
-                  testID="invite-share"
-                />
+                <View style={styles.inviteAction}>
+                  <Button
+                    label={t('household.copyCode')}
+                    onPress={onCopyCode}
+                    variant="primary"
+                    icon={uiIcons.copy}
+                    disabled={inviteCode === null}
+                    fullWidth
+                    testID="invite-copy"
+                  />
+                </View>
+                <View style={styles.inviteAction}>
+                  <Button
+                    label={t('household.share')}
+                    onPress={onShareCode}
+                    variant="secondary"
+                    icon={uiIcons.share}
+                    disabled={inviteCode === null}
+                    fullWidth
+                    testID="invite-share"
+                  />
+                </View>
               </View>
               {isOwner ? (
                 <Button
@@ -342,6 +349,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
+  },
+  inviteAction: {
+    flexGrow: 1,
+    flexBasis: 'auto',
+    minWidth: 0,
   },
   exits: {
     gap: spacing.xs,

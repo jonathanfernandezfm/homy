@@ -5,9 +5,9 @@ import { Button } from '../../ui/atoms/button';
 import { PressableScale } from '../../ui/atoms/pressable-scale';
 import { Text } from '../../ui/atoms/text';
 import { TextField } from '../../ui/atoms/text-field';
-import { uiIcons } from '../../ui/icons/registry';
-import { CatMascot, type MascotPose } from '../../ui/illustrations/cat';
+import { CatMascot, type MascotCat, type MascotPose } from '../../ui/illustrations/cat';
 import type { SprigKind } from '../../ui/illustrations/sprigs';
+import { BackLink } from '../../ui/molecules/back-link';
 import { InlineNotice } from '../../ui/molecules/inline-notice';
 import { SectionHeader } from '../../ui/molecules/section-header';
 import { Screen } from '../../ui/organisms/screen';
@@ -27,6 +27,8 @@ export interface AuthFormViewProps {
   readonly title: string;
   readonly caption: string;
   readonly pose?: MascotPose;
+  /** Which cat greets this door, so the two forms are not the same picture. */
+  readonly cat?: MascotCat;
   readonly sprig?: SprigKind;
   /** Omitted on sign-in, where there is no name to give. */
   readonly name?: AuthField;
@@ -59,6 +61,7 @@ export function AuthFormView({
   title,
   caption,
   pose = 'peeking',
+  cat = 'tabby',
   sprig = 'fern',
   name,
   email,
@@ -74,21 +77,13 @@ export function AuthFormView({
   onFooterPress,
   testID,
 }: AuthFormViewProps): ReactElement {
-  const Back = uiIcons.back;
-
   return (
     <Screen sprig={sprig} avoidKeyboard testID={testID}>
       <View style={styles.wrapper}>
         <View style={styles.top}>
-          <Button
-            label={backLabel}
-            onPress={onBack}
-            variant="ghost"
-            icon={Back}
-            accessibilityLabel={backLabel}
-          />
+          <BackLink label={backLabel} onPress={onBack} />
           <View style={styles.art}>
-            <CatMascot pose={pose} size={104} />
+            <CatMascot pose={pose} cat={cat} size={104} />
           </View>
         </View>
 

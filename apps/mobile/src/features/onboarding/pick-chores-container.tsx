@@ -4,6 +4,7 @@ import { Redirect, useRouter } from 'expo-router';
 import { type ReactElement, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
+import { CHORE_COLUMN_MIN_WIDTH } from '../../design/layout';
 import { spacing } from '../../design/tokens';
 import { translateCatalogKey } from '../../lib/i18n/chore-name';
 import { errorMessageForReason } from '../../lib/i18n/errors';
@@ -13,11 +14,12 @@ import { useHouseholdStore } from '../../state/household-store';
 import { Button } from '../../ui/atoms/button';
 import { Divider } from '../../ui/atoms/divider';
 import { Text } from '../../ui/atoms/text';
-import { uiIcons } from '../../ui/icons/registry';
+import { BackLink } from '../../ui/molecules/back-link';
 import { InlineNotice } from '../../ui/molecules/inline-notice';
 import { SectionHeader } from '../../ui/molecules/section-header';
 import { SelectableTile } from '../../ui/molecules/selectable-tile';
 import { Screen } from '../../ui/organisms/screen';
+import { TileGrid } from '../../ui/organisms/tile-grid';
 import { destinationAfterHousehold } from './after-household';
 import { useHouseholdDraftStore } from './draft-store';
 import { defaultSelection, groupCatalogByArea, toggleSelection } from './starter-chores';
@@ -118,13 +120,11 @@ export function PickChoresContainer(): ReactElement {
   if (draft === null) return <Redirect href="/create-household" />;
 
   return (
-    <Screen sprig="berry" testID="screen-pick-chores">
+    <Screen sprig="chamomile" testID="screen-pick-chores">
       <View style={styles.wrapper}>
-        <Button
+        <BackLink
           label={t('common.back')}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/create-household'))}
-          variant="ghost"
-          icon={uiIcons.back}
         />
         <SectionHeader
           title={t('onboarding.pickChoresTitle')}
@@ -139,7 +139,7 @@ export function PickChoresContainer(): ReactElement {
         {groups.map((group) => (
           <View key={group.area} style={styles.group}>
             <Divider label={t(`area.${group.area}`)} />
-            <View style={styles.grid}>
+            <TileGrid minColumnWidth={CHORE_COLUMN_MIN_WIDTH}>
               {group.chores.map((chore) => (
                 <SelectableTile
                   key={chore.key}
@@ -151,7 +151,7 @@ export function PickChoresContainer(): ReactElement {
                   testID={`chore-${chore.key}`}
                 />
               ))}
-            </View>
+            </TileGrid>
           </View>
         ))}
 
@@ -181,11 +181,6 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   group: {
-    gap: spacing.md,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: spacing.md,
   },
   actions: {

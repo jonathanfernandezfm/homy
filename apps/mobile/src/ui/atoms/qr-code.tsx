@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { useMemo } from 'react';
 import { View } from 'react-native';
-import Svg, { G, Path, Rect } from 'react-native-svg';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { colors } from '../../design/tokens';
 import {
   QR_QUIET_ZONE,
@@ -61,11 +61,29 @@ export function QrCode({
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel}
     >
-      <Svg width={size} height={size} viewBox={`0 0 ${symbol.extent} ${symbol.extent}`}>
-        {light === null ? null : <Rect width={symbol.extent} height={symbol.extent} fill={light} />}
-        <G translateX={quietZone} translateY={quietZone}>
-          <Path d={symbol.path} fill={dark} />
-        </G>
+      {/*
+       * The quiet zone is the `viewBox`'s origin, not a translated `<G>`. The
+       * group's `translateX`/`translateY` are react-native-svg's own props and
+       * the web renderer hands them straight to the DOM, where React refuses
+       * them — one console error per sticker, twelve per printed sheet, behind
+       * a dev overlay covering the screen being reviewed. Shifting the frame
+       * instead is plain SVG and draws the same symbol everywhere.
+       */}
+      <Svg
+        width={size}
+        height={size}
+        viewBox={`${-quietZone} ${-quietZone} ${symbol.extent} ${symbol.extent}`}
+      >
+        {light === null ? null : (
+          <Rect
+            x={-quietZone}
+            y={-quietZone}
+            width={symbol.extent}
+            height={symbol.extent}
+            fill={light}
+          />
+        )}
+        <Path d={symbol.path} fill={dark} />
       </Svg>
     </View>
   );

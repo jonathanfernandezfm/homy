@@ -7,6 +7,7 @@ import { Button } from '../../ui/atoms/button';
 import { Text } from '../../ui/atoms/text';
 import { TextField } from '../../ui/atoms/text-field';
 import { uiIcons } from '../../ui/icons/registry';
+import { BackLink } from '../../ui/molecules/back-link';
 import { InlineNotice } from '../../ui/molecules/inline-notice';
 import { SectionHeader } from '../../ui/molecules/section-header';
 import { Screen } from '../../ui/organisms/screen';
@@ -93,10 +94,9 @@ export function ScanContainer(): ReactElement {
       testID="screen-scan"
     >
       <View style={styles.wrapper}>
-        <Button
+        <BackLink
           label={t('common.close')}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-          variant="ghost"
           icon={uiIcons.close}
         />
         <SectionHeader title={t('logging.scanTitle')} caption={t('logging.scanCaption')} />

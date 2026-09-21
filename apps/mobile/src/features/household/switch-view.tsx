@@ -6,6 +6,7 @@ import { Button } from '../../ui/atoms/button';
 import { Chip } from '../../ui/atoms/chip';
 import { Skeleton } from '../../ui/atoms/skeleton';
 import { uiIcons } from '../../ui/icons/registry';
+import { BackLink } from '../../ui/molecules/back-link';
 import { ChoiceCard } from '../../ui/molecules/choice-card';
 import { InlineNotice } from '../../ui/molecules/inline-notice';
 import { ListRow } from '../../ui/molecules/list-row';
@@ -57,6 +58,18 @@ export function SwitchHouseholdView({
   return (
     <Screen sprig="fern" testID="screen-household-switch">
       <View style={styles.page}>
+        {/*
+         * Top left, with the close glyph: this screen is dismissed rather than
+         * popped, but it is still a screen you leave, and one affordance in one
+         * place beats a full-width button at the bottom of a list that scrolls.
+         */}
+        <BackLink
+          label={t('common.close')}
+          onPress={onClose}
+          icon={uiIcons.close}
+          testID="switch-close"
+        />
+
         <SectionHeader
           title={t('household.switchHousehold')}
           caption={t('household.switchCaption')}
@@ -124,16 +137,6 @@ export function SwitchHouseholdView({
             />
           )}
         </View>
-
-        <View style={styles.actions}>
-          <Button
-            label={t('common.close')}
-            onPress={onClose}
-            variant="ghost"
-            fullWidth
-            testID="switch-close"
-          />
-        </View>
       </View>
     </Screen>
   );
@@ -146,10 +149,5 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: spacing.md,
-  },
-  actions: {
-    marginTop: 'auto',
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.lg,
   },
 });

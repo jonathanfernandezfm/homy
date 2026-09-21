@@ -6,6 +6,7 @@ import {
   paginate,
   STICKER_COLUMNS,
   STICKER_GAP_MM,
+  STICKER_NAME_LINES,
   STICKER_ROWS,
   STICKER_SIZE_MM,
   STICKERS_PER_PAGE,
@@ -112,5 +113,16 @@ describe('stickerParts', () => {
     const half = stickerParts(STICKER_SIZE_MM / 2);
 
     expect(half.qr).toBeCloseTo(stickerParts().qr / 2, 10);
+    expect(half.nameFontSize).toBeCloseTo(stickerParts().nameFontSize / 2, 10);
+  });
+
+  it('leaves the caption band room for a whole two-line name', () => {
+    for (const sticker of [20, 40, STICKER_SIZE_MM, 80, 120]) {
+      const parts = stickerParts(sticker);
+
+      // The band is what both renderers clip to, so a name that needs both its
+      // lines must fit inside it rather than bleed past the cut guide.
+      expect(parts.nameLineHeight * STICKER_NAME_LINES).toBeLessThanOrEqual(parts.caption);
+    }
   });
 });

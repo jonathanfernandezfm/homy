@@ -599,7 +599,7 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
   ```dotenv
   # --- API (apps/api) -------------------------------------------------------
   # Required. Compose builds this from POSTGRES_PASSWORD; set it by hand for `pnpm dev:api`.
-  DATABASE_URL=postgres://homy:homy@localhost:5432/homy
+  DATABASE_URL=postgres://homy:homy@localhost:54329/homy
   # Required. At least 32 characters: `openssl rand -base64 32`.
   # NODE_ENV=production refuses the known placeholders (change-me, your-secret, secret, changeit).
   BETTER_AUTH_SECRET=
@@ -937,7 +937,7 @@ Resume recipe: read this file fully, then the spec; `docker compose up -d db`; *
 "still a member of a household this seed did not create" (known issue 8 — T12's preview left
 `tomas-t12@homy.test` in Casa Demo), drop and recreate the database first**:
 `docker compose exec -T db psql -U homy -d postgres -c "DROP DATABASE IF EXISTS homy WITH (FORCE)"` then
-`… -c "CREATE DATABASE homy OWNER homy"`. Then seed with `DATABASE_URL=postgres://homy:homy@localhost:5432/homy
+`… -c "CREATE DATABASE homy OWNER homy"`. Then seed with `DATABASE_URL=postgres://homy:homy@localhost:54329/homy
 BETTER_AUTH_SECRET=<≥32 chars> PUBLIC_URL=http://localhost:3000 SEED_PASSWORD=<≥12 chars>
 pnpm --filter @homy/api seed --reset --allow-existing-users` (users `ana|luis|mia@homy.test`), boot the API
 with the same variables **plus `TRUSTED_ORIGINS=http://localhost:8099`**, and run

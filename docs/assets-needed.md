@@ -1,52 +1,63 @@
-# Assets Homy still needs
+# Homy's artwork: what is in, what is missing
 
-Every image below is either missing or standing in for something. Nothing here blocks the app from
-running; each one is a place where Homy currently falls back to a default, and each is a one-line
-change once the art exists.
+The painted set has landed. Everything below says where a delivered asset lives and what still
+falls back to a default — each remaining gap is a one-line change once the art exists.
 
 Sourcing notes — shops, prices and licences — are in
-[`research/asset-sources.md`](./research/asset-sources.md). The short version: buy or commission,
-describe the look generically (gouache texture, sage and cream, cottage interiors), and never
-prompt an AI tool with a studio or character name.
+[`research/asset-sources.md`](./research/asset-sources.md). The generation prompts that produced
+the current set are in [`asset-prompts-chatgpt.md`](./asset-prompts-chatgpt.md); the earlier,
+tool-agnostic ones are in [`asset-prompts.md`](./asset-prompts.md). The short version, unchanged:
+describe the look generically (gouache texture, sage and cream, cottage interiors) and never prompt
+an AI tool with a studio or character name.
 
-Unless stated otherwise: PNG, sRGB, no embedded colour profile surprises, and no text baked in.
+Unless stated otherwise: PNG, sRGB, and no text baked in.
 
-## Blocking nothing, visible everywhere
+## Where the files live
 
-### 1. App icon
+Three stages, and only the last one ships:
 
-- **Missing entirely.** There is no `apps/mobile/assets/` directory, so builds ship Expo's default
-  icon.
-- **File:** `apps/mobile/assets/icon.png` — 1024 × 1024, square, **no transparency** (iOS rejects
-  it and Android flattens it onto white).
-- **Plugs in:** `apps/mobile/app.config.ts` → `icon: './assets/icon.png'`.
+| Stage | Path | What it is |
+|---|---|---|
+| Originals | `assets/originals/` | The 25 untouched downloads. Seven are contact sheets holding several subjects; one came with a fake transparency checkerboard painted in, which the script keys out. |
+| Masters | `assets/masters/<category>/` | One subject per file, native resolution, alpha cleaned. |
+| App assets | `apps/mobile/assets/` | Generated, app-ready: the exact sizes and paddings each surface wants. |
 
-### 2. Android adaptive icon foreground
+`python scripts/build-assets.py` regenerates masters and app assets from the originals, deleting
+both folders first — so new art goes in `originals/` and gets a row in the script's `SHEETS` or
+`SINGLES` table, never straight into `masters/`.
 
-- **Missing.** `app.config.ts` already sets `android.adaptiveIcon.backgroundColor: '#E4ECCB'`; only
-  the foreground is absent.
-- **File:** `apps/mobile/assets/adaptive-icon.png` — 1024 × 1024, transparent background. Keep the
-  artwork inside the central 66 % — Android masks the rest to whatever shape the launcher uses.
-- **Plugs in:** `app.config.ts` → `android.adaptiveIcon.foregroundImage`.
+Four masters have no icon key to belong to and are kept for whenever one appears:
+`assets/masters/chore-icons/extra/` holds `laundry-basket`, `spray-bottle`, `plant` and
+`watering-can-teal`.
 
-### 3. Splash image
+## Delivered
 
-- **Missing.** The splash is currently the paper colour `#F7F1DF` and nothing else.
-- **File:** `apps/mobile/assets/splash.png` — transparent background. The plugin is configured with
-  `imageWidth: 180`, so the image is drawn 180 dp wide: supply at least 540 px wide (3×) and
-  preferably 720 px (4×), height to match the artwork.
-- **Plugs in:** `app.config.ts` → the `expo-splash-screen` plugin's `image` option, beside the
-  `backgroundColor` and `imageWidth` already there.
+- **App icon** — `icon.png` 1024 × 1024, opaque (`app.config.ts` → `icon`).
+- **Android adaptive icon** — `adaptive-icon.png` 1024 × 1024, transparent and feathered at the
+  edges so it dissolves into `backgroundColor: '#DDE4BF'`, which is the backdrop it was painted
+  against. Changing one without the other shows a seam under a circular mask.
+- **Splash** — `splash.png`, 720 px wide, transparent, roughly 1.36 : 1. Drawn at
+  `imageWidth: 210` on paper `#F7F1DF`.
+- **Web favicon** — `favicon.png` 48 × 48 (`web.favicon`).
+- **Chore icons** — `chore-icons/<icon-key>.png`, 256 × 256, transparent, for all 36
+  `ICON_KEYS`. `ui/icons/registry.ts` maps each key to its painted file (a key may still fall back
+  to a Phosphor glyph if the domain ever grows one before its art exists); `IconTile` draws
+  painted art larger than a glyph and sets it on a paper plate on the darkest tile tint.
+- **Mascots** — `mascots/*.png`, 512 px squares, subject bottom-aligned and filling its longest
+  side, so a pose draws `size` × `size`: `tabby-sitting`, `calico-sitting`,
+  `both-sitting`, `tabby-sitting-content`, `calico-sitting-content`, `tabby-peeking`,
+  `calico-sleeping`. `ui/illustrations/cat.tsx` resolves pose × cat, repeating a file wherever the
+  pair does not exist.
+- **Botanical sprigs** — `botanicals/*.png`, trimmed, 512 px on the long side, upright stems:
+  `sprig`, `eucalyptus`, `lavender`, `fern`, `olive`, `chamomile`.
+- **Launcher shortcut icons** — `shortcuts/{scan,chore-1,chore-2,chore-3}.png`, 432 × 432,
+  transparent, art inside the central 62 %. The `expo-quick-actions` plugin generates one adaptive
+  mipmap per `androidIcons` key over paper `#F7F1DF`, and the items published at runtime name those
+  keys (`features/homescreen/shortcut-items.ts`).
 
-### 4. Web favicon
+## Still needed
 
-- **Missing.** The web export (`expo export --platform web`, and the local preview) has no icon.
-- **File:** `apps/mobile/assets/favicon.png` — 48 × 48.
-- **Plugs in:** `app.config.ts` → `web.favicon`.
-
-## The three the task ledger asks for by name
-
-### 5. Notification status-bar icon (Android)
+### 1. Notification status-bar icon (Android)
 
 - **Missing.** Deliberately not configured: Android draws the small icon as a **silhouette**, so
   pointing the plugin at a coloured app icon turns every notification into a grey square. Without
@@ -56,7 +67,7 @@ Unless stated otherwise: PNG, sRGB, no embedded colour profile surprises, and no
 - **Plugs in:** `app.config.ts` → the `expo-notifications` plugin's `icon` option, beside the
   `color: '#5B7035'` and `defaultChannel: 'default'` already there.
 
-### 6. Widget preview image
+### 2. Widget preview image
 
 - **Missing.** Android's widget picker falls back to rendering the widget itself, which is honest
   but gives it no showcase.
@@ -67,53 +78,33 @@ Unless stated otherwise: PNG, sRGB, no embedded colour profile surprises, and no
 - **Plugs in:** `app.config.ts` → the `react-native-android-widget` plugin's widget entry, as
   `previewImage`, beside `name: 'QuickLog'`.
 
-### 7. Quick-action (launcher shortcut) icons
+### 3. iOS quick-action icons, if iOS ever happens
 
-- **Missing.** Four entries — "Scan a sticker" plus three favourite chores — all show the app icon
-  in the long-press menu.
-- **Files:** `apps/mobile/assets/shortcuts/scan.png` and one per generic chore slot. Android draws
-  shortcut icons adaptive-style: 108 dp foreground, so 432 × 432 at 4×, transparent, artwork inside
-  the central 66 %.
-- **Plugs in:** `app.config.ts` → the `expo-quick-actions` plugin's `androidIcons` option (and
-  `iosIcons` if iOS ever happens). Note that the chore entries are published **at runtime** from
-  `src/lib/home-screen.ts`, because Android cannot declare shortcuts with a complex intent
-  statically — the plugin only carries the icons.
+iOS renders a quick-action image as a **template** — one flat colour — so a gouache tile cannot
+become one. The launcher menu would want its own silhouette set before `iosIcons` is worth
+declaring; until then iOS uses its built-in symbols.
 
-## Painted chore icons — the one that changes behaviour
+### 4. Extra mascot poses (optional)
 
-Chore icons are currently `phosphor-react-native` components: line-art React components, recorded
-since the design work as placeholders for painted tiles. Being components rather than images has
-consequences in two places where there is no React tree to render into:
+`ui/illustrations/cat.tsx` repeats a file wherever a pose × cat pair was never painted. The gaps:
+`calico-peeking` and `both-peeking` (every peeking screen is the tabby), `tabby-sleeping` (every
+empty state is the calico), and a pair with its eyes open (`both-sitting` has them closed, so
+Welcome shows the happy pair).
 
-- **The printed sticker sheet** carries the QR symbol and the chore name, **no icon**. A standalone
-  print document cannot render a React component, and drawing an icon in the on-screen preview but
-  not on paper would make the preview lie.
-- **The widget tiles** carry name and points on tinted backgrounds, **no icon**. A widget is
-  `RemoteViews`; it can draw an image, not a component.
+## Still an owner decision
 
-Supplying images closes both at once.
+**Whether the printed sticker and the widget tiles should carry a chore icon.** Painted files
+remove the technical objection that stood in the way — a print document and a `RemoteViews` widget
+can both draw an image where neither could draw a React component — so this is now a taste and
+cost question rather than a blocked one. Nothing has changed in either place:
 
-- **What:** one image per icon key — **36 in total**: 24 catalog icons (`dishes`, `cooking-pot`,
-  `fridge`, `table`, `trash`, `washing-machine`, `hanger`, `iron`, `broom`, `vacuum`, `mop`,
-  `duster`, `window`, `bed`, `toilet`, `shower`, `watering-can`, `recycling`, `lawn`, `pet-bowl`,
-  `dog-walk`, `litter-box`, `groceries`, `mailbox`) and 12 generic ones offered for custom chores
-  (`sparkle`, `leaf`, `heart`, `star`, `box`, `car`, `baby`, `book`, `wrench`, `lightbulb`,
-  `bottle`, `cat`). The list is `ICON_KEYS` in `packages/domain/src/catalog.ts`.
-- **Files:** `apps/mobile/assets/chore-icons/<icon-key>.png`, 512 × 512, transparent, one visual
-  weight across the whole set. Same palette as the app: sage `#5B7035`, teal `#367274`, terracotta
-  `#AF4830`, paper `#F7F1DF`.
-- **Plugs in:** the icon component used by the tiles, the sticker document
-  (`src/features/stickers/sticker-document.ts`) and the widget view model
-  (`src/features/homescreen/widget-view-model.ts`). The sticker document embeds images as data
-  URIs, so it wants them small — a 128 × 128 variant per icon would keep a 15-sticker A4 sheet
-  reasonable.
+- **The printed sticker sheet** carries the QR symbol and the chore name, **no icon**. Adding one
+  means embedding a data URI per sticker in `features/stickers/sticker-document.ts`, which wants a
+  small variant (a 128 × 128 per icon would keep a 15-sticker A4 sheet reasonable), and it costs
+  colour ink on a sheet that currently prints cleanly in one.
+- **The widget tiles** carry name and points on tinted backgrounds, **no icon**. A widget draws
+  Android drawables, not bundled JavaScript assets, so the 36 icons would have to be generated into
+  `res/drawable` — a config-plugin change, not a view-model one
+  (`features/homescreen/widget-view-model.ts`).
 
-**Open owner question, not guessed:** whether the printed sticker should carry an icon at all. The
-alternative is to ship as it is — QR plus name, which is legible and prints cleanly in one colour.
-
-## Decorative art already in the app
-
-The mascot and the botanical sprigs are hand-written SVG components, not placeholders for files.
-They were never judged at full resolution on a device. If they are to be replaced by painted
-artwork, that is a design decision rather than a missing asset, and the shopping list in
-[`research/asset-sources.md`](./research/asset-sources.md) covers it.
+Shipping both as they are is a fine answer.

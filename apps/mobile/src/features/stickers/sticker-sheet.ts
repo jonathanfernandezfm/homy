@@ -140,16 +140,38 @@ export interface StickerParts {
   readonly padding: number;
   /** Height reserved for the icon and the chore's name, in mm. */
   readonly caption: number;
+  /** Type size of the chore's name, in mm. */
+  readonly nameFontSize: number;
+  /** One line of that name, in mm. */
+  readonly nameLineHeight: number;
 }
+
+/** A name longer than this wraps; longer than two lines it is elided. */
+export const STICKER_NAME_LINES = 2;
 
 /**
  * How a 60 mm square is divided up. The QR takes what is left after the
  * caption, because the symbol is the only part that has to survive a phone
  * camera at arm's length: a name that wraps to two lines is still readable at
  * 4 mm, a QR that lost 4 mm is a QR that needs a second try.
+ *
+ * The type size belongs here rather than in either renderer. The print document
+ * and the on-screen preview are meant to be the same sheet at two scales, and
+ * the preview drawing the name in the *app's* 12 px caption instead of the
+ * sheet's own 4.5 mm is exactly how "Lavar los platos" ended up with its second
+ * line sliced off by the cut line. `stickerParts` is now the only place either
+ * of them can learn how big a name is, and the caption band is wide enough for
+ * `STICKER_NAME_LINES` of it by construction (`test/sticker-sheet.test.ts`).
  */
 export function stickerParts(sticker: number = STICKER_SIZE_MM): StickerParts {
   const padding = sticker * 0.08;
   const caption = sticker * 0.22;
-  return { qr: sticker - padding * 2 - caption, padding, caption };
+  const nameFontSize = sticker * 0.075;
+  return {
+    qr: sticker - padding * 2 - caption,
+    padding,
+    caption,
+    nameFontSize,
+    nameLineHeight: nameFontSize * 1.1,
+  };
 }

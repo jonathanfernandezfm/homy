@@ -34,6 +34,41 @@ const easProjectId = process.env.EAS_PROJECT_ID;
 const easOwner = process.env.EXPO_OWNER;
 
 /**
+ * The launcher shortcut icons, by the name the runtime addresses them with.
+ *
+ * `expo-quick-actions` turns each key into an Android adaptive mipmap resource
+ * of that exact name, and `ShortcutInfo` then resolves the `icon` string on a
+ * published item through `Resources.getIdentifier(icon, "drawable"|"mipmap")` —
+ * so these keys *are* Android resource names and have to stay lowercase
+ * `[a-z0-9_]`. `features/homescreen/shortcut-items.ts` writes the same four
+ * strings on the items it publishes, and `test/shortcut-items.test.ts` holds
+ * the two lists together the way `test/widget-config.test.ts` does for the
+ * widget's name.
+ *
+ * `backgroundColor` is the paper the art was painted against: the shortcut
+ * icons are drawn adaptive-style, exactly like the app icon, so the plugin
+ * needs the plate under the transparent foreground.
+ */
+const shortcutIcons = {
+  shortcut_scan: {
+    foregroundImage: './assets/shortcuts/scan.png',
+    backgroundColor: '#F7F1DF',
+  },
+  shortcut_chore_1: {
+    foregroundImage: './assets/shortcuts/chore-1.png',
+    backgroundColor: '#F7F1DF',
+  },
+  shortcut_chore_2: {
+    foregroundImage: './assets/shortcuts/chore-2.png',
+    backgroundColor: '#F7F1DF',
+  },
+  shortcut_chore_3: {
+    foregroundImage: './assets/shortcuts/chore-3.png',
+    backgroundColor: '#F7F1DF',
+  },
+};
+
+/**
  * The Android home-screen widget (spec §6, "Widgets & shortcuts").
  *
  * A 2×2 "Quick log" of up to four chores, each tile an `OPEN_URI` click to
@@ -82,6 +117,9 @@ const config: ExpoConfig = {
   // `homy://q/<token>` (spec §3.1, `parseQrPayload`).
   scheme: 'homy',
   userInterfaceStyle: 'light',
+  // Opaque and square, which is what iOS requires and what Android flattens a
+  // transparent icon onto anyway.
+  icon: './assets/icon.png',
   // Paper, so a cold start does not flash white before the first screen paints.
   backgroundColor: '#F7F1DF',
   // No `newArchEnabled`: from SDK 57 the New Architecture is the only
@@ -95,7 +133,16 @@ const config: ExpoConfig = {
   android: {
     // Placeholder: replace with your own package name before building.
     package: 'dev.homy.app',
-    adaptiveIcon: { backgroundColor: '#E4ECCB' },
+    /**
+     * `#DDE4BF` is not a token: it is the backdrop the icon itself was painted
+     * on. The foreground is feathered at its edges so it dissolves into exactly
+     * that colour, which is what lets the launcher mask the icon to a circle, a
+     * squircle or a rounded square without ever cutting a hard edge.
+     */
+    adaptiveIcon: {
+      foregroundImage: './assets/adaptive-icon.png',
+      backgroundColor: '#DDE4BF',
+    },
     // The sticker URL form of the same link, so a phone camera pointed at a
     // sticker offers Homy instead of a browser — and the widget/shortcut form
     // beside it, `homy://log/<choreId>?source=widget`. Two hosts rather than
@@ -117,6 +164,7 @@ const config: ExpoConfig = {
   web: {
     bundler: 'metro',
     output: 'static',
+    favicon: './assets/favicon.png',
   },
   plugins: [
     'expo-router',
@@ -183,7 +231,15 @@ const config: ExpoConfig = {
       {
         backgroundColor: '#F7F1DF',
         resizeMode: 'contain',
-        imageWidth: 180,
+        /**
+         * The splash art is two cats among foliage at roughly 1.36 : 1, not a
+         * mark: at the 180 dp a logo would want, it drew 133 dp tall and read as
+         * a thumbnail floating in paper. 210 dp gives it about 155 dp of height,
+         * which is where the two cats become legible while the paper around them
+         * still frames the moment rather than merely surrounding it.
+         */
+        imageWidth: 210,
+        image: './assets/splash.png',
       },
     ],
     // Declares the `AppWidgetProvider`, its `appwidget-provider` XML and the
@@ -196,12 +252,13 @@ const config: ExpoConfig = {
      * statically at all, because they do not support a complex intent, so
      * Homy's four are published at runtime from `lib/home-screen.ts`.
      *
-     * No `androidIcons`/`iosIcons` are named for the same reason the
-     * notification icon above is not: they want image assets that do not exist
-     * yet (`docs/assets-needed.md`). Without them the launcher uses the app
-     * icon, which is plain but not wrong.
+     * `androidIcons` carries the four painted ones (`shortcutIcons` above), and
+     * the runtime items name them by key. No `iosIcons`: iOS quick actions take
+     * a template image — a single-colour silhouette — and a full-colour gouache
+     * tile is the one thing that cannot become one, so iOS keeps its built-in
+     * symbols until a flat set exists (`docs/assets-needed.md`).
      */
-    'expo-quick-actions',
+    ['expo-quick-actions', { androidIcons: shortcutIcons }],
   ],
   experiments: {
     typedRoutes: true,

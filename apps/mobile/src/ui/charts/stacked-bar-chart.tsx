@@ -122,16 +122,25 @@ export function StackedBarChart({
             )),
           )}
 
-          {labelIndexes.map((index) => {
+          {labelIndexes.map((index, position) => {
             const column = columns[index];
             const label = bucketLabels[index];
             if (column === undefined || label === undefined) return null;
+            /*
+             * The outermost labels hang off their own column rather than being
+             * centred under it: a date centred on the first bar starts half a
+             * word to the left of the plot and the card clips it, which is how
+             * "31 Aug" became ": Aug". Anchoring them to the plot's own edges
+             * keeps every label inside the frame at every width.
+             */
+            const first = position === 0;
+            const last = position === labelIndexes.length - 1;
             return (
               <SvgText
                 key={column.key}
-                x={column.x + column.width / 2}
+                x={first ? 0 : last ? plotWidth : column.x + column.width / 2}
                 y={height + AXIS_ROW_HEIGHT - 4}
-                textAnchor="middle"
+                textAnchor={first ? 'start' : last ? 'end' : 'middle'}
                 fontSize={TICK_FONT_SIZE}
                 fontFamily={fontFamilies.body}
                 fill={colors.inkSoft}

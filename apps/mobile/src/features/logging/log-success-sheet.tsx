@@ -229,7 +229,13 @@ function DoneBody({
     <View style={styles.block} testID="log-success">
       <View style={styles.art}>
         <SuccessLeaves />
-        <CatMascot pose="sitting" size={120} />
+        {/*
+         * The eyes-closed painting: this is the one moment in the product that
+         * is *about* being pleased with you. The tabby, because the pending
+         * state above peeks in as the tabby and the sheet should not swap cats
+         * between the tap and the answer.
+         */}
+        <CatMascot pose="happy" size={120} />
       </View>
 
       <View style={styles.centered}>

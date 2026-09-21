@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { borderWidth, colors, radius, spacing, type TileSize, tileSize } from '../../design/tokens';
+import type { TileSize } from '../../design/tokens';
+import { borderWidth, colors, lineHeight, radius, spacing } from '../../design/tokens';
 import { IconTile } from '../atoms/icon-tile';
 import { Text } from '../atoms/text';
 import { uiIcons } from '../icons/registry';
@@ -21,6 +22,9 @@ export interface SelectableTileProps {
 
 const CHECK_SIZE = 24;
 
+/** As on the quick-log tile: both lines are reserved so a row is one height. */
+const CAPTION_LINES = 2;
+
 /**
  * A chore tile that can be ticked: the squircle from the quick-log grid, a name
  * under it, and a small forest check in the corner when it is chosen.
@@ -30,6 +34,10 @@ const CHECK_SIZE = 24;
  * five that are theirs. The check badge carries the state visually; the
  * accessibility state carries it for a screen reader, so the tick is never the
  * only signal.
+ *
+ * Like its quick-log sibling it takes no width of its own — `TileGrid` owns the
+ * tracks — and reserves both caption lines, so a row of five tiles is one row
+ * rather than five differently tall ones.
  */
 export function SelectableTile({
   iconKey,
@@ -44,7 +52,7 @@ export function SelectableTile({
   const Check = uiIcons.check;
 
   return (
-    <View style={[styles.wrapper, { width: tileSize[size] + spacing.md }]}>
+    <View style={styles.wrapper}>
       <View>
         <IconTile
           iconKey={iconKey}
@@ -71,16 +79,18 @@ export function SelectableTile({
        * as its label, and a chore read twice per tile makes a grid of twenty
        * unbearable to listen to.
        */}
-      <Text
-        variant="caption"
-        align="center"
-        tone={selected ? 'forest' : 'inkSoft'}
-        numberOfLines={2}
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-      >
-        {label}
-      </Text>
+      <View style={styles.label}>
+        <Text
+          variant="caption"
+          align="center"
+          tone={selected ? 'forest' : 'inkSoft'}
+          numberOfLines={CAPTION_LINES}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        >
+          {label}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -89,6 +99,15 @@ const styles = StyleSheet.create({
   wrapper: {
     alignItems: 'center',
     gap: spacing.xs,
+  },
+  label: {
+    alignSelf: 'stretch',
+    // Hung from the tile, as on the quick-log grid: the gap under a squircle is
+    // the same on every tile, and only the unused second line varies. Reserved
+    // with `minHeight` so a larger OS type scale lengthens the box instead of
+    // cutting the name in half.
+    justifyContent: 'flex-start',
+    minHeight: lineHeight.xs * CAPTION_LINES,
   },
   badge: {
     position: 'absolute',
