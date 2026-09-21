@@ -6,7 +6,7 @@ import { QUICK_LOG_WIDGET_NAME } from '../features/homescreen/widget-name';
 import type { ChosenShortcut, HomeScreenShortcut, Unsubscribe } from './home-screen-types';
 
 /**
- * The two surfaces Homy puts outside itself: the Android home-screen widget and
+ * The two surfaces Hofy puts outside itself: the Android home-screen widget and
  * the long-press menu on the app icon (spec §6).
  *
  * The native half. Its mirror, `home-screen.web.ts`, exports the same names and

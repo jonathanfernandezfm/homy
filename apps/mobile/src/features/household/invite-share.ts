@@ -1,4 +1,4 @@
-import { formatInviteCode } from '@homy/domain';
+import { formatInviteCode } from '@hofy/domain';
 import type { TFunction } from 'i18next';
 
 /**

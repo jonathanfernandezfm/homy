@@ -4,14 +4,14 @@ import { DEFAULT_INTENT_PATH, resolveNativeIntent } from '../src/lib/native-inte
 const TOKEN = 'a1B2c3D4e5F6g7H8';
 
 /**
- * This is a security boundary, not a convenience: registering `homy://` hands
+ * This is a security boundary, not a convenience: registering `hofy://` hands
  * every app and web page on the device the ability to name an in-app route. The
  * cases below are written as "what a hostile URL gets", because that is what the
  * filter is for.
  */
 describe('resolveNativeIntent', () => {
   it('opens a sticker, which is the one screen an outside URL may reach', () => {
-    expect(resolveNativeIntent(`homy://q/${TOKEN}`)).toEqual({
+    expect(resolveNativeIntent(`hofy://q/${TOKEN}`)).toEqual({
       kind: 'qr',
       path: `/q/${TOKEN}?source=qr`,
     });
@@ -25,7 +25,7 @@ describe('resolveNativeIntent', () => {
   });
 
   it('keeps the attribution only the operating system can claim', () => {
-    expect(resolveNativeIntent(`homy://q/${TOKEN}?source=widget`).path).toBe(
+    expect(resolveNativeIntent(`hofy://q/${TOKEN}?source=widget`).path).toBe(
       `/q/${TOKEN}?source=widget`,
     );
     // An https URL is a plain link whatever its query says.
@@ -36,15 +36,15 @@ describe('resolveNativeIntent', () => {
 
   it('sends every other in-app route to the default', () => {
     const hostile = [
-      'homy://stickers',
-      'homy://settings/profile',
-      'homy://household/switch',
-      'homy://_design',
-      'homy://chore/abc/edit',
-      'homy://(tabs)/household',
-      `homy://q/${TOKEN}/../../settings/profile`,
-      `homy://q/${TOKEN}extra-characters-that-make-it-too-long-to-be-a-token-at-all-really`,
-      'homy://q/short',
+      'hofy://stickers',
+      'hofy://settings/profile',
+      'hofy://household/switch',
+      'hofy://_design',
+      'hofy://chore/abc/edit',
+      'hofy://(tabs)/household',
+      `hofy://q/${TOKEN}/../../settings/profile`,
+      `hofy://q/${TOKEN}extra-characters-that-make-it-too-long-to-be-a-token-at-all-really`,
+      'hofy://q/short',
       'https://casa.example.org/settings/profile',
     ];
 
@@ -57,7 +57,7 @@ describe('resolveNativeIntent', () => {
   });
 
   it('sends a launch that is not a deep link at all to the default', () => {
-    expect(resolveNativeIntent('homy://').kind).toBe('default');
+    expect(resolveNativeIntent('hofy://').kind).toBe('default');
     expect(resolveNativeIntent('exp://192.168.1.5:8081').kind).toBe('default');
     expect(resolveNativeIntent('/').kind).toBe('default');
   });
@@ -67,7 +67,7 @@ describe('resolveNativeIntent', () => {
     expect(resolveNativeIntent(undefined).kind).toBe('default');
     expect(resolveNativeIntent('').kind).toBe('default');
     expect(resolveNativeIntent('   ').kind).toBe('default');
-    expect(resolveNativeIntent(`homy://q/${TOKEN}?source=%`).kind).toBe('qr');
+    expect(resolveNativeIntent(`hofy://q/${TOKEN}?source=%`).kind).toBe('qr');
     expect(resolveNativeIntent('%%%').kind).toBe('default');
     expect(resolveNativeIntent(`${'/'.repeat(5_000)}q/${TOKEN}`).kind).toBe('qr');
   });
@@ -89,12 +89,12 @@ describe('resolveNativeIntent', () => {
   });
 
   it('forgives the whitespace an operating system pads a URL with', () => {
-    expect(resolveNativeIntent(`  homy://q/${TOKEN}  `).path).toBe(`/q/${TOKEN}?source=qr`);
+    expect(resolveNativeIntent(`  hofy://q/${TOKEN}  `).path).toBe(`/q/${TOKEN}?source=qr`);
   });
 });
 
 /**
- * The second shape, added with the Android widget: `homy://log/<choreId>
+ * The second shape, added with the Android widget: `hofy://log/<choreId>
  * ?source=widget`. It is narrower than the sticker one on every axis — one
  * scheme, one host, an id that has to look like an id, and an attribution that
  * has to be spelled out — because unlike a sticker it exists nowhere but in
@@ -104,7 +104,7 @@ describe('resolveNativeIntent, widget and quick-action links', () => {
   const CHORE = '0199f4c2-8a1e-7c31-9a2b-2f1d3e4a5b6c';
 
   it('opens the one chore a widget tile names', () => {
-    expect(resolveNativeIntent(`homy://log/${CHORE}?source=widget`)).toEqual({
+    expect(resolveNativeIntent(`hofy://log/${CHORE}?source=widget`)).toEqual({
       kind: 'chore',
       path: `/log/${CHORE}?source=widget`,
     });
@@ -122,23 +122,23 @@ describe('resolveNativeIntent, widget and quick-action links', () => {
   it('refuses everything that is not exactly that', () => {
     const hostile = [
       // No attribution, or one the app never writes for this shape.
-      `homy://log/${CHORE}`,
-      `homy://log/${CHORE}?source=app`,
-      `homy://log/${CHORE}?source=qr`,
-      `homy://log/${CHORE}?source=link`,
+      `hofy://log/${CHORE}`,
+      `hofy://log/${CHORE}?source=app`,
+      `hofy://log/${CHORE}?source=qr`,
+      `hofy://log/${CHORE}?source=link`,
       // A web page may not claim it: there is no printed twin of a widget tile.
       `https://casa.example.org/log/${CHORE}?source=widget`,
       `https://evil.example/--/log/${CHORE}?source=widget`,
       // Not an id.
-      'homy://log/?source=widget',
-      'homy://log?source=widget',
-      `homy://log/${CHORE}/../../settings/profile?source=widget`,
-      'homy://log/a%2Fb?source=widget',
-      'homy://log/a b?source=widget',
-      `homy://log/${'x'.repeat(200)}?source=widget`,
+      'hofy://log/?source=widget',
+      'hofy://log?source=widget',
+      `hofy://log/${CHORE}/../../settings/profile?source=widget`,
+      'hofy://log/a%2Fb?source=widget',
+      'hofy://log/a b?source=widget',
+      `hofy://log/${'x'.repeat(200)}?source=widget`,
       // Not this shape at all.
-      'homy://logs/abc?source=widget',
-      'homy://log/abc/extra?source=widget',
+      'hofy://logs/abc?source=widget',
+      'hofy://log/abc/extra?source=widget',
     ];
 
     for (const url of hostile) {
@@ -150,13 +150,13 @@ describe('resolveNativeIntent, widget and quick-action links', () => {
   });
 
   it('reads the attribution only from the top level, not out of a nested value', () => {
-    expect(resolveNativeIntent(`homy://log/${CHORE}?next=%3Fsource%3Dwidget`).kind).toBe('default');
-    expect(resolveNativeIntent(`homy://log/${CHORE}?source=widget#source=app`).kind).toBe('chore');
+    expect(resolveNativeIntent(`hofy://log/${CHORE}?next=%3Fsource%3Dwidget`).kind).toBe('default');
+    expect(resolveNativeIntent(`hofy://log/${CHORE}?source=widget#source=app`).kind).toBe('chore');
   });
 
   it('never reads a sticker token as a chore id, or the other way round', () => {
-    expect(resolveNativeIntent(`homy://q/${TOKEN}?source=widget`).kind).toBe('qr');
-    expect(resolveNativeIntent(`homy://log/${TOKEN}?source=widget`).kind).toBe('chore');
+    expect(resolveNativeIntent(`hofy://q/${TOKEN}?source=widget`).kind).toBe('qr');
+    expect(resolveNativeIntent(`hofy://log/${TOKEN}?source=widget`).kind).toBe('chore');
   });
 });
 
@@ -215,8 +215,8 @@ describe('resolveNativeIntent, tightened', () => {
     for (const url of [
       'exp://192.168.1.5:8081/--/settings/profile',
       'exp://192.168.1.5:8081/--/',
-      'homy://q/',
-      'homy:q/short',
+      'hofy://q/',
+      'hofy:q/short',
       'mailto:someone@example.org',
       'javascript:alert(1)',
     ]) {

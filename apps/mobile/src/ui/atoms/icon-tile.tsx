@@ -46,7 +46,7 @@ const VECTOR_RATIO = 0.46;
 const PAINTED_RATIO = 0.62;
 
 /**
- * The squircle a chore lives in — the single most repeated shape in Homy
+ * The squircle a chore lives in — the single most repeated shape in Hofy
  * (spec §6). Tints alternate across a grid so a wall of them reads as a painted
  * set; the darkest tint flips its icon to paper so contrast holds.
  *

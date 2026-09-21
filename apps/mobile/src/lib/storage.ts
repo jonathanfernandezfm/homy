@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /**
- * Everything Homy remembers between launches that is *not* a secret: the active
+ * Everything Hofy remembers between launches that is *not* a secret: the active
  * household, the language somebody picked, whether they have seen the
  * notification primer. Session tokens go through `expo-secure-store` instead
  * (see `auth-client.ts`).
@@ -10,7 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * remembers the same things a device does.
  */
 
-const PREFIX = 'homy.';
+const PREFIX = 'hofy.';
 
 export type StorageKey =
   | 'activeHouseholdId'

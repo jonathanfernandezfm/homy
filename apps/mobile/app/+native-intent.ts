@@ -3,7 +3,7 @@ import { DEFAULT_INTENT_PATH, resolveNativeIntent } from '../src/lib/native-inte
 /**
  * The door every URL from outside the app comes through (expo-router's
  * `NativeIntent`): the sticker camera, the Android widget, an app-icon quick
- * action, a chat message, a web page — anything that can open `homy://`.
+ * action, a chat message, a web page — anything that can open `hofy://`.
  *
  * It is a route file, so it stays thin. The decision is
  * `src/lib/native-intent.ts`, which is pure and unit tested, because "which URLs

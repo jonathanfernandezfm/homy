@@ -12,7 +12,7 @@ import {
 } from './guards.js';
 import { type SeedReport, seedDemoHousehold } from './seed-demo.js';
 
-export const SEED_USAGE = 'Usage: pnpm --filter @homy/api seed [--reset] [--allow-existing-users]';
+export const SEED_USAGE = 'Usage: pnpm --filter @hofy/api seed [--reset] [--allow-existing-users]';
 
 export interface SeedArgs {
   /** Deletes an existing demo first; without it an existing one is refused. */

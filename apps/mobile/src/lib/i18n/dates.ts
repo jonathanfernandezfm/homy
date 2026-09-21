@@ -1,4 +1,4 @@
-import { diffDays, isoWeekday, type LocalDate, partsOf } from '@homy/domain';
+import { diffDays, isoWeekday, type LocalDate, partsOf } from '@hofy/domain';
 import type { TFunction } from 'i18next';
 
 /**

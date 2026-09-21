@@ -1,6 +1,6 @@
-# Self-hosting Homy
+# Self-hosting Hofy
 
-This guide runs the Homy API and its database on one machine with Docker, for one household or a
+This guide runs the Hofy API and its database on one machine with Docker, for one household or a
 few. Everything here was run against the repository as it stands; no command is invented.
 
 The mobile app is a separate build — see [`building-mobile.md`](./building-mobile.md).
@@ -18,8 +18,8 @@ You do not need Node.js or pnpm on the server. The image builds them in.
 ## Quick start
 
 ```sh
-git clone <your fork of this repository> homy
-cd homy
+git clone <your fork of this repository> hofy
+cd hofy
 ```
 
 Create a `.env` file next to `docker-compose.prod.yml`. Compose reads it automatically, and it is
@@ -69,11 +69,11 @@ starts anything and names the variable. There is no fallback value for any of th
 is to print the stickers again. Set it to the address people and phones actually use **before** you
 print anything:
 
-| How people reach Homy | `PUBLIC_URL` |
+| How people reach Hofy | `PUBLIC_URL` |
 |---|---|
 | Only from the server, while you try it out | `http://localhost:3000` |
 | From phones on the same Wi-Fi | `http://192.168.1.10:3000` — the server's LAN address, and set `API_BIND=0.0.0.0` |
-| From anywhere, through a reverse proxy | `https://homy.example.org` |
+| From anywhere, through a reverse proxy | `https://hofy.example.org` |
 
 It is also the base URL better-auth signs into session cookies, so it has to match where the
 browser or app actually is, not just resolve.
@@ -85,8 +85,8 @@ browser or app actually is, not just resolve.
   `PUBLIC_URL` carrying that LAN address, and read the TLS section first.
 - The database is **not** published at all. It is reachable from the `api` container over the
   Compose network and from your shell through `docker compose … exec db`.
-- The Compose project is named `homy-prod`, so it never collides with the development database in
-  `docker-compose.yml` (`docker compose up -d db`, project `homy`). The two can run side by side.
+- The Compose project is named `hofy-prod`, so it never collides with the development database in
+  `docker-compose.yml` (`docker compose up -d db`, project `hofy`). The two can run side by side.
 
 ## Environment reference
 
@@ -96,10 +96,10 @@ offending variable named — the container will not start half-configured.
 
 | Variable | Required | Default | What it accepts |
 |---|---|---|---|
-| `DATABASE_URL` | **yes** | — | Any non-empty Postgres connection string. Compose builds it as `postgres://homy:$POSTGRES_PASSWORD@db:5432/homy`, so the password must be URL-safe. |
+| `DATABASE_URL` | **yes** | — | Any non-empty Postgres connection string. Compose builds it as `postgres://hofy:$POSTGRES_PASSWORD@db:5432/hofy`, so the password must be URL-safe. |
 | `BETTER_AUTH_SECRET` | **yes** | — | At least 32 characters. Every session is signed with it; changing it signs everybody out. When `NODE_ENV=production` the known placeholders are refused outright (anything matching `change-me`/`change_me`/`changeme`, `your-secret…`, or exactly `secret`/`changeit`). |
 | `PUBLIC_URL` | in the API: no, default `http://localhost:3000`. **In `docker-compose.prod.yml`: yes** | — | A URL. This is the address printed into QR sticker payloads and the base URL better-auth signs into cookies, so it must be the address people actually reach. Trailing slashes are stripped. The production Compose file removes the default on purpose. |
-| `TRUSTED_ORIGINS` | no | empty | Comma-separated **exact** browser origins allowed through CORS, in addition to `PUBLIC_URL`. An entry containing `*` is refused in every environment. Only browsers need this: the native app sends no `Origin`, and the app's own `homy://` scheme is added to better-auth's trusted list automatically. |
+| `TRUSTED_ORIGINS` | no | empty | Comma-separated **exact** browser origins allowed through CORS, in addition to `PUBLIC_URL`. An entry containing `*` is refused in every environment. Only browsers need this: the native app sends no `Origin`, and the app's own `hofy://` scheme is added to better-auth's trusted list automatically. |
 | `PORT` | no | `3000` | Integer, 1–65535. Inside the container leave it alone and remap the published port instead. |
 | `NODE_ENV` | no | `development` | `development`, `test` or `production`. **The image sets `production`.** |
 | `TRUST_PROXY` | no | `false` | `true` or `false`. Surrounding whitespace and capitalisation are forgiven (`" TRUE "` is `true`); anything else — `1`, `yes`, `on` — fails at boot rather than being read as false. See below. |
@@ -109,7 +109,7 @@ Compose-only variables, read by `docker-compose.prod.yml` rather than by the API
 
 | Variable | Required | Default | What it does |
 |---|---|---|---|
-| `POSTGRES_PASSWORD` | **yes** | — | The `homy` database role's password. **Must be URL-safe** — it is pasted into `DATABASE_URL`. Use `openssl rand -hex 24`. It is read only when the volume is first created; changing it later does nothing until you `ALTER ROLE`. |
+| `POSTGRES_PASSWORD` | **yes** | — | The `hofy` database role's password. **Must be URL-safe** — it is pasted into `DATABASE_URL`. Use `openssl rand -hex 24`. It is read only when the volume is first created; changing it later does nothing until you `ALTER ROLE`. |
 | `API_BIND` | no | `127.0.0.1` | Host interface the API port is published on. |
 | `API_PORT` | no | `3000` | Host port the API is published on. |
 
@@ -145,7 +145,7 @@ docker compose -f docker-compose.prod.yml logs api | grep 'Push sender:'
 
 ## Reverse proxy, TLS and `TRUST_PROXY`
 
-Homy speaks plain HTTP. Put a reverse proxy in front of it for TLS. Anything works — Caddy, nginx,
+Hofy speaks plain HTTP. Put a reverse proxy in front of it for TLS. Anything works — Caddy, nginx,
 Traefik — as long as it does three things:
 
 1. Terminates TLS and forwards to `127.0.0.1:3000`.
@@ -156,7 +156,7 @@ Traefik — as long as it does three things:
 Then set, in `.env`:
 
 ```sh
-PUBLIC_URL=https://homy.example.org
+PUBLIC_URL=https://hofy.example.org
 TRUST_PROXY=true
 ```
 
@@ -193,36 +193,36 @@ setting here: anyone who can open a socket to it can then claim any address they
 
 ## Backups and restore
 
-Everything lives in one named volume, `homy-prod_homy-db-data`. Two ways to back it up; the first
+Everything lives in one named volume, `hofy-prod_hofy-db-data`. Two ways to back it up; the first
 is the one to automate.
 
 ### Logical dump (verified)
 
 ```sh
 docker compose -f docker-compose.prod.yml exec -T db \
-  pg_dump -U homy -Fc homy > "homy-$(date +%F).dump"
+  pg_dump -U hofy -Fc hofy > "hofy-$(date +%F).dump"
 ```
 
 Restore into an empty database:
 
 ```sh
 docker compose -f docker-compose.prod.yml exec -T db \
-  psql -U homy -d postgres -c 'CREATE DATABASE homy_restored OWNER homy'
+  psql -U hofy -d postgres -c 'CREATE DATABASE hofy_restored OWNER hofy'
 docker compose -f docker-compose.prod.yml exec -T db \
-  pg_restore -U homy -d homy_restored --no-owner < homy-2026-09-20.dump
+  pg_restore -U hofy -d hofy_restored --no-owner < hofy-2026-09-20.dump
 ```
 
 To restore over the live database, stop the API first so nothing writes underneath you:
 
 ```sh
 docker compose -f docker-compose.prod.yml stop api
-docker compose -f docker-compose.prod.yml exec -T db psql -U homy -d postgres \
-  -c 'DROP DATABASE IF EXISTS homy WITH (FORCE)' -c 'CREATE DATABASE homy OWNER homy'
-docker compose -f docker-compose.prod.yml exec -T db pg_restore -U homy -d homy --no-owner < homy-2026-09-20.dump
+docker compose -f docker-compose.prod.yml exec -T db psql -U hofy -d postgres \
+  -c 'DROP DATABASE IF EXISTS hofy WITH (FORCE)' -c 'CREATE DATABASE hofy OWNER hofy'
+docker compose -f docker-compose.prod.yml exec -T db pg_restore -U hofy -d hofy --no-owner < hofy-2026-09-20.dump
 docker compose -f docker-compose.prod.yml start api
 ```
 
-A dump is not a backup until you have restored it once. Restore into `homy_restored` and count your
+A dump is not a backup until you have restored it once. Restore into `hofy_restored` and count your
 rows before you rely on it.
 
 ### Volume snapshot
@@ -232,8 +232,8 @@ fine and is not:
 
 ```sh
 docker compose -f docker-compose.prod.yml down
-docker run --rm -v homy-prod_homy-db-data:/data -v "$PWD:/backup" alpine \
-  tar czf /backup/homy-db-volume.tar.gz -C /data .
+docker run --rm -v hofy-prod_hofy-db-data:/data -v "$PWD:/backup" alpine \
+  tar czf /backup/hofy-db-volume.tar.gz -C /data .
 docker compose -f docker-compose.prod.yml up -d
 ```
 
@@ -279,7 +279,7 @@ Pinning means you own the patching. Put a reminder in your calendar.
 
 ## The demo seed
 
-`pnpm --filter @homy/api seed` fills a **development** database with a household called "Casa
+`pnpm --filter @hofy/api seed` fills a **development** database with a household called "Casa
 Demo": three people, weeks of chore history, tasks, passes and kudos. It exists to make the UI
 worth looking at, and it writes accounts whose password you know.
 
@@ -302,12 +302,12 @@ Its own guards, in the order they refuse:
 Running it against the development stack:
 
 ```sh
-docker compose up -d db          # the development database, project `homy`
-DATABASE_URL=postgres://homy:homy@localhost:54329/homy \
+docker compose up -d db          # the development database, project `hofy`
+DATABASE_URL=postgres://hofy:hofy@localhost:54329/hofy \
 BETTER_AUTH_SECRET=<32+ characters> \
 PUBLIC_URL=http://localhost:3000 \
 SEED_PASSWORD=<12+ characters> \
-  pnpm --filter @homy/api seed --reset
+  pnpm --filter @hofy/api seed --reset
 ```
 
 ## Troubleshooting
@@ -330,17 +330,17 @@ redacted from it.
   ```
 - **You already have data you want to keep:** `POSTGRES_PASSWORD` is only read the first time the
   volume is initialised. Editing `.env` afterwards changes `DATABASE_URL` but not the role, and the
-  API then fails with `password authentication failed for user "homy"` instead. Change the role
+  API then fails with `password authentication failed for user "hofy"` instead. Change the role
   itself, using the password Postgres still has:
   ```sh
   docker compose -f docker-compose.prod.yml stop api
   docker compose -f docker-compose.prod.yml exec -T db \
-    psql -U homy -d homy -c "ALTER ROLE homy WITH PASSWORD 'your-new-url-safe-password'"
+    psql -U hofy -d hofy -c "ALTER ROLE hofy WITH PASSWORD 'your-new-url-safe-password'"
   # put the same value in .env, then:
   docker compose -f docker-compose.prod.yml up -d
   ```
 
-**`api` exits immediately with `password authentication failed for user "homy"`.** Same cause as
+**`api` exits immediately with `password authentication failed for user "hofy"`.** Same cause as
 the second case above: `.env` and the volume disagree. `ALTER ROLE`, or `down -v` if the data is
 expendable.
 
@@ -355,7 +355,7 @@ after a 30 s grace period. If the log shows the listening line but the check fai
 remapping `PORT`; the check reads the same variable the server does.
 
 **The app says it cannot reach your home server.** From the phone, open `PUBLIC_URL/health` in a
-browser. If that fails it is networking, not Homy. If it works and the app still fails, the app was
+browser. If that fails it is networking, not Hofy. If it works and the app still fails, the app was
 built with a different `EXPO_PUBLIC_API_URL` — see [`building-mobile.md`](./building-mobile.md).
 
 **Sign-in from a browser fails with a CORS or origin error.** The browser's origin has to be in

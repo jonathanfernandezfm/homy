@@ -6,7 +6,7 @@
     // types supply the native half.
     "lib": ["ES2022", "DOM"],
     "allowJs": true,
-    // `@homy/api` is imported for its router *type*, which drags the API's own
+    // `@hofy/api` is imported for its router *type*, which drags the API's own
     // source into this program; its platform modules import `node:crypto` and
     // friends, so the Node types have to be visible here too.
     "types": ["node", "react"]

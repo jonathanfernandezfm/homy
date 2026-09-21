@@ -1,7 +1,7 @@
-import type { ReactionEmoji, ReminderTone } from '@homy/domain';
+import type { ReactionEmoji, ReminderTone } from '@hofy/domain';
 import type { PushPlatform } from '../../platform/db/schema.js';
 
-/** The five things Homy ever pushes, and what a tap on each should open (spec §5). */
+/** The five things Hofy ever pushes, and what a tap on each should open (spec §5). */
 export type NotificationKind = 'activity' | 'streak_nudge' | 'pass' | 'kudos' | 'reminder';
 
 /** Everything the app needs to deep-link from a tapped notification. */

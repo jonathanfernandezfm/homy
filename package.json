@@ -1,5 +1,5 @@
 {
-  "name": "homy",
+  "name": "hofy",
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@10.15.0",
@@ -11,9 +11,9 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "pnpm -r test",
-    "dev:api": "pnpm --filter @homy/api dev",
-    "dev:mobile": "pnpm --filter @homy/mobile start",
-    "dev:web": "pnpm --filter @homy/mobile web"
+    "dev:api": "pnpm --filter @hofy/api dev",
+    "dev:mobile": "pnpm --filter @hofy/mobile start",
+    "dev:web": "pnpm --filter @hofy/mobile web"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.14"

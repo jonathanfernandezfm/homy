@@ -1,4 +1,4 @@
-import type { ReactionEmoji } from '@homy/domain';
+import type { ReactionEmoji } from '@hofy/domain';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactElement, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';

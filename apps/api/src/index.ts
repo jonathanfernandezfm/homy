@@ -51,7 +51,7 @@ async function main(): Promise<void> {
   const scheduler = startSchedulerRunner({ deps, pool: connection.pool, immediate: true });
 
   const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
-    console.log(`Homy API v${API_VERSION} listening on http://localhost:${info.port}`);
+    console.log(`Hofy API v${API_VERSION} listening on http://localhost:${info.port}`);
   });
 
   const shutdown = (): void => {

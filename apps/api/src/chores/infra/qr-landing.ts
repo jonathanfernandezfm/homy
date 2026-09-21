@@ -1,4 +1,4 @@
-import { buildQrDeepLink } from '@homy/domain';
+import { buildQrDeepLink } from '@hofy/domain';
 
 const ESCAPES: Readonly<Record<string, string>> = {
   '&': '&amp;',
@@ -26,7 +26,7 @@ function page(title: string, caption: string, body: string): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(title)} · Homy</title>
+<title>${escapeHtml(title)} · Hofy</title>
 <style>
   :root { color-scheme: light; }
   body {
@@ -68,11 +68,11 @@ function page(title: string, caption: string, body: string): string {
 export function renderQrLanding(token: string): string {
   const deepLink = buildQrDeepLink(token);
   return page(
-    'Open Homy to log this chore',
+    'Open Hofy to log this chore',
     'one tap, and the house knows',
-    `<p>Tap below if Homy did not open by itself.</p>
-  <a class="button" href="${escapeHtml(deepLink)}">Open Homy</a>
-  <script>location.replace("homy://q/${escapeJs(token)}");</script>`,
+    `<p>Tap below if Hofy did not open by itself.</p>
+  <a class="button" href="${escapeHtml(deepLink)}">Open Hofy</a>
+  <script>location.replace("hofy://q/${escapeJs(token)}");</script>`,
   );
 }
 
@@ -80,6 +80,6 @@ export function renderQrNotFound(): string {
   return page(
     'This sticker is not ours',
     'nothing to log here',
-    `<p>The code did not look like a Homy sticker. Check the label and try again.</p>`,
+    `<p>The code did not look like a Hofy sticker. Check the label and try again.</p>`,
   );
 }

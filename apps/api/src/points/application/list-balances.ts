@@ -1,4 +1,4 @@
-import type { AvatarKey, MemberColor } from '@homy/domain';
+import type { AvatarKey, MemberColor } from '@hofy/domain';
 import type { AppDeps } from '../../platform/deps.js';
 
 export interface MemberBalance {

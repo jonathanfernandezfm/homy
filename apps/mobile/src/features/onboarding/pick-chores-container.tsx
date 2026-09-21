@@ -1,4 +1,4 @@
-import { CHORE_CATALOG } from '@homy/domain';
+import { CHORE_CATALOG } from '@hofy/domain';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Redirect, useRouter } from 'expo-router';
 import { type ReactElement, useCallback, useMemo, useRef, useState } from 'react';

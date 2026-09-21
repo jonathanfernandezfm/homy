@@ -1,4 +1,4 @@
-import { localTimeOf } from '@homy/domain';
+import { localTimeOf } from '@hofy/domain';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { type ReactElement, useCallback, useMemo, useState } from 'react';

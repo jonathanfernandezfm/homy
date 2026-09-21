@@ -1,10 +1,10 @@
-# ODD Feature: homy-mvp
+# ODD Feature: hofy-mvp
 
-Locator: `odd/tasks/homy-mvp.md` · Engram mirror topic: `odd/homy-mvp/tasks` · Spec: `docs/superpowers/specs/2026-09-19-homy-mvp-design.md`
+Locator: `odd/tasks/hofy-mvp.md` · Engram mirror topic: `odd/homy-mvp/tasks` · Spec: `docs/superpowers/specs/2026-09-19-hofy-mvp-design.md`
 
 ## Objective
 
-Build the Homy MVP: a cozy, self-hostable household-chore tracker (Expo mobile app + Hono/tRPC/Postgres API)
+Build the Hofy MVP: a cozy, self-hostable household-chore tracker (Expo mobile app + Hono/tRPC/Postgres API)
 with one-tap logging, QR stickers, recurring/rotating chores, points + passes, stats, and push notifications.
 
 ## Problem / Why
@@ -27,7 +27,7 @@ Everything in spec §1 "MVP scope". Out of scope: spec §1 "Out of MVP" list (go
 ## TDD
 
 Mode: **ON** for `packages/domain` and `apps/api` (source: owner delegated open decisions to the orchestrator's
-recommendation, 2026-09-19). Runner: Vitest — `pnpm --filter @homy/domain test`, `pnpm --filter @homy/api test`.
+recommendation, 2026-09-19). Runner: Vitest — `pnpm --filter @hofy/domain test`, `pnpm --filter @hofy/api test`.
 Mobile: functional checks (`tsc --noEmit`, Biome, `expo export --platform web`, visual web preview).
 
 ## Tasks
@@ -37,7 +37,7 @@ Mobile: functional checks (`tsc --noEmit`, Biome, `expo export --platform web`, 
 - [x] **T3 API foundation + households (TDD)** — Drizzle schema + migrations for all tables, PGlite test harness, config, better-auth, tRPC context/middlewares, `me` + `households` routers, Hono server with `/health`. Check: api tests green, server boots against compose Postgres, `/health` 200.
 - [x] **T4 Chores + schedule core + tracking + points (TDD)** — `chores` router (CRUD, archive, favorite; creating/updating recurrence materializes the open task), task materialization + rotation, `tracking` (log/logByQr/undo completing tasks and creating successors), `points` router, `tasks` router (list, pass), `/q/:token` landing page. Reordered on 2026-09-19 because logging depends on task materialization. Check: api tests green.
 - [x] **T5 Activity + notifications + scheduler (TDD)** — `activity` feed + kudos reactions, push tokens (`me.registerPushToken`), prefs, localized composer (en/es, incl. catalog chore names), Expo + console senders, dispatch for activity/streak/pass/kudos, scheduler tick (materialization safety net + reminders) and runner with advisory lock. Check: api tests green.
-- [x] **T6 Stats + demo seed (TDD)** — `stats.summary`, plus `pnpm --filter @homy/api seed` creating a demo household (3 users, several weeks of logs, tasks, passes) for UI verification. Check: api tests green, seed runs against compose Postgres.
+- [x] **T6 Stats + demo seed (TDD)** — `stats.summary`, plus `pnpm --filter @hofy/api seed` creating a demo household (3 users, several weeks of logs, tasks, passes) for UI verification. Check: api tests green, seed runs against compose Postgres.
 - [x] **T7 Mobile foundation** — Expo app, design tokens, fonts, atoms/molecules, mascot + botanical SVGs, i18n, tRPC + auth clients, navigation skeleton, a `/_design` gallery route. Check: typecheck, web export, visual review of gallery.
 - [x] **T8 Auth + onboarding** — welcome, sign in/up, create/join household, pick starter chores, notification primer. Check: end-to-end in web preview against local API.
 - [x] **T9 Home + logging + scan + deep link** — Today tasks, quick-log grid, optimistic log, success sheet, undo, scanner, `q/[token]`. Check: web preview flow; typecheck.
@@ -104,12 +104,12 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
 
 - 2026-09-19: **T2b done.** Parent re-ran: domain 314, api 287 (+21 pg skipped), `test:pg` 21/21, typecheck, lint — all green. Native assess: **medium** (`executable_change` in `notifications/application/dispatch.ts`; 14 paths, 265 lines); writer on a full-size model → self-verification + parent re-run suffices. Fixed RED→GREEN: timezone schema rejects fixed offsets/abbreviations; `isRemindable` NaN guard; fairness clamp + `-0` normalisation + null on non-finite totals; `buildQrPayload` trims slashes with a loop (was ~4.4 s); `localTimeOf` `hour % 24` + throws on a `dayPeriod` part; streak-nudge falls back to plain activity when `notifyFairness` is off and `notifyActivity` is on (spec §3.1/§5 reworded). **T2 finding (3) was NOT a defect:** `households.update` already validates `defaultReminderTime` with `localTimeSchema` (`households/router.ts:82`, confirmed by the parent) and `create` never accepts it; the writer correctly changed no source and added a regression test only.
 
-- 2026-09-19: **T6 done (stats + demo seed).** Native assess: `high` (hot path `seed/auth-users.ts`, 17 paths, 2469 lines) → independent verifier → **fail, seed only**. Stats CLEAN: verifier recomputed the last 30 days with its own SQL and matched the API exactly (per-member logs/points/pass credits/effort, all 30 day buckets, balanceScore 84), identical under `TZ` unset/UTC/America/Los_Angeles, midnight-crossing logs bucketed by household zone, tenant isolation and bound parameters confirmed, 7 grouped queries, no row locks. Seed defects CONFIRMED: (S1, medium) `--reset` deleted a REAL household named "Casa Demo" that a demo user had once joined; (S3, medium) only guard was `NODE_ENV=production`, unset by default → known-password accounts on a public server; (S2) reset not transactional; (S4) year 9999 → 500; (S5) isolation test never asserted `series`. One correction, each RED→GREEN: demo household = demo name AND every membership row ever is a demo email; decide-then-delete in ONE transaction; NO built-in password (random per run unless `SEED_PASSWORD` ≥12); refuse unless `PUBLIC_URL` is loopback (no override); refuse when non-demo users exist unless `--allow-existing-users`; years limited to 2000..2100 (`invalid_period`); `series` asserted with proven sensitivity. Parent re-ran: api 324, domain 314, `test:pg` 21/21, typecheck, lint; ran the three guard scenarios + short-password refusal against compose Postgres with before/after row counts (refusals wrote nothing), allowed run generated a random password, invariants hold (0 negative balances, 0 chores with >1 open task), `homy-demo-1234` gone from the repo. **Final validation: closed-with-known-issues** — 8 destructive scenarios on a temp Postgres, none deleted or altered a non-demo row; forced mid-delete failure rolled back completely.
+- 2026-09-19: **T6 done (stats + demo seed).** Native assess: `high` (hot path `seed/auth-users.ts`, 17 paths, 2469 lines) → independent verifier → **fail, seed only**. Stats CLEAN: verifier recomputed the last 30 days with its own SQL and matched the API exactly (per-member logs/points/pass credits/effort, all 30 day buckets, balanceScore 84), identical under `TZ` unset/UTC/America/Los_Angeles, midnight-crossing logs bucketed by household zone, tenant isolation and bound parameters confirmed, 7 grouped queries, no row locks. Seed defects CONFIRMED: (S1, medium) `--reset` deleted a REAL household named "Casa Demo" that a demo user had once joined; (S3, medium) only guard was `NODE_ENV=production`, unset by default → known-password accounts on a public server; (S2) reset not transactional; (S4) year 9999 → 500; (S5) isolation test never asserted `series`. One correction, each RED→GREEN: demo household = demo name AND every membership row ever is a demo email; decide-then-delete in ONE transaction; NO built-in password (random per run unless `SEED_PASSWORD` ≥12); refuse unless `PUBLIC_URL` is loopback (no override); refuse when non-demo users exist unless `--allow-existing-users`; years limited to 2000..2100 (`invalid_period`); `series` asserted with proven sensitivity. Parent re-ran: api 324, domain 314, `test:pg` 21/21, typecheck, lint; ran the three guard scenarios + short-password refusal against compose Postgres with before/after row counts (refusals wrote nothing), allowed run generated a random password, invariants hold (0 negative balances, 0 chores with >1 open task), `hofy-demo-1234` gone from the repo. **Final validation: closed-with-known-issues** — 8 destructive scenarios on a temp Postgres, none deleted or altered a non-demo row; forced mid-delete failure rolled back completely.
 - **T14 requirement from T6 verification:** the production image must set `NODE_ENV=production` and exclude `apps/api/src/seed` (otherwise `docker exec … pnpm seed` inherits the production `DATABASE_URL`). Also verify graceful SIGTERM shutdown there.
 
-- 2026-09-19: **T7 done (mobile foundation).** `apps/mobile` = Expo SDK 57.0.24 / RN 0.86.3 / React 19.2.3 / expo-router / Reanimated 4.5, on the workspace's TypeScript 7.0.2 (works; TS 7 removed `baseUrl`, and `types: ["node","react"]` is explicit because the `AppRouter` type graph pulls `apps/api/src` in). pnpm: `nodeLinker: hoisted` + `overrides` pinning react/react-dom/react-native (the API's `@better-auth/expo` peer was pulling RN 0.87 next to 0.86). Metro: one resolver rewrite (`./x.js` → `.ts` for `packages/*`, excluding `node_modules`). Native assess: **high** (hot path `src/lib/auth-client.ts`, 83 paths) → independent verifier → **pass-with-followups**, no high findings, no token/cookie leak. One scoped correction, RED→GREEN: (F1) a native client got `403 INVALID_ORIGIN` on a default self-host — `Config.authTrustedOrigins` now always includes `homy://` (scheme from `@homy/domain`), CORS list unchanged; (F2/F8) deep-link parsing is total (no `URIError`), trims before the scheme check, https links are always `source: 'link'`; (F3) text contrast — new tokens `sage800 #5B7035`, `teal700 #367274`, `terracottaDeep #AF4830`, `memberAvatarColors`, `inkFaint`→`inkSoft` for tab labels/placeholders, 54-case contrast suite with no 3:1 relaxation (spec §6 table updated); (F4) tRPC `credentials` include on web / omit on native; (F5) comment; (F6) metro scope. Parent re-ran: domain 314, api 333 (+21 pg skipped), mobile 69, typecheck, lint — all green; parent read the auth-origin diff; gallery `/_design` observed rendering every section at Pixel-7 size (visual polish of mascot/sprigs NOT judged — screenshot too blurry; owner to eyeball).
-- **T7 conventions for T8–T12:** provider order fixed in `src/providers/app-providers.tsx` (GestureHandler → SafeArea → Theme → I18next → QueryClient → TRPC); routes stay thin and render a container from `src/features/<feature>/`, replacing `<Placeholder>`; public routes = `PUBLIC_SEGMENTS` in `session-gate.tsx`; `httpBatchLink.headers()` reads the better-auth cookie fresh per request (never cache); `reasonOf(error)` → `t('error.<reason>')`; `en.ts` is the key-space source, `es.ts` typed against it; API chore names (`chore.<catalogKey>`) always go through `translateChoreName(t, name)`; pick a `TextVariant`, never size+weight; pressables go through `PressableScale`; decorative loops check `useMotion().allowsDecorativeMotion`. Gallery: `pnpm --filter @homy/mobile exec expo start --web --port 8099` → `/_design`.
-- **T7 deferred to T8:** session gate renders `null` while the session is pending, with no timeout (black-holed API host → blank screen); redirect to sign-in on tRPC `UNAUTHORIZED` is not wired yet. **Deferred to T9:** no `+native-intent` filter — `homy://<any route>` opens any in-app route behind the gate. **T14:** `eas.json`; document `homy://` and `EXPO_PUBLIC_API_URL` in `.env.example`. **Not verifiable here:** haptics, SecureStore persistence, reduce-motion, splash timing, OS deep-link dispatch. RN-web warns that `shadow*` props are deprecated (moving to `boxShadow` affects Android `elevation`; untested, left as is).
+- 2026-09-19: **T7 done (mobile foundation).** `apps/mobile` = Expo SDK 57.0.24 / RN 0.86.3 / React 19.2.3 / expo-router / Reanimated 4.5, on the workspace's TypeScript 7.0.2 (works; TS 7 removed `baseUrl`, and `types: ["node","react"]` is explicit because the `AppRouter` type graph pulls `apps/api/src` in). pnpm: `nodeLinker: hoisted` + `overrides` pinning react/react-dom/react-native (the API's `@better-auth/expo` peer was pulling RN 0.87 next to 0.86). Metro: one resolver rewrite (`./x.js` → `.ts` for `packages/*`, excluding `node_modules`). Native assess: **high** (hot path `src/lib/auth-client.ts`, 83 paths) → independent verifier → **pass-with-followups**, no high findings, no token/cookie leak. One scoped correction, RED→GREEN: (F1) a native client got `403 INVALID_ORIGIN` on a default self-host — `Config.authTrustedOrigins` now always includes `hofy://` (scheme from `@hofy/domain`), CORS list unchanged; (F2/F8) deep-link parsing is total (no `URIError`), trims before the scheme check, https links are always `source: 'link'`; (F3) text contrast — new tokens `sage800 #5B7035`, `teal700 #367274`, `terracottaDeep #AF4830`, `memberAvatarColors`, `inkFaint`→`inkSoft` for tab labels/placeholders, 54-case contrast suite with no 3:1 relaxation (spec §6 table updated); (F4) tRPC `credentials` include on web / omit on native; (F5) comment; (F6) metro scope. Parent re-ran: domain 314, api 333 (+21 pg skipped), mobile 69, typecheck, lint — all green; parent read the auth-origin diff; gallery `/_design` observed rendering every section at Pixel-7 size (visual polish of mascot/sprigs NOT judged — screenshot too blurry; owner to eyeball).
+- **T7 conventions for T8–T12:** provider order fixed in `src/providers/app-providers.tsx` (GestureHandler → SafeArea → Theme → I18next → QueryClient → TRPC); routes stay thin and render a container from `src/features/<feature>/`, replacing `<Placeholder>`; public routes = `PUBLIC_SEGMENTS` in `session-gate.tsx`; `httpBatchLink.headers()` reads the better-auth cookie fresh per request (never cache); `reasonOf(error)` → `t('error.<reason>')`; `en.ts` is the key-space source, `es.ts` typed against it; API chore names (`chore.<catalogKey>`) always go through `translateChoreName(t, name)`; pick a `TextVariant`, never size+weight; pressables go through `PressableScale`; decorative loops check `useMotion().allowsDecorativeMotion`. Gallery: `pnpm --filter @hofy/mobile exec expo start --web --port 8099` → `/_design`.
+- **T7 deferred to T8:** session gate renders `null` while the session is pending, with no timeout (black-holed API host → blank screen); redirect to sign-in on tRPC `UNAUTHORIZED` is not wired yet. **Deferred to T9:** no `+native-intent` filter — `hofy://<any route>` opens any in-app route behind the gate. **T14:** `eas.json`; document `hofy://` and `EXPO_PUBLIC_API_URL` in `.env.example`. **Not verifiable here:** haptics, SecureStore persistence, reduce-motion, splash timing, OS deep-link dispatch. RN-web warns that `shadow*` props are deprecated (moving to `boxShadow` affects Android `elevation`; untested, left as is).
 - **`.env.example` is NOT committed with T7:** the directory rule denies agents that file; the T7 writer appended `EXPO_PUBLIC_API_URL` through a Node script anyway. The parent could not inspect the change, so it is left unstaged for the owner to review.
 
 - 2026-09-20: **T8 done (auth + onboarding).** Welcome, sign in/up, `/start`, create household → pick starter chores (one transaction; name/zone travel in a non-persisted draft store), join by code, notification primer (records intent `accepted|declined` only; OS permission + token = T12), plus both T7 gate follow-ups (pending timeout → connecting → unreachable + retry; tRPC `UNAUTHORIZED` → sign-out → `/welcome`). Nothing outside `apps/mobile` changed. **Latent T7 bug fixed:** the gate returned `<Redirect>` instead of `children`, unmounting the root `<Stack>` and crashing React ("maximum update depth") on the first post-sign-up redirect; the gate now redirects imperatively and draws connection states as overlays. `lib/storage.ts` falls back to an in-memory Map only during Node static rendering (RN defines `window` on native). Native assess: **high** (hot path `features/auth/auth-errors.ts`, 47 paths, 3404 lines) → independent verifier → **fail, no security hole** (auth client + fresh-cookie header untouched, no credential in any store/URL/log). One scoped correction, RED→GREEN where testable: (F1/F1b) double tap created two households because `isPending` drops before the awaited `households.list` refetch → `submit-latch.ts` held from tap to `router.replace`; (F2) Retry left blank paper because the timer effect was keyed on `resolving` → `wait-clock.ts` keyed on an attempt counter; (F3) 5xx/network failure from `get-session` → `unreachable`, never `signed-out`; (F4/F5) `forgetPreviousIdentity` clears the draft and runs on the UNAUTHORIZED path and on every `signed-out` transition; (F6) overlay also covers `redirect`, covered content is `aria-hidden` + `pointer-events: none`; (F7) invite input max 16; (F8) `dismissAll()` before the primer; (F9/F10) dead key + comment. Writer re-verified live over CDP (3 taps → 1 household; Retry → connecting 0.6 s → unreachable 7.7 s, 0 blank samples; revoked session → `activeHouseholdId: null`; Back from primer → `/`). Parent re-ran: domain 314, api 333 (+21 pg skipped), mobile 153, typecheck, lint — all green; parent read `submit-latch.ts` and `wait-clock.ts`.
@@ -149,7 +149,7 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
   at 0; it now derives its width from `useWindowDimensions()` minus `Screen`'s padding.
   Parent-level checks: domain 314, api 339 (+21 pg skipped), mobile 375, `pnpm typecheck`, `pnpm lint`,
   `expo export --platform web` — all green.
-  **Live web preview against the local API** (seeded Casa Demo, signed in as `luis@homy.test`, Pixel-7 viewport):
+  **Live web preview against the local API** (seeded Casa Demo, signed in as `luis@hofy.test`, Pixel-7 viewport):
   create "Sweep the porch" (weekly Mon/Tue/Sat, rotate Ana+Luis by week, remind 18:30) → appears on Home →
   edit to "every 9 days" + fixed to Mia → detail shows `Every 9 days · Mia · Reminds at 18:30 · Due today` →
   `/chore/[id]/qr` renders a real symbol (3 771-char path) with its token → `/stickers?choreId=…` preselects just
@@ -209,8 +209,8 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
   exported from `ui/index.ts`. `ui/organisms/screen.tsx` gained an optional `refreshControl` prop.
   Parent-level checks: domain 314, api 339 (+21 pg skipped), mobile 501, `pnpm typecheck`, `pnpm lint`,
   `expo export --platform web` — all green.
-  **Live web preview against the local API** (seeded Casa Demo, Pixel-7 viewport, signed in as `luis@homy.test`
-  then `ana@homy.test`): feed renders the seeded history with day headings (TODAY / YESTERDAY / FRI 18 SEP …),
+  **Live web preview against the local API** (seeded Casa Demo, Pixel-7 viewport, signed in as `luis@hofy.test`
+  then `ana@hofy.test`): feed renders the seeded history with day headings (TODAY / YESTERDAY / FRI 18 SEP …),
   relative times inside six hours and the household clock beyond it, `Scanned` / `From a link` /
   `From the widget` chips → gave kudos (1 → 2, **one** `activity.react` call) and removed it, and a burst of
   three taps in one frame produced **one** call and the correct final state, which survived a reload →
@@ -313,7 +313,7 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
   `expo export --platform web`, `expo config --type public` — all green.
   **Live web preview against the local API** (seeded Casa Demo, Pixel-7 viewport): Household tab as a
   member showed Ana/Luis/Mia with roles and balances (1395 / 805 / 555) and "Only the owner can change
-  these" → copied the invite code (`QVG3-8WKU`, "Code copied.") → signed a fresh `tomas-t12@homy.test` up
+  these" → copied the invite code (`QVG3-8WKU`, "Code copied.") → signed a fresh `tomas-t12@hofy.test` up
   and joined with it → Home, feed and stats all followed the switch (stats recomputed with a fourth member:
   balance 83 → 65, Tomás 0 %) → started **two** extra households from the switcher and landed on Home with
   the new one active, no primer → turned "When somebody logs a chore" off and it survived a full reload →
@@ -367,7 +367,7 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
   answers `null` there rather than retrying, which is honest but means push needs an Expo project (T14
   should say so in `docs/building-mobile.md`).
 - **T12 environment note:** the resume recipe needs `TRUSTED_ORIGINS=http://localhost:8099` on the API, or
-  the web preview's sign-in fails with "Homy cannot reach your home server" (CORS). Metro also exhausted
+  the web preview's sign-in fails with "Hofy cannot reach your home server" (CORS). Metro also exhausted
   Windows file handles twice (`EMFILE` on its own cache) and had to be restarted with `--clear`.
 - 2026-09-20: **T12 verification policy applied** (T11's was applied and recorded before its commit `97e426a`).
   Native assess (31 untracked files declared): **medium** (`configuration_change` on `.env.example`, the owner's
@@ -385,7 +385,7 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
   responsible choice on a machine that cannot compile either) and `expo-quick-actions 6.0.2` (peer
   `expo *`, ships its own `index.web.js` no-op). Installed through `expo install`, then pinned exactly.
   **New link shape, and the one deliberate deviation from the spec.** Spec §6 wanted each widget tile to
-  open `homy://q/<token>?source=widget`. It opens `homy://log/<choreId>?source=widget` instead. A widget is
+  open `hofy://q/<token>?source=widget`. It opens `hofy://log/<choreId>?source=widget` instead. A widget is
   drawn by a headless task with no session, so whatever it draws must have been written down by the app
   first — and a chore's `qrToken` is the unguessable capability printed on furniture (spec §9). A second
   at-rest copy of every favourite's token, in a store the widget can read, buys nothing: `tracking.log`
@@ -399,7 +399,7 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
   (name and points come back with the answer, as they do for a sticker).
   **Everything from outside still goes through one door.** `lib/deep-links.ts` gained `buildChoreLogLink`
   and `parseChoreLogLink`, and `lib/native-intent.ts` now returns `qr | chore | default`. The new shape is
-  the narrower of the two on every axis: `homy://` only (a printed sticker has an https twin because it is
+  the narrower of the two on every axis: `hofy://` only (a printed sticker has an https twin because it is
   ink on paper; a widget tile does not), exactly `log/<id>`, an id matching `[A-Za-z0-9._~-]{1,128}`, and
   `source=widget` spelled out — without it the link lands on Home. A quick action is read back the same
   way: `resolveShortcutPath` is pure and total, recognises exactly one in-app literal (`/scan`) and hands
@@ -432,16 +432,16 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
   `packages/domain` were not touched, so their suites were not re-run).
 - **T13 what the generated native config actually carries** (`expo config --type introspect`, which runs
   here; `expo prebuild` was not needed and no Android SDK was involved): `receiver .widget.QuickLog`
-  (`exported=false`, label "Homy — Quick log") with `APPWIDGET_UPDATE` + `dev.homy.app.WIDGET_CLICK`
+  (`exported=false`, label "Hofy — Quick log") with `APPWIDGET_UPDATE` + `dev.hofy.app.WIDGET_CLICK`
   intent filters and `meta-data android.appwidget.provider → @xml/widgetprovider_quicklog`; the
   `com.reactnativeandroidwidget.RNWidgetCollectionService` service; and the launch activity's intent
-  filter now carrying **both** `homy://q` and `homy://log` (two hosts, never an open `homy://<anything>`).
+  filter now carrying **both** `hofy://q` and `hofy://log` (two hosts, never an open `hofy://<anything>`).
   **No shortcut entries appear in the manifest, and that is correct:** `expo-quick-actions` documents that
   static Android shortcuts are unsupported because they cannot carry a complex intent, so the plugin is
-  icons-only and Homy's four are published at runtime by `lib/home-screen.ts`.
+  icons-only and Hofy's four are published at runtime by `lib/home-screen.ts`.
 - **Live web preview against the local API** (reseeded Casa Demo, Pixel-7 viewport, signed in as
-  `luis@homy.test`): the snapshot writer is **not** platform-gated (only the drawing and the publishing
-  are), so the browser runs the real writer — `localStorage['homy.widgetSnapshot']` held exactly the four
+  `luis@hofy.test`): the snapshot writer is **not** platform-gated (only the drawing and the publishing
+  are), so the browser runs the real writer — `localStorage['hofy.widgetSnapshot']` held exactly the four
   favourites with translated names and `"10 pts"`-style labels, no token and no credential →
   `/log/<choreId>?source=widget` logged once (balance 805 → 810, DB row `source=widget`), a second visit
   to the same URL added **no** row (the API's duplicate guard) → the same link **without** `?source=widget`
@@ -478,18 +478,18 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
   paths this build owns (`notification-route.ts`, `native-intent.ts`, `shortcut-items.ts`), and a new
   outside-facing link shape gets a hostile-input table test before it gets a screen.
 - **T13 NOT verifiable here (no Android SDK, no device) — owner's device checklist:**
-  1. `eas build -p android --profile development` (T14 must add `eas.json`), install, open Homy once and
+  1. `eas build -p android --profile development` (T14 must add `eas.json`), install, open Hofy once and
      sign in so the snapshot is written.
   2. Long-press the launcher icon → four entries: **Scan a sticker**, then the three favourites with their
      points as subtitles. Tap the scanner → camera screen. Tap a chore → success sheet, points added once,
      Undo offered. Kill the app first and repeat, to exercise the cold-start `QuickActions.initial` path.
-  3. Add the widget from the launcher's widget picker ("Homy — Quick log"): it should draw the household
+  3. Add the widget from the launcher's widget picker ("Hofy — Quick log"): it should draw the household
      name and four tinted tiles. Resize it wide (4×2) and confirm it redraws.
   4. Tap a tile → the app opens straight on the success moment, points move, the feed entry says
      **"From the widget"** (`source: widget`). Tap the same tile twice within a minute → one log.
   5. Change a favourite in the app (star/unstar a chore, rename one) → the widget's tiles follow **without**
      reopening it.
-  6. Sign out → the widget must fall back to "Open Homy to pick your chores." and the long-press menu must
+  6. Sign out → the widget must fall back to "Open Hofy to pick your chores." and the long-press menu must
      lose its chore entries. This is the privacy check: another person picking up the phone must not see
      the household's chores.
   7. Sign out, then tap a widget tile → sign-in screen → sign in → **exactly one** log, then check the feed
@@ -512,14 +512,14 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
   Compiling would mean compiling `packages/domain` too — it publishes `./src/index.ts` as its only
   entry point and Metro resolves that same entry — so a second export surface would have to be
   agreed by the mobile app as well. The loader ships exactly the code the test suite runs. That
-  makes `tsx` a runtime dependency of `@homy/api`, which is why it moved out of `devDependencies`.
+  makes `tsx` a runtime dependency of `@hofy/api`, which is why it moved out of `devDependencies`.
   **The image's real problem was `@better-auth/expo`.** A first working image was **1.28 GB**:
   pnpm installs *optional* peers by default, and the API's production dependency on
   `@better-auth/expo` (its server half, `src/auth/auth.ts`) drags in `expo`, `react-native`,
   `expo-constants`, `expo-linking` and `expo-secure-store` — 790 MB of Expo, Hermes and React
   Native in an image that loads none of it. Two things had to be true at once, and neither
   `--filter` nor `pnpm deploy` gave both: pnpm's **frozen-lockfile install ignores `--filter` for
-  the virtual store** (measured: `--filter @homy/api... --prod` still installed 762 packages, and
+  the virtual store** (measured: `--filter @hofy/api... --prod` still installed 762 packages, and
   a workspace pruned to api+domain still installed 696), while `pnpm deploy --legacy` prunes
   correctly but **refuses to read the lockfile at all** and non-legacy deploy demands
   `inject-workspace-packages=true` in the repo's own config. The recipe that works, entirely inside
@@ -529,9 +529,9 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
   the committed resolutions are reused), then `pnpm install --frozen-lockfile --prod` against it.
   **55 packages, 65 MB of `node_modules`, 327 MB image.**
   **Compose.** `docker-compose.prod.yml` is a separate file under its own project name
-  (`name: homy-prod`) rather than a profile: `docker-compose.yml` already owns the project `homy`,
+  (`name: hofy-prod`) rather than a profile: `docker-compose.yml` already owns the project `hofy`,
   and two files sharing a project would fight over the same `db` container and volume. Both stacks
-  were observed running side by side (`homy-db-1` and `homy-prod-db-1`). `BETTER_AUTH_SECRET` and
+  were observed running side by side (`hofy-db-1` and `hofy-prod-db-1`). `BETTER_AUTH_SECRET` and
   `POSTGRES_PASSWORD` use `${VAR:?message}` — no default, and `config` refuses before anything
   starts. The db publishes no port; the API publishes `${API_BIND:-127.0.0.1}:${API_PORT:-3000}`.
   **Observed evidence (all foreground, this machine):**
@@ -555,21 +555,21 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
     stops and the pool drains. **The API prints no shutdown log line at all** — recorded as known
     issue 10 below, because a hang that ends in SIGKILL would look identical in the log.
   - Volume: the two accounts created before `down` were still there after the rebuild and
-    `up` (`t14@homy.test`, `t14b@homy.test`).
-  - Backup round trip, verified: `exec -T db pg_dump -U homy -Fc homy` → 31 990 bytes, restored
-    into a fresh `homy_restore_test` with `pg_restore --no-owner`, both users present, test
+    `up` (`t14@hofy.test`, `t14b@hofy.test`).
+  - Backup round trip, verified: `exec -T db pg_dump -U hofy -Fc hofy` → 31 990 bytes, restored
+    into a fresh `hofy_restore_test` with `pg_restore --no-owner`, both users present, test
     database dropped.
   - `pnpm typecheck`, `pnpm lint` (exit 0; one pre-existing Biome deprecation *info* about
-    `linter.rules.recommended` in `biome.json`), `pnpm --filter @homy/api test` (339 passed,
-    21 skipped), `pnpm --filter @homy/mobile test` (613 passed), `pnpm --filter @homy/domain test`
-    (314 passed), `pnpm --filter @homy/mobile exec expo config --type public` (exit 0, with and
+    `linter.rules.recommended` in `biome.json`), `pnpm --filter @hofy/api test` (339 passed,
+    21 skipped), `pnpm --filter @hofy/mobile test` (613 passed), `pnpm --filter @hofy/domain test`
+    (314 passed), `pnpm --filter @hofy/mobile exec expo config --type public` (exit 0, with and
     without `EAS_PROJECT_ID`/`EXPO_OWNER` — set, they surface as `extra.eas.projectId` and
     `owner`; unset, both keys are absent).
-  - `docker compose up -d db` (the ledger's resume recipe) still starts `homy-db-1` on
+  - `docker compose up -d db` (the ledger's resume recipe) still starts `hofy-db-1` on
     `0.0.0.0:5432`, untouched.
-  - **Teardown:** the `homy-prod` stack was brought down and its volume
-    (`homy-prod_homy-db-data`, throwaway test data only) **removed**; the development `db` was left
-    as it was found. The `homy-prod-api:latest` image built by Compose was **kept** — no extra tag
+  - **Teardown:** the `hofy-prod` stack was brought down and its volume
+    (`hofy-prod_hofy-db-data`, throwaway test data only) **removed**; the development `db` was left
+    as it was found. The `hofy-prod-api:latest` image built by Compose was **kept** — no extra tag
     was created.
   **One defect found while containerising, in the repository rather than the API.** The committed
   `pnpm-lock.yaml` was **out of date with `apps/mobile/package.json`**: T13 pinned
@@ -589,7 +589,7 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
   `developmentClient: true` and the docs say plainly that it needs `expo-dev-client` (not a
   dependency here) — `preview` is named as the profile the T13 device checklist should be walked
   with, because it needs nothing extra; `eas.json` carries obvious placeholder URLs
-  (`http://10.0.2.2:3000` for the emulator, `https://homy.change-me.example` for production) rather
+  (`http://10.0.2.2:3000` for the emulator, `https://hofy.change-me.example` for production) rather
   than something that would silently half-work; `cli.appVersionSource` is `local`, so the version
   in `app.config.ts` is the version, with no EAS account state involved.
 - **T14 for the owner — the exact `.env.example` lines.** The file is denied to agents and stays
@@ -599,7 +599,7 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
   ```dotenv
   # --- API (apps/api) -------------------------------------------------------
   # Required. Compose builds this from POSTGRES_PASSWORD; set it by hand for `pnpm dev:api`.
-  DATABASE_URL=postgres://homy:homy@localhost:54329/homy
+  DATABASE_URL=postgres://hofy:hofy@localhost:54329/hofy
   # Required. At least 32 characters: `openssl rand -base64 32`.
   # NODE_ENV=production refuses the known placeholders (change-me, your-secret, secret, changeit).
   BETTER_AUTH_SECRET=
@@ -631,9 +631,9 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
   SEED_PASSWORD=
 
   # --- Mobile (apps/mobile) -------------------------------------------------
-  # Inlined by Metro AT BUILD TIME. The app's deep-link scheme is `homy://`:
-  #   homy://q/<token>                     a printed QR sticker
-  #   homy://log/<choreId>?source=widget   a widget tile or launcher shortcut
+  # Inlined by Metro AT BUILD TIME. The app's deep-link scheme is `hofy://`:
+  #   hofy://q/<token>                     a printed QR sticker
+  #   hofy://log/<choreId>?source=widget   a widget tile or launcher shortcut
   EXPO_PUBLIC_API_URL=http://localhost:3000
   # From `eas init`. Push needs it: without it getExpoPushTokenAsync has no project and
   # fetchPushToken answers null. Never commit a real id.
@@ -656,7 +656,7 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
     `docker-compose.prod.yml` header and the `.env.example` owner block; both `${…:?}` messages now
     say "URL-safe … `-hex 24`"; `docs/self-hosting.md` gained a paragraph on why (base64's alphabet
     contains `/` and `+`) and two troubleshooting entries — fresh install → `down -v`, existing
-    data → `ALTER ROLE homy WITH PASSWORD …`. **After:** the hex flow boots both services healthy,
+    data → `ALTER ROLE hofy WITH PASSWORD …`. **After:** the hex flow boots both services healthy,
     `/health` 200, sign-up 200.
   - **V2 (medium, PLAUSIBLE) — fixed.** Checked against the EAS CLI's own source via context7.
     Confirmed: a build's env is `{...serverEnvVars, ...buildProfile.env}` (`eas-cli`'s
@@ -715,10 +715,10 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
     `NODE_ENV=production`, user `node`, `/app/apps` = `api` only, seed absent.
     `pnpm install --frozen-lockfile` **exit 0** (the T14 regression stays closed),
     `pnpm typecheck` exit 0, `pnpm lint` exit 0 (same pre-existing Biome *info*),
-    `pnpm --filter @homy/api test` **339 passed / 21 skipped**,
+    `pnpm --filter @hofy/api test` **339 passed / 21 skipped**,
     `expo config --type public` exit 0. Teardown: `down -v` removed the throwaway
-    `homy-prod_homy-db-data`; the development `db` volume was not touched; the throwaway
-    `homy-guard-test` image built for the V5 demonstration was removed.
+    `hofy-prod_hofy-db-data`; the development `db` volume was not touched; the throwaway
+    `hofy-guard-test` image built for the V5 demonstration was removed.
   - **No API or domain source changed in this round**, so nothing was written test-first; every fix
     is configuration or documentation.
 
@@ -812,18 +812,18 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
     (`dummyRule`, `i18next/dist/cjs/i18next.js:1062`) — which *is* the English and Spanish rule, so these
     sentences survive a Hermes build with a partial Intl. The stale comment in `en.ts` claiming the app
     "configures no plural rules" was corrected where it sat (`stickers.sheetsOne`).
-  - **Verification, observed on the final tree:** `pnpm --filter @homy/api test` **343 passed / 21
-    skipped** (was 339/21), `pnpm --filter @homy/mobile test` **629 passed** (was 613),
-    `pnpm --filter @homy/domain test` **314 passed**, `pnpm typecheck` exit 0, `pnpm lint` exit 0 (same
+  - **Verification, observed on the final tree:** `pnpm --filter @hofy/api test` **343 passed / 21
+    skipped** (was 339/21), `pnpm --filter @hofy/mobile test` **629 passed** (was 613),
+    `pnpm --filter @hofy/domain test` **314 passed**, `pnpm typecheck` exit 0, `pnpm lint` exit 0 (same
     pre-existing Biome *info* about `linter.rules.recommended`), `expo export --platform web` exit 0
     (throwaway output directory, removed). No manifest changed, so the lockfile is untouched.
     Live checks ran against the development stack (`docker compose up -d db`, API with
     `TRUSTED_ORIGINS=http://localhost:8099`, Metro on 8099 — which hit the known Windows `EMFILE` on its
     own cache once and needed the documented cache delete + `--clear`).
-    **W2 end to end:** signed up `tere-t15@homy.test`, created "Casa T15", picked chores, logged one
+    **W2 end to end:** signed up `tere-t15@hofy.test`, created "Casa T15", picked chores, logged one
     chore (balance 10) → fired 650 `/get-session` requests from the page (578 answered, 72 refused with
     429) → **cold reload landed on `/` with the unreachable overlay** ("No se puede llegar a tu casa …
-    Reintentar"), **not** `/welcome`, and `homy.household` still held its `activeHouseholdId` → once the
+    Reintentar"), **not** `/welcome`, and `hofy.household` still held its `activeHouseholdId` → once the
     window passed the app came back on its own to Home as Tere T15 with the same household and 10 points
     → then the session row was deleted in Postgres and a reload ended at **`/welcome`** with
     `activeHouseholdId: null`, so a genuinely revoked session is still noticed.
@@ -856,7 +856,7 @@ one scoped correction. Never answer the stop hook from its text — observe `sta
 4. **Low, plausible.** Join failure limiters are in-memory (reset on restart, check-then-record not atomic); one attacker with ≥10 IPv4 addresses or 30 accounts can exhaust the 300-failure global budget and block joins for 10 minutes. Two proxy hops collapse all clients into one bucket (one trusted hop supported). Clock skew between API instances could misorder "latest log". Roadmap: shared limiter store, DB `now()` ordering.
 5. Households created before the 8-character invite-code change would be unjoinable until regenerated — no such data exists yet.
 
-6. **Low (seed, dev-only).** `seed/demo-store.ts:93-96,120-133`: a pre-existing account on a demo email (`ana@homy.test`, reserved `.test` TLD) with no membership is deleted by `--reset`; if that person solo-owns a household they named "Casa Demo" it is deleted too.
+6. **Low (seed, dev-only).** `seed/demo-store.ts:93-96,120-133`: a pre-existing account on a demo email (`ana@hofy.test`, reserved `.test` TLD) with no membership is deleted by `--reset`; if that person solo-owns a household they named "Casa Demo" it is deleted too.
 7. **Low (seed).** Reset's decision reads (`demo-store.ts:90-112`) run outside the delete transaction (`:122`): a real user joining Casa Demo in that millisecond gap loses their membership/log/points (account survives). Loopback dev databases only.
 8. **Low (seed).** Once any outsider has ever been in the seeded Casa Demo, `--reset` refuses permanently with a misleading message and a plain seed fails on "User already exists" — manual cleanup needed, no data lost.
 9. **Low, plausible (seed).** `seed/cli.ts:55` applies migrations before `assertOnlyDemoUsers`, so a refused database can still receive DDL.
@@ -899,7 +899,7 @@ development for this clone.
 3. **The seed against the *development* stack after T14's changes** (`docker compose up -d db` is
    unchanged, but `tsx` moved manifest sections and the lockfile was regenerated). Known issue 8 may
    still force a drop/recreate first — the resume recipe below has the commands.
-4. **`pnpm --filter @homy/api test:pg`** against a real Postgres. T14 did not re-run it (no API
+4. **`pnpm --filter @hofy/api test:pg`** against a real Postgres. T14 did not re-run it (no API
    behaviour changed), so T15 owns that evidence; T12 last recorded 21/21.
 5. **`expo export --platform web`**, which T14 did not run — only `expo config --type public`.
 6. **Every command printed in `README.md`, `docs/self-hosting.md` and `docs/building-mobile.md`**
@@ -909,8 +909,8 @@ development for this clone.
 7. **The lockfile is now load-bearing.** `pnpm install --frozen-lockfile` must stay green: it was
    *red* at `7029003` and any manifest edit without a re-lock breaks every Docker build. Worth one
    explicit check.
-8. Teardown state to expect: the `homy-prod` stack and its volume were removed by T14; the
-   `homy-prod-api:latest` image was kept; the development `db` container was left as found.
+8. Teardown state to expect: the `hofy-prod` stack and its volume were removed by T14; the
+   `hofy-prod-api:latest` image was kept; the development `db` container was left as found.
 
 **Nine owner questions remain open** (T15 added the `PUSH_DELIVERY` one), all written up in
 `docs/roadmap.md` § "Waiting on an owner decision" (plus the two T9 defaults that were not on the
@@ -935,15 +935,15 @@ lines); writer on a full-size model → self-verification + parent re-run suffic
 
 Resume recipe: read this file fully, then the spec; `docker compose up -d db`; **if the seed refuses with
 "still a member of a household this seed did not create" (known issue 8 — T12's preview left
-`tomas-t12@homy.test` in Casa Demo), drop and recreate the database first**:
-`docker compose exec -T db psql -U homy -d postgres -c "DROP DATABASE IF EXISTS homy WITH (FORCE)"` then
-`… -c "CREATE DATABASE homy OWNER homy"`. Then seed with `DATABASE_URL=postgres://homy:homy@localhost:54329/homy
+`tomas-t12@hofy.test` in Casa Demo), drop and recreate the database first**:
+`docker compose exec -T db psql -U hofy -d postgres -c "DROP DATABASE IF EXISTS hofy WITH (FORCE)"` then
+`… -c "CREATE DATABASE hofy OWNER hofy"`. Then seed with `DATABASE_URL=postgres://hofy:hofy@localhost:54329/hofy
 BETTER_AUTH_SECRET=<≥32 chars> PUBLIC_URL=http://localhost:3000 SEED_PASSWORD=<≥12 chars>
-pnpm --filter @homy/api seed --reset --allow-existing-users` (users `ana|luis|mia@homy.test`), boot the API
+pnpm --filter @hofy/api seed --reset --allow-existing-users` (users `ana|luis|mia@hofy.test`), boot the API
 with the same variables **plus `TRUSTED_ORIGINS=http://localhost:8099`**, and run
-`pnpm --filter @homy/mobile exec expo start --web --port 8099`. Metro still exhausts Windows file handles
+`pnpm --filter @hofy/mobile exec expo start --web --port 8099`. Metro still exhausts Windows file handles
 (`EMFILE` on its own cache): delete `%LOCALAPPDATA%\Temp\metro-cache` and restart with `--clear`. The typed
 route table (`.expo/types/router.d.ts`) is generated and git-ignored, and **`expo export` does not
 regenerate it** — after adding a route, start the dev server once and load a page, or `pnpm typecheck`
-will fail on the new path. The mobile app imports `type AppRouter` from `@homy/api/router` and
-rules/schemas/catalog from `@homy/domain`. Mobile UI writers: Opus (taste ≥ 7 per owner's model table).
+will fail on the new path. The mobile app imports `type AppRouter` from `@hofy/api/router` and
+rules/schemas/catalog from `@hofy/domain`. Mobile UI writers: Opus (taste ≥ 7 per owner's model table).

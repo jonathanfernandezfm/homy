@@ -2,7 +2,7 @@ import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
 import { renderQuickLogWidget } from './quick-log-widget';
 
 /**
- * What Android asks Homy for when it wants the widget drawn.
+ * What Android asks Hofy for when it wants the widget drawn.
  *
  * This runs as a **headless task**: the launcher wakes the JavaScript bundle
  * with no React tree, no navigation, no session and no i18n instance, gives it
@@ -12,7 +12,7 @@ import { renderQuickLogWidget } from './quick-log-widget';
  *
  * `WIDGET_CLICK` is listed and does nothing on purpose. Every tap in the widget
  * is an `OPEN_URI` click, which Android carries out itself without ever waking
- * this task — the app opens on `homy://log/<choreId>?source=widget` and logs the
+ * this task — the app opens on `hofy://log/<choreId>?source=widget` and logs the
  * chore with a real session behind it. If a future tile ever needed a click
  * action of its own, this is where it would land, and it would still have no
  * session to do it with, which is the point.

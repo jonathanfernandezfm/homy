@@ -4,13 +4,13 @@ import {
   nextInRotation,
   type PassRejection,
   passCost,
-} from '@homy/domain';
+} from '@hofy/domain';
 
 /**
  * What passing a task would cost, who would end up with it, and whether it can
  * be passed at all.
  *
- * Every question here is already answered by a rule in `@homy/domain`, and this
+ * Every question here is already answered by a rule in `@hofy/domain`, and this
  * module deliberately answers none of them itself: `evaluatePass` decides
  * whether the pass is allowed, `passCost` decides the price, `nextInRotation`
  * decides the receiver. They are the same functions `schedule/pass-task.ts` runs

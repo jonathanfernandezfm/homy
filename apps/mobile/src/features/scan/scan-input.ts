@@ -1,4 +1,4 @@
-import { parseQrPayload } from '@homy/domain';
+import { parseQrPayload } from '@hofy/domain';
 import type { LogAttemptSource } from '../logging/log-attempt';
 
 /**

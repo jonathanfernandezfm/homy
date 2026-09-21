@@ -1,4 +1,4 @@
-import { buildQrPayload } from '@homy/domain';
+import { buildQrPayload } from '@hofy/domain';
 import { describe, expect, it } from 'vitest';
 import {
   isDarkModule,

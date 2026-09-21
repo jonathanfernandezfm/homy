@@ -1,4 +1,4 @@
-import { MEMBER_COLORS } from '@homy/domain';
+import { MEMBER_COLORS } from '@hofy/domain';
 import type { TFunction } from 'i18next';
 import { describe, expect, it } from 'vitest';
 import { memberAvatarColorFor, memberAvatarColors } from '../src/design/tokens';

@@ -1,6 +1,6 @@
-# Homy
+# Hofy
 
-Homy is a self-hosted household-chore tracker for a family. Log a chore in one tap — from the home
+Hofy is a self-hosted household-chore tracker for a family. Log a chore in one tap — from the home
 screen, an Android widget, a launcher shortcut, or by scanning a QR sticker stuck to the cupboard.
 Chores earn points, points feed a fairness view, and points can be spent to pass a chore to whoever
 is next in the rotation.
@@ -22,8 +22,8 @@ You need Docker with the Compose plugin. That is all — Node and pnpm are only 
 work on the code.
 
 ```sh
-git clone <this repository> homy
-cd homy
+git clone <this repository> hofy
+cd hofy
 
 printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 24)"     >> .env
 printf 'BETTER_AUTH_SECRET=%s\n' "$(openssl rand -base64 32)" >> .env
@@ -52,13 +52,13 @@ corepack enable
 pnpm install
 docker compose up -d db          # the development database, separate from the stack above
 
-DATABASE_URL=postgres://homy:homy@localhost:54329/homy \
+DATABASE_URL=postgres://hofy:hofy@localhost:54329/hofy \
 BETTER_AUTH_SECRET=<at least 32 characters> \
 PUBLIC_URL=http://localhost:3000 \
 TRUSTED_ORIGINS=http://localhost:8099 \
   pnpm dev:api
 
-pnpm --filter @homy/mobile exec expo start --web --port 8099
+pnpm --filter @hofy/mobile exec expo start --web --port 8099
 ```
 
 `TRUSTED_ORIGINS=http://localhost:8099` is required for the browser preview's sign-in to pass CORS.
@@ -66,7 +66,7 @@ There is a component gallery at `/_design`.
 
 ### Demo data
 
-`pnpm --filter @homy/api seed` fills a **development** database with "Casa Demo": three people,
+`pnpm --filter @hofy/api seed` fills a **development** database with "Casa Demo": three people,
 weeks of history, tasks, passes and kudos. It refuses to run unless `NODE_ENV` is not `production`,
 `PUBLIC_URL` is a loopback address, and the database holds no accounts it did not create
 (`--allow-existing-users` to override that last one). There is no built-in password: set
@@ -77,11 +77,11 @@ It is kept out of the production image entirely, and the build fails if it ever 
 The seed reads the same configuration the API does, so it needs the same variables in the shell:
 
 ```sh
-DATABASE_URL=postgres://homy:homy@localhost:54329/homy \
+DATABASE_URL=postgres://hofy:hofy@localhost:54329/hofy \
 BETTER_AUTH_SECRET=<at least 32 characters> \
 PUBLIC_URL=http://localhost:3000 \
 SEED_PASSWORD=<at least 12 characters> \
-  pnpm --filter @homy/api seed --reset
+  pnpm --filter @hofy/api seed --reset
 ```
 
 Full details, including what each guard refuses and why, in
@@ -116,8 +116,8 @@ docker-compose.prod.yml    The self-hosting stack: database + API.
 | `pnpm dev:api` | Run the API server in watch mode |
 | `pnpm dev:mobile` | Start the Expo dev server |
 | `pnpm dev:web` | Run the mobile app in the browser (Expo web) |
-| `pnpm --filter @homy/api seed` | Fill a development database with demo data |
-| `pnpm --filter @homy/api test:pg` | Integration tests against a real Postgres |
+| `pnpm --filter @hofy/api seed` | Fill a development database with demo data |
+| `pnpm --filter @hofy/api test:pg` | Integration tests against a real Postgres |
 
 ## Documentation
 
@@ -128,7 +128,7 @@ docker-compose.prod.yml    The self-hosting stack: database + API.
 - [Artwork](docs/assets-needed.md) — what the painted set delivers, where it lives, and the few
   images still missing.
 - [Roadmap](docs/roadmap.md) — what is out of scope, open decisions, and known defects.
-- [Design spec](docs/superpowers/specs/2026-09-19-homy-mvp-design.md) — the whole thing, as
+- [Design spec](docs/superpowers/specs/2026-09-19-hofy-mvp-design.md) — the whole thing, as
   designed.
 
 ## Status

@@ -1,6 +1,6 @@
 # Roadmap
 
-What Homy deliberately does not do yet, what is waiting on a decision, and what is known to be
+What Hofy deliberately does not do yet, what is waiting on a decision, and what is known to be
 imperfect. Nothing here is a promise or a date.
 
 Three sources, merged and de-duplicated: the "Out of MVP" list in the design spec, the questions
@@ -120,7 +120,7 @@ care about are repeated in [`self-hosting.md`](./self-hosting.md#known-issues-an
 
 ### Demo seed (development only, never in the production image)
 
-- A pre-existing account on a demo email (`ana@homy.test`) with no membership is deleted by
+- A pre-existing account on a demo email (`ana@hofy.test`) with no membership is deleted by
   `--reset`; if that person solo-owns a household they named "Casa Demo", it goes too.
 - `--reset`'s decision reads run outside the delete transaction, so a real user joining Casa Demo
   in that millisecond gap loses their membership, logs and points. The account survives.

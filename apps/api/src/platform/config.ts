@@ -1,4 +1,4 @@
-import { QR_DEEP_LINK_SCHEME } from '@homy/domain';
+import { QR_DEEP_LINK_SCHEME } from '@hofy/domain';
 import { z } from 'zod';
 
 /** 32 characters is the shortest secret worth calling one for HMAC signing. */
@@ -126,7 +126,7 @@ export function loadConfig(env: NodeJS.ProcessEnv | Record<string, string | unde
   const extraOrigins = splitList(values.TRUSTED_ORIGINS).filter((origin) => origin !== publicUrl);
   const trustedOrigins = [publicUrl, ...extraOrigins];
   // The app scheme is never added to the CORS list: a native client sends no
-  // `Origin` of its own, so allowing `homy://` there would answer a preflight
+  // `Origin` of its own, so allowing `hofy://` there would answer a preflight
   // nobody makes and loosen a guard that only browsers are subject to.
   const alreadyListed = trustedOrigins.some((origin) => origin.toLowerCase() === APP_SCHEME_ORIGIN);
 

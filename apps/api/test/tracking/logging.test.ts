@@ -1,4 +1,4 @@
-import type { ChoreInput } from '@homy/domain';
+import type { ChoreInput } from '@hofy/domain';
 import { describe, expect, it } from 'vitest';
 import { seedHousehold } from '../households/fixtures.js';
 import { callerFor, expectTrpcFailure } from '../support/caller.js';
@@ -346,7 +346,7 @@ describe('tracking.logByQr', () => {
     const chore = await caller.chores.create({ householdId: household.id, ...DISHES });
 
     const result = await caller.tracking.logByQr({
-      token: `homy://q/${chore.chore.qrToken}`,
+      token: `hofy://q/${chore.chore.qrToken}`,
       source: 'link',
     });
 

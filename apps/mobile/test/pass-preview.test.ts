@@ -1,4 +1,4 @@
-import type { Assignment } from '@homy/domain';
+import type { Assignment } from '@hofy/domain';
 import { describe, expect, it } from 'vitest';
 import {
   buildPassPreview,

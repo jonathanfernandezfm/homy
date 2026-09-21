@@ -6,7 +6,7 @@ import {
   type IconKey,
   pointsForEffort,
   type RotationPeriod,
-} from '@homy/domain';
+} from '@hofy/domain';
 import type { TFunction } from 'i18next';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';

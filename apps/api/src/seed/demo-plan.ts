@@ -6,7 +6,7 @@ import type {
   LocalTime,
   MemberColor,
   Recurrence,
-} from '@homy/domain';
+} from '@hofy/domain';
 
 export type PersonKey = 'ana' | 'luis' | 'mia';
 
@@ -14,7 +14,7 @@ export interface DemoPerson {
   readonly key: PersonKey;
   readonly name: string;
   readonly email: string;
-  /** Ana reads Homy in Spanish; the other two in English. */
+  /** Ana reads Hofy in Spanish; the other two in English. */
   readonly locale: 'en' | 'es';
   readonly avatarKey: AvatarKey;
   readonly avatarColor: MemberColor;
@@ -24,7 +24,7 @@ export const DEMO_PEOPLE: readonly [DemoPerson, DemoPerson, DemoPerson] = [
   {
     key: 'ana',
     name: 'Ana',
-    email: 'ana@homy.test',
+    email: 'ana@hofy.test',
     locale: 'es',
     avatarKey: 'cat',
     avatarColor: '#6E8740',
@@ -32,7 +32,7 @@ export const DEMO_PEOPLE: readonly [DemoPerson, DemoPerson, DemoPerson] = [
   {
     key: 'luis',
     name: 'Luis',
-    email: 'luis@homy.test',
+    email: 'luis@hofy.test',
     locale: 'en',
     avatarKey: 'fox',
     avatarColor: '#3A7B7E',
@@ -40,7 +40,7 @@ export const DEMO_PEOPLE: readonly [DemoPerson, DemoPerson, DemoPerson] = [
   {
     key: 'mia',
     name: 'Mia',
-    email: 'mia@homy.test',
+    email: 'mia@hofy.test',
     locale: 'en',
     avatarKey: 'owl',
     avatarColor: '#E39A3B',

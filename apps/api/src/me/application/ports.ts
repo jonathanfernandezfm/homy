@@ -1,4 +1,4 @@
-import type { AvatarKey, MemberColor } from '@homy/domain';
+import type { AvatarKey, MemberColor } from '@hofy/domain';
 
 export interface UserProfile {
   readonly id: string;

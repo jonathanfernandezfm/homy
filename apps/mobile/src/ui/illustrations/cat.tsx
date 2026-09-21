@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { Image, type ImageSourcePropType } from 'react-native';
 
 /**
- * Homy's mascots: a tabby and a calico, painted in gouache and shipped as
+ * Hofy's mascots: a tabby and a calico, painted in gouache and shipped as
  * transparent PNGs under `assets/mascots/`. Until the painted set landed these
  * were hand-drawn SVG curves with `color`/`accent`/`bow` props; a painting
  * carries its own colours, so those props are gone and nothing else changed —
@@ -28,7 +28,7 @@ export type MascotPose = 'peeking' | 'sitting' | 'happy' | 'sleeping';
 
 export const MASCOT_POSES: readonly MascotPose[] = ['peeking', 'sitting', 'happy', 'sleeping'];
 
-/** Which cat. `both` is the brand pair, for the moments that introduce Homy. */
+/** Which cat. `both` is the brand pair, for the moments that introduce Hofy. */
 export type MascotCat = 'tabby' | 'calico' | 'both';
 
 export const MASCOT_CATS: readonly MascotCat[] = ['tabby', 'calico', 'both'];

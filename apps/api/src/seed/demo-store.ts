@@ -10,7 +10,7 @@ export const DEMO_HOUSEHOLD_NAME = 'Casa Demo';
  * addresses and to households they are members of *and* that carry the demo
  * name: a developer's own data lives in the same database and must survive.
  */
-export const DEMO_EMAILS = ['ana@homy.test', 'luis@homy.test', 'mia@homy.test'] as const;
+export const DEMO_EMAILS = ['ana@hofy.test', 'luis@hofy.test', 'mia@hofy.test'] as const;
 
 export interface DemoHouseholdRow {
   readonly id: string;

@@ -1,4 +1,4 @@
-import { logSourceSchema } from '@homy/domain';
+import { logSourceSchema } from '@hofy/domain';
 import { z } from 'zod';
 import { authedProcedure, idSchema, router } from '../platform/trpc.js';
 import { logByQr } from './application/log-by-qr.js';

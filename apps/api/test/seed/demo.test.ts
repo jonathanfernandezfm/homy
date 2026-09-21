@@ -161,9 +161,9 @@ describe('the demo seed', () => {
         .where(inArray(user.email, [...DEMO_EMAILS]))
         .orderBy(user.email);
       expect(locales).toEqual([
-        { email: 'ana@homy.test', locale: 'es' },
-        { email: 'luis@homy.test', locale: 'en' },
-        { email: 'mia@homy.test', locale: 'en' },
+        { email: 'ana@hofy.test', locale: 'es' },
+        { email: 'luis@hofy.test', locale: 'en' },
+        { email: 'mia@hofy.test', locale: 'en' },
       ]);
     },
     SEED_TIMEOUT_MS,
@@ -404,7 +404,7 @@ describe('the demo store — what counts as demo data', () => {
     await makeMember(current.db, {
       id: 'visiting-mia',
       householdId: real.id,
-      userId: demo.userIds['mia@homy.test'] ?? '',
+      userId: demo.userIds['mia@hofy.test'] ?? '',
       leftAt: LEFT_AT,
     });
 
@@ -438,7 +438,7 @@ describe('the demo store — what counts as demo data', () => {
     await makeMember(current.db, {
       id: 'visiting-mia',
       householdId: neighbour.id,
-      userId: demo.userIds['mia@homy.test'] ?? '',
+      userId: demo.userIds['mia@hofy.test'] ?? '',
     });
 
     await expect(resetDemoData(current.db)).rejects.toThrow(/still a member/i);
@@ -452,7 +452,7 @@ describe('the demo store — what counts as demo data', () => {
 });
 
 const LOCAL_ENV: Readonly<Record<string, string>> = {
-  DATABASE_URL: 'postgres://homy:homy@localhost:5432/homy',
+  DATABASE_URL: 'postgres://hofy:hofy@localhost:5432/hofy',
   BETTER_AUTH_SECRET: 'seed-test-secret-that-is-long-enough',
   PUBLIC_URL: ORIGIN,
   SEED_PASSWORD: PASSWORD,
@@ -511,7 +511,7 @@ describe('the demo seed refuses to run where it should not', () => {
     const current = harness();
     // Exactly the shape a deployment has: nothing sets NODE_ENV, so the config
     // calls it "development" and the only real signal is where the API answers.
-    const run = runtimeFor(current, { ...LOCAL_ENV, PUBLIC_URL: 'https://homy.example.com' });
+    const run = runtimeFor(current, { ...LOCAL_ENV, PUBLIC_URL: 'https://hofy.example.com' });
 
     await expect(runDemoSeed(run.runtime)).rejects.toThrow(/loopback/i);
     expect(run.opened()).toBe(false);
@@ -523,9 +523,9 @@ describe('the demo seed refuses to run where it should not', () => {
       expect(() => assertLoopbackPublicUrl(url)).not.toThrow();
     }
     for (const url of [
-      'https://homy.example.com',
+      'https://hofy.example.com',
       'http://192.168.1.10:3000',
-      'http://homy.local',
+      'http://hofy.local',
       'not a url at all',
     ]) {
       expect(() => assertLoopbackPublicUrl(url)).toThrow(SeedRefusal);
@@ -557,7 +557,7 @@ describe('the demo seed refuses to run where it should not', () => {
 
   it('stops at a database that already has accounts of its own, and writes nothing', async () => {
     const current = harness();
-    await makeUser(current.db, { name: 'Real Person', email: 'boot@homy.test' });
+    await makeUser(current.db, { name: 'Real Person', email: 'boot@hofy.test' });
     const run = runtimeFor(current, LOCAL_ENV);
 
     await expect(runDemoSeed(run.runtime)).rejects.toThrow(/--allow-existing-users/);
@@ -566,7 +566,7 @@ describe('the demo seed refuses to run where it should not', () => {
 
   it('goes ahead over existing accounts only when it is told to', async () => {
     const current = harness();
-    await makeUser(current.db, { name: 'Real Person', email: 'boot@homy.test' });
+    await makeUser(current.db, { name: 'Real Person', email: 'boot@hofy.test' });
 
     await expect(assertOnlyDemoUsers(current.db, false)).rejects.toThrow(SeedRefusal);
     await expect(assertOnlyDemoUsers(current.db, true)).resolves.toBeUndefined();

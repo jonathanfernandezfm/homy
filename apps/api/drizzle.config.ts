@@ -1,7 +1,7 @@
 import { defineConfig } from 'drizzle-kit';
 
 /**
- * Only used by `pnpm --filter @homy/api db:generate`. The server never reads
+ * Only used by `pnpm --filter @hofy/api db:generate`. The server never reads
  * this file: it applies the committed SQL in `drizzle/` on boot.
  */
 export default defineConfig({
@@ -9,7 +9,7 @@ export default defineConfig({
   schema: './src/platform/db/schema.ts',
   out: './drizzle',
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? 'postgres://homy:homy@localhost:54329/homy',
+    url: process.env.DATABASE_URL ?? 'postgres://hofy:hofy@localhost:54329/hofy',
   },
   casing: 'snake_case',
 });

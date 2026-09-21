@@ -1,4 +1,4 @@
-import { DomainError, evaluatePass } from '@homy/domain';
+import { DomainError, evaluatePass } from '@hofy/domain';
 import { requireActiveMember } from '../../households/application/require-member.js';
 import type { AppDeps } from '../../platform/deps.js';
 import { notFound } from '../../platform/errors.js';

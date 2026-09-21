@@ -1,4 +1,4 @@
-import { type LocalDate, parseLocalDate } from '@homy/domain';
+import { type LocalDate, parseLocalDate } from '@hofy/domain';
 import { describe, expect, it } from 'vitest';
 import { greetingKeyAt, greetingKeyFor } from '../src/features/home/greeting';
 import { choreLabel, dueLabel, turnLabel } from '../src/features/home/today-labels';

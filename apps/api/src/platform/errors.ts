@@ -1,4 +1,4 @@
-import type { DomainErrorReason } from '@homy/domain';
+import type { DomainErrorReason } from '@hofy/domain';
 
 /** The subset of tRPC codes this API ever produces. */
 export type FailureCode =

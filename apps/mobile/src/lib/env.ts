@@ -28,7 +28,7 @@ function configuredFallback(): string {
 
 const configured = process.env.EXPO_PUBLIC_API_URL;
 
-/** Origin of the Homy API, never with a trailing slash. */
+/** Origin of the Hofy API, never with a trailing slash. */
 export const API_URL = trimTrailingSlashes(
   configured !== undefined && configured.length > 0 ? configured : configuredFallback(),
 );

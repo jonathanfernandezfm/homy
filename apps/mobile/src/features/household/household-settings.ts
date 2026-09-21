@@ -1,4 +1,4 @@
-import { isLocalTime, isTimeZone, type LocalTime } from '@homy/domain';
+import { isLocalTime, isTimeZone, type LocalTime } from '@hofy/domain';
 
 /**
  * The three things an owner may change about a household, checked before
@@ -7,7 +7,7 @@ import { isLocalTime, isTimeZone, type LocalTime } from '@homy/domain';
  * Every rule here is the API's own rule, reached through the domain: the name
  * is `displayNameSchema` (trimmed, 1–40), the zone is `isTimeZone`, the time is
  * `isLocalTime`. Checking twice is not duplication — the server stays the
- * authority — it is the difference between "that is not a time zone Homy knows"
+ * authority — it is the difference between "that is not a time zone Hofy knows"
  * under the field and a red apology after a round trip.
  *
  * The patch carries **only what moved**. `households.update` takes a partial
@@ -17,7 +17,7 @@ import { isLocalTime, isTimeZone, type LocalTime } from '@homy/domain';
  * this sheet was open.
  */
 
-/** Matches `displayNameSchema` in `@homy/domain`'s `householdInputSchema`. */
+/** Matches `displayNameSchema` in `@hofy/domain`'s `householdInputSchema`. */
 export const MAX_HOUSEHOLD_NAME_LENGTH = 40;
 
 /** Long enough for `America/Argentina/Buenos_Aires` and then some. */

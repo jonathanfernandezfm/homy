@@ -1,4 +1,4 @@
-# Building the Homy app
+# Building the Hofy app
 
 The API is a container you run. The app is an Android build you make yourself and install on your
 own phones. This page covers both the build and the things that only work on a real device.
@@ -12,7 +12,7 @@ it says so.
 - An [Expo account](https://expo.dev). Free, and needed for two separate things: cloud builds, and
   push notifications.
 - The EAS CLI: `npm install -g eas-cli`, or `pnpm dlx eas-cli@latest` for a one-off.
-- A running Homy API the phone can reach ([`self-hosting.md`](./self-hosting.md)).
+- A running Hofy API the phone can reach ([`self-hosting.md`](./self-hosting.md)).
 
 You do **not** need Android Studio or a macOS machine for a cloud build. You do need them for a
 local one.
@@ -34,7 +34,7 @@ Rules of thumb for the value:
 |---|---|
 | Android emulator on the machine running the API | `http://10.0.2.2:3000` (the emulator's route to the host) |
 | A real phone on the same Wi-Fi | `http://192.168.x.y:3000`, the server's LAN address. Set `API_BIND=0.0.0.0` on the server so the port is not loopback-only. |
-| A phone anywhere | `https://homy.example.org`, your reverse-proxied domain |
+| A phone anywhere | `https://hofy.example.org`, your reverse-proxied domain |
 
 Whatever you choose must also be the API's `PUBLIC_URL`, or sign-in cookies and QR stickers will
 disagree with it.
@@ -45,7 +45,7 @@ disagree with it.
 
 | Profile | What it is | Needs |
 |---|---|---|
-| `development` | Debug APK with the Expo dev client attached, so you can reload JavaScript over the network. | `expo-dev-client`, which is **not** a dependency of this repo yet — run `pnpm --filter @homy/mobile exec expo install expo-dev-client` first. |
+| `development` | Debug APK with the Expo dev client attached, so you can reload JavaScript over the network. | `expo-dev-client`, which is **not** a dependency of this repo yet — run `pnpm --filter @hofy/mobile exec expo install expo-dev-client` first. |
 | `preview` | Release APK, internal distribution. Installs and runs on its own. | Nothing extra. **This is the profile to use for the device checklist below.** |
 | `production` | Release Android App Bundle, version code auto-incremented. | A Play Console, if you ever publish. |
 
@@ -69,7 +69,7 @@ Three consequences:
    first and manage it on the server.
 2. **`EAS_PROJECT_ID` and `EXPO_OWNER` are *not* in any `env` block**, so server variables do reach
    them. That is the right home for the project id.
-3. The production profile's URL is `https://homy.change-me.example` on purpose. It cannot resolve,
+3. The production profile's URL is `https://hofy.change-me.example` on purpose. It cannot resolve,
    so a build you forgot to configure fails loudly instead of shipping a phone that points nowhere
    useful.
 
@@ -106,7 +106,7 @@ name — Expo documents no standard one for a dynamic config, so inventing one w
 Check what a build will actually see before you spend twenty minutes on it:
 
 ```sh
-pnpm --filter @homy/mobile exec expo config --type public
+pnpm --filter @hofy/mobile exec expo config --type public
 ```
 
 That reads your shell, so it tells you what a `--local` build sees. For a cloud build, compare it
@@ -118,7 +118,7 @@ documentation and source; treat the first build as the test.
 
 ## Push notifications
 
-Push goes through Expo's push service. It is the one third-party service Homy requires, and it
+Push goes through Expo's push service. It is the one third-party service Hofy requires, and it
 requires an Expo project.
 
 1. `eas init` in `apps/mobile`, once, to create the project.
@@ -153,9 +153,9 @@ The Android home-screen widget (`react-native-android-widget`) and the app-icon 
 (`expo-quick-actions`) are native. **Neither works in Expo Go** — `react-native-android-widget`
 says so itself. You need a `development` or `preview` build.
 
-- The widget is "Homy — Quick log": a 2×2 tile grid (resizable to 4×2) of up to four chores,
+- The widget is "Hofy — Quick log": a 2×2 tile grid (resizable to 4×2) of up to four chores,
   favourites first. It draws from a snapshot the app writes; it holds chore ids, translated names
-  and points labels, and **no token, cookie or push token**. Signed out, it shows "Open Homy to
+  and points labels, and **no token, cookie or push token**. Signed out, it shows "Open Hofy to
   pick your chores."
 - The long-press menu carries "Scan a sticker" plus the top three favourites, published at runtime.
   Android cannot declare shortcuts statically, so they appear only after the app has run once.
@@ -165,20 +165,20 @@ says so itself. You need a `development` or `preview` build.
 
 ## Deep links
 
-The app owns the `homy://` scheme and answers exactly two shapes. Everything else lands on Home.
+The app owns the `hofy://` scheme and answers exactly two shapes. Everything else lands on Home.
 
 | Link | Where it comes from | What it does |
 |---|---|---|
-| `homy://q/<token>` | A printed QR sticker | Logs that chore, attributed `qr` |
+| `hofy://q/<token>` | A printed QR sticker | Logs that chore, attributed `qr` |
 | `https://<your PUBLIC_URL>/q/<token>` | The same sticker, read by a plain camera app | Opens a landing page that bounces into the app |
-| `homy://log/<choreId>?source=widget` | A widget tile or a launcher shortcut | Logs that chore, attributed `widget` |
+| `hofy://log/<choreId>?source=widget` | A widget tile or a launcher shortcut | Logs that chore, attributed `widget` |
 
 The `?source=widget` part is required on the second shape — without it the link is treated as
 stale and lands on Home. Both shapes go through one pure resolver (`src/lib/native-intent.ts`)
 that can only produce paths this build already owns.
 
-The Android manifest declares two hosts (`homy://q` and `homy://log`), never an open
-`homy://<anything>`.
+The Android manifest declares two hosts (`hofy://q` and `hofy://log`), never an open
+`hofy://<anything>`.
 
 ## Web preview, for development
 
@@ -188,18 +188,18 @@ push, no widget, no printing — but every screen renders.
 ```sh
 # terminal 1: the development database and API
 docker compose up -d db
-DATABASE_URL=postgres://homy:homy@localhost:54329/homy \
+DATABASE_URL=postgres://hofy:hofy@localhost:54329/hofy \
 BETTER_AUTH_SECRET=<32+ characters> \
 PUBLIC_URL=http://localhost:3000 \
 TRUSTED_ORIGINS=http://localhost:8099 \
   pnpm dev:api
 
 # terminal 2: the app in a browser
-pnpm --filter @homy/mobile exec expo start --web --port 8099
+pnpm --filter @hofy/mobile exec expo start --web --port 8099
 ```
 
 `TRUSTED_ORIGINS=http://localhost:8099` is not optional: without it the preview's sign-in fails
-with "Homy cannot reach your home server", which is a CORS refusal wearing a friendly coat.
+with "Hofy cannot reach your home server", which is a CORS refusal wearing a friendly coat.
 
 There is a component gallery at `/_design`.
 
@@ -217,18 +217,18 @@ None of this has been run on a real Android device — this repository was built
 Android SDK and no macOS. The list below is what a first real install has to walk. Use a `preview`
 build.
 
-1. `eas build -p android --profile preview`, install the APK, open Homy once and sign in, so the
+1. `eas build -p android --profile preview`, install the APK, open Hofy once and sign in, so the
    widget snapshot is written.
 2. Long-press the launcher icon → four entries: **Scan a sticker**, then the three favourites with
    their points as subtitles. Tap the scanner → camera screen. Tap a chore → success sheet, points
    added once, Undo offered. Kill the app first and repeat, to exercise the cold-start path.
-3. Add the widget from the launcher's widget picker ("Homy — Quick log"): it should draw the
+3. Add the widget from the launcher's widget picker ("Hofy — Quick log"): it should draw the
    household name and four tinted tiles. Resize it wide (4×2) and confirm it redraws.
 4. Tap a tile → the app opens straight on the success moment, points move, and the feed entry says
    **"From the widget"**. Tap the same tile twice within a minute → one log.
 5. Change a favourite in the app (star or unstar a chore, rename one) → the widget's tiles follow
    **without** reopening it.
-6. Sign out → the widget must fall back to "Open Homy to pick your chores." and the long-press menu
+6. Sign out → the widget must fall back to "Open Hofy to pick your chores." and the long-press menu
    must lose its chore entries. This is the privacy check: somebody else picking up the phone must
    not see the household's chores.
 7. Sign out, then tap a widget tile → sign-in screen → sign in → **exactly one** log, and a single

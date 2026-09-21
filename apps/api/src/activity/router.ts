@@ -1,4 +1,4 @@
-import { reactionEmojiSchema } from '@homy/domain';
+import { reactionEmojiSchema } from '@hofy/domain';
 import { z } from 'zod';
 import { authedProcedure, idSchema, memberProcedure, router } from '../platform/trpc.js';
 import { FEED_PAGE_SIZE, listFeed } from './application/list-feed.js';

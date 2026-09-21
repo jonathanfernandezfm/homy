@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { fontAssets } from '../design/typography';
 
 /**
- * Homy is a typographic product: rendering a screen in the system face and then
+ * Hofy is a typographic product: rendering a screen in the system face and then
  * swapping it for Playfair is a visible flash, so the splash stays up until the
  * two families are in memory.
  *

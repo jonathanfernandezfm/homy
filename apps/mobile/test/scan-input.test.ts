@@ -15,7 +15,7 @@ describe('readScan', () => {
       token: TOKEN,
       source: 'qr',
     });
-    expect(readScan(`homy://q/${TOKEN}`, 'camera')?.kind).toBe('token');
+    expect(readScan(`hofy://q/${TOKEN}`, 'camera')?.kind).toBe('token');
     expect(readScan(TOKEN, 'camera')).toEqual({ kind: 'token', token: TOKEN, source: 'qr' });
   });
 
@@ -37,7 +37,7 @@ describe('readScan', () => {
     expect(readScan('too-short', 'manual').kind).toBe('invalid');
     // A supermarket bar code on the flour bag behind the sticker.
     expect(readScan('5901234123457', 'camera').kind).toBe('invalid');
-    expect(readScan(`homy://q/${TOKEN}/../../settings`, 'camera').kind).toBe('invalid');
+    expect(readScan(`hofy://q/${TOKEN}/../../settings`, 'camera').kind).toBe('invalid');
   });
 
   it('is total: a value that is not even a string is simply not a token', () => {

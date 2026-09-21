@@ -22,7 +22,7 @@ export interface PressableScaleProps {
   readonly onPress?: () => void;
   readonly onLongPress?: () => void;
   readonly disabled?: boolean;
-  /** Required: nothing pressable in Homy is unnamed (spec §6). */
+  /** Required: nothing pressable in Hofy is unnamed (spec §6). */
   readonly accessibilityLabel: string;
   readonly accessibilityHint?: string;
   readonly accessibilityRole?: AccessibilityRole;
@@ -56,7 +56,7 @@ async function fireHaptic(strength: HapticStrength): Promise<void> {
 }
 
 /**
- * The press behaviour every tappable thing in Homy shares: a spring down to
+ * The press behaviour every tappable thing in Hofy shares: a spring down to
  * `PRESS_SCALE`, a spring back, and one haptic tick (spec §6).
  *
  * Reduce-motion turns the scale off entirely rather than shortening it — a

@@ -1,11 +1,11 @@
 # syntax=docker/dockerfile:1
 
-# Homy API image.
+# Hofy API image.
 #
 # Build it from the REPOSITORY ROOT, not from this directory — the API depends
 # on the `packages/domain` workspace package and on the root `pnpm-lock.yaml`:
 #
-#   docker build -f apps/api/Dockerfile -t homy-api .
+#   docker build -f apps/api/Dockerfile -t hofy-api .
 #
 # The API runs its TypeScript through the `tsx` loader rather than a compiled
 # bundle. That is deliberate: `packages/domain` publishes `./src/index.ts` as
@@ -14,7 +14,7 @@
 # it a second set of exports, and teaching Metro about them. One loader in one
 # image is a far smaller change than a second build graph every other package
 # has to agree with, and it runs exactly the code the test suite runs. `tsx` is
-# therefore a runtime dependency of `@homy/api`, not a dev one.
+# therefore a runtime dependency of `@hofy/api`, not a dev one.
 
 FROM node:22-alpine AS base
 ENV PNPM_HOME=/pnpm

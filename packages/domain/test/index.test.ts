@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as domain from '../src/index.js';
 
-describe('@homy/domain public surface', () => {
+describe('@hofy/domain public surface', () => {
   it('is versioned', () => {
     expect(domain.DOMAIN_VERSION).toBe('0.1.0');
   });

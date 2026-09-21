@@ -1,4 +1,4 @@
-import type { LogSource } from '@homy/domain';
+import type { LogSource } from '@hofy/domain';
 
 export interface ChoreLogRecord {
   readonly id: string;

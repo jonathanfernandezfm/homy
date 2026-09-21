@@ -12,7 +12,7 @@ import { readScanTarget } from './scan-input';
 import { shouldStartTokenLog } from './start-token-log';
 
 /**
- * Where a sticker lands: `homy://q/<token>`, the printed
+ * Where a sticker lands: `hofy://q/<token>`, the printed
  * `{PUBLIC_URL}/q/<token>` bounced through the API's landing page, the Android
  * widget, and an app-icon quick action (spec §6).
  *

@@ -9,7 +9,7 @@ import {
 } from '../src/features/homescreen/widget-snapshot';
 import { buildWidgetModel } from '../src/features/homescreen/widget-view-model';
 
-const LABELS = { title: 'Homy', empty: 'Open Homy to pick your chores.' };
+const LABELS = { title: 'Hofy', empty: 'Open Hofy to pick your chores.' };
 
 function chore(partial: Partial<WidgetChoreInput> & { id: string }): WidgetChoreInput {
   return {
@@ -162,8 +162,8 @@ describe('buildWidgetModel', () => {
     expect(model.title).toBe('Casa Demo');
     expect(model.emptyLabel).toBeNull();
     expect(model.rows.map((row) => row.length)).toEqual([2, 2]);
-    expect(model.rows[0]?.[0]?.uri).toBe('homy://log/a?source=widget');
-    expect(model.rows[1]?.[1]?.uri).toBe('homy://log/d?source=widget');
+    expect(model.rows[0]?.[0]?.uri).toBe('hofy://log/a?source=widget');
+    expect(model.rows[1]?.[1]?.uri).toBe('hofy://log/d?source=widget');
   });
 
   it('leaves an odd tile alone in the last row rather than stretching it', () => {

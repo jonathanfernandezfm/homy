@@ -1,4 +1,4 @@
-import type { LogSource, Streak } from '@homy/domain';
+import type { LogSource, Streak } from '@hofy/domain';
 import {
   currentStreak,
   DomainError,
@@ -7,7 +7,7 @@ import {
   pointsForCompletion,
   toLocalDate,
   validateDoneAt,
-} from '@homy/domain';
+} from '@hofy/domain';
 import { requireActiveMember } from '../../households/application/require-member.js';
 import type { AppDeps, Repositories } from '../../platform/deps.js';
 import { notFound } from '../../platform/errors.js';

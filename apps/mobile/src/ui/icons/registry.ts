@@ -1,4 +1,4 @@
-import { ICON_KEYS, type IconKey } from '@homy/domain';
+import { ICON_KEYS, type IconKey } from '@hofy/domain';
 import {
   ArrowLeftIcon,
   ArrowUUpLeftIcon,

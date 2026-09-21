@@ -1,10 +1,10 @@
-# Homy MVP — Design Spec
+# Hofy MVP — Design Spec
 
 Date: 2026-09-19 · Status: accepted (owner delegated all open decisions to the recommended option)
 
 ## 1. Product
 
-Homy is a cozy household-chore tracker. Members of a **household** log chores in one tap (home
+Hofy is a cozy household-chore tracker. Members of a **household** log chores in one tap (home
 dashboard, QR sticker, deep link, widget). Every log records who/when, earns points, feeds an
 activity stream, and powers fairness statistics so chores even out. Points can be spent to **pass**
 a scheduled chore to the next member. Self-hosted first, public SaaS later.
@@ -53,10 +53,10 @@ docs/             spec, self-hosting, building, assets-needed, roadmap
 odd/tasks/        ODD feature ledger
 ```
 
-- `@homy/domain` is imported by both apps. The mobile app imports **only types** from `@homy/api` (`AppRouter`).
+- `@hofy/domain` is imported by both apps. The mobile app imports **only types** from `@hofy/api` (`AppRouter`).
 - API is hexagonal with screaming module folders. Each module: `application/` (use-cases taking a `deps`
   object of ports), `infra/` (Drizzle repositories, adapters), `router.ts` (tRPC). Ports: repositories,
-  `Clock`, `PushSender`, `IdGenerator`. Rules live in `@homy/domain`, never in routers.
+  `Clock`, `PushSender`, `IdGenerator`. Rules live in `@hofy/domain`, never in routers.
 
 ```
 apps/api/src/
@@ -111,7 +111,7 @@ IDs: text (UUIDv7). All timestamps `timestamptz`. "Local date" = `YYYY-MM-DD` in
 
 "Member" always means a `membership` row (a user inside one household).
 
-### 3.1 Rules (all implemented and unit-tested in `@homy/domain`)
+### 3.1 Rules (all implemented and unit-tested in `@hofy/domain`)
 
 **Recurrence**
 
@@ -207,7 +207,7 @@ type Assignment =
 renders the display form `XXXX-XXXX`. A code is rotated whenever it is regenerated **and whenever a
 member is removed** (§3.2), so the code a removed member still has in their chat history is dead.
 
-**QR payload**: `{PUBLIC_URL}/q/{qrToken}`. `parseQrPayload(text)` accepts that URL (any host), `homy://q/{token}`,
+**QR payload**: `{PUBLIC_URL}/q/{qrToken}`. `parseQrPayload(text)` accepts that URL (any host), `hofy://q/{token}`,
 or a bare token, and returns the token or `null`.
 
 **Entitlements**: `can(plan, feature)`; features enumerated (`multipleHouseholds`, `unlimitedCustomChores`,
@@ -254,7 +254,7 @@ regenerate invite, delete household.
 `tracking.log` returns `{ log, pointsEarned, passBonus, balance, completedTask?, nextTask?, streak }` so the
 client can render the success moment without refetching.
 
-HTTP extras: `GET /health`; `GET /q/:token` → minimal cozy HTML page that redirects to `homy://q/:token`
+HTTP extras: `GET /health`; `GET /q/:token` → minimal cozy HTML page that redirects to `hofy://q/:token`
 with a fallback message; `/api/auth/*` → better-auth.
 
 Errors: domain errors map to tRPC codes (`NOT_FOUND`, `FORBIDDEN`, `BAD_REQUEST` with a stable `reason`
@@ -310,7 +310,7 @@ apps/mobile/
   Done / Pass); "Quick log" grid of chore tiles (favorites first). Tap tile → optimistic log → haptic +
   success sheet (points earned, streak, Undo 8 s). Long-press tile → chore detail.
 - **Scan**: full-screen camera with cozy frame; on valid token → `logByQr` → same success moment. Invalid → gentle error.
-- **Deep link** `homy://q/<token>` (from sticker via phone camera, widget, quick action) → `q/[token]` logs and shows success.
+- **Deep link** `hofy://q/<token>` (from sticker via phone camera, widget, quick action) → `q/[token]` logs and shows success.
 - **Chore editor**: name, icon picker, area, effort (1–5 leaves), recurrence (none / every N days / weekdays /
   day of month), assignment (anyone / one person / take turns + period), reminder time. Sensible defaults; "repeat" collapsed by default.
 - **Stickers**: select chores → preview sheet → print/share PDF (A4, 3×4 grid, 60 mm stickers, QR + icon + name).
@@ -361,7 +361,7 @@ working vector placeholder so the app ships without them.
 ### Widgets & shortcuts (best effort — cannot be built on this Windows machine without Android SDK)
 
 - Android widget via `react-native-android-widget`: 2×2 / 4×2 "Quick log" showing up to 4 favorite chores;
-  each tile is an `OPEN_URI` click to `homy://q/<token>?source=widget` → app opens straight to the success moment.
+  each tile is an `OPEN_URI` click to `hofy://q/<token>?source=widget` → app opens straight to the success moment.
 - App-icon quick actions via `expo-quick-actions`: "Scan sticker" + top 3 favorites.
 - iOS WidgetKit: roadmap (needs macOS).
 

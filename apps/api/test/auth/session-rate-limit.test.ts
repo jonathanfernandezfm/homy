@@ -26,7 +26,7 @@ import { createTestDatabase, type TestDatabase } from '../support/database.js';
  */
 
 const DEFAULT_ENV = {
-  DATABASE_URL: 'postgres://homy:homy@localhost:5432/homy',
+  DATABASE_URL: 'postgres://hofy:hofy@localhost:5432/hofy',
   BETTER_AUTH_SECRET: 'jJ2v8sQ1pL6mZ0rT4yB7nX3wC5dF9gH1',
 };
 
@@ -92,7 +92,7 @@ describe('rate limiting the session check', () => {
         {
           method: 'POST',
           headers: { 'content-type': 'application/json', origin: ORIGIN },
-          body: JSON.stringify({ email: 'nobody@homy.test', password: 'not-the-password' }),
+          body: JSON.stringify({ email: 'nobody@hofy.test', password: 'not-the-password' }),
         },
         CONNECTION,
       );

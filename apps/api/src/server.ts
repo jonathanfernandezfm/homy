@@ -1,4 +1,4 @@
-import { isQrToken } from '@homy/domain';
+import { isQrToken } from '@hofy/domain';
 import { getConnInfo } from '@hono/node-server/conninfo';
 import { trpcServer } from '@hono/trpc-server';
 import { type Context, Hono } from 'hono';
@@ -16,7 +16,7 @@ export interface ServerOptions {
   readonly auth: Auth;
   /**
    * The browser origins CORS answers for. Deliberately narrower than what
-   * better-auth trusts: the app's `homy://` scheme reaches auth through
+   * better-auth trusts: the app's `hofy://` scheme reaches auth through
    * `expo-origin`, and no browser ever sends it as an `Origin`.
    */
   readonly trustedOrigins: readonly string[];

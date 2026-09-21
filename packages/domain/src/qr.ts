@@ -1,14 +1,14 @@
 /** Chore QR tokens are url-safe base64-ish strings with at least 96 bits of entropy. */
 const TOKEN_SOURCE = '[A-Za-z0-9_-]{16,64}';
 const TOKEN_ONLY = new RegExp(`^${TOKEN_SOURCE}$`);
-const DEEP_LINK = new RegExp(`^homy://q/(${TOKEN_SOURCE})/?(?:[?#][\\s\\S]*)?$`, 'i');
+const DEEP_LINK = new RegExp(`^hofy://q/(${TOKEN_SOURCE})/?(?:[?#][\\s\\S]*)?$`, 'i');
 // Any host, any base path: a self-hosted instance answers on its own domain.
 const WEB_LINK = new RegExp(
   `^https?://[^\\s/?#]+(?:/[^\\s?#]*?)?/q/(${TOKEN_SOURCE})/?(?:[?#][\\s\\S]*)?$`,
   'i',
 );
 
-export const QR_DEEP_LINK_SCHEME = 'homy';
+export const QR_DEEP_LINK_SCHEME = 'hofy';
 
 export function isQrToken(value: unknown): value is string {
   return typeof value === 'string' && TOKEN_ONLY.test(value);
@@ -38,7 +38,7 @@ export function buildQrDeepLink(token: string): string {
 
 /**
  * Reads a chore token out of whatever the scanner produced: the sticker URL from
- * any host, the `homy://` deep link, or a bare token.
+ * any host, the `hofy://` deep link, or a bare token.
  */
 export function parseQrPayload(text: unknown): string | null {
   if (typeof text !== 'string') return null;

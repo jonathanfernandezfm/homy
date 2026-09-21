@@ -14,7 +14,7 @@ import { spacing, tileSize } from './tokens';
 /**
  * The widest a column of content is ever drawn.
  *
- * Homy is a phone app that happens to render in a browser, and a card stretched
+ * Hofy is a phone app that happens to render in a browser, and a card stretched
  * across 1 280 px of desktop is a card nobody can read. 560 px is a little wider
  * than the largest phone the design targets, so nothing changes on a handset and
  * a wide window gets a centred column with the paper showing either side.

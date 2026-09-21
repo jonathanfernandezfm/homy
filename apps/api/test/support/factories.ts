@@ -1,4 +1,4 @@
-import { INVITE_CODE_LENGTH, type MemberColor } from '@homy/domain';
+import { INVITE_CODE_LENGTH, type MemberColor } from '@hofy/domain';
 import * as schema from '../../src/platform/db/schema.js';
 import type { Database } from '../../src/platform/db/types.js';
 import { createFakeIds } from '../../src/platform/ids.js';
@@ -30,7 +30,7 @@ export async function makeUser(db: Database, overrides: UserOverrides = {}) {
     .values({
       id,
       name: overrides.name ?? 'Test Person',
-      email: overrides.email ?? `${id}@homy.test`,
+      email: overrides.email ?? `${id}@hofy.test`,
       ...(overrides.avatarColor === undefined ? {} : { avatarColor: overrides.avatarColor }),
       ...(overrides.locale === undefined ? {} : { locale: overrides.locale }),
     })

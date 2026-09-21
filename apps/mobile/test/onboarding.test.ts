@@ -1,4 +1,4 @@
-import { CHORE_CATALOG } from '@homy/domain';
+import { CHORE_CATALOG } from '@hofy/domain';
 import { describe, expect, it } from 'vitest';
 import {
   parseNotificationIntent,

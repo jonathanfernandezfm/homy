@@ -1,11 +1,11 @@
-import type { LogSource } from '@homy/domain';
-import { parseQrPayload } from '@homy/domain';
+import type { LogSource } from '@hofy/domain';
+import { parseQrPayload } from '@hofy/domain';
 import type { AppDeps } from '../../platform/deps.js';
 import { notFound } from '../../platform/errors.js';
 import { type LogChoreResult, logChore } from './log-chore.js';
 
 export interface LogByQrInput {
-  /** The raw scan: a sticker URL, a `homy://` deep link, or a bare token. */
+  /** The raw scan: a sticker URL, a `hofy://` deep link, or a bare token. */
   readonly token: string;
   readonly userId: string;
   readonly source: LogSource;

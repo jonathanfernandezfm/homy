@@ -33,7 +33,7 @@ export interface ConfirmSheetProps {
 }
 
 /**
- * "Are you sure?", in Homy's own voice.
+ * "Are you sure?", in Hofy's own voice.
  *
  * Every irreversible or people-affecting action goes through this: leaving a
  * household, removing somebody from one, signing out. React Native's `Alert`

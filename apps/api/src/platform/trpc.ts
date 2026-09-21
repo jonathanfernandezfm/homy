@@ -1,4 +1,4 @@
-import { DomainError, type DomainErrorReason, isDomainError } from '@homy/domain';
+import { DomainError, type DomainErrorReason, isDomainError } from '@hofy/domain';
 import { initTRPC, TRPCError } from '@trpc/server';
 import superjson from 'superjson';
 import { z } from 'zod';

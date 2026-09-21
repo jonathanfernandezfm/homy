@@ -1,4 +1,4 @@
-import { buildQrPayload } from '@homy/domain';
+import { buildQrPayload } from '@hofy/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import type { ReactElement } from 'react';

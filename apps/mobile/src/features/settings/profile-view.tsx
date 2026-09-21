@@ -18,7 +18,7 @@ import { Screen } from '../../ui/organisms/screen';
 import { TileGrid } from '../../ui/organisms/tile-grid';
 
 export interface ColourOption {
-  /** The value stored on the user (`MEMBER_COLORS` in `@homy/domain`). */
+  /** The value stored on the user (`MEMBER_COLORS` in `@hofy/domain`). */
   readonly value: string;
   /** The accessible sibling it is actually drawn in. */
   readonly display: string;
@@ -63,7 +63,7 @@ const SWATCH = MIN_TOUCH_TARGET;
 const SWATCH_COLUMNS = 6;
 
 /**
- * You: your name, the colour you are drawn in, and which language Homy speaks.
+ * You: your name, the colour you are drawn in, and which language Hofy speaks.
  *
  * The colour is a row of swatches rather than a list of colour names, because
  * nobody thinks of themselves as "#367274" — but each one is still a named

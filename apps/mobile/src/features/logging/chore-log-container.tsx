@@ -12,7 +12,7 @@ import { useLogger } from './use-logger';
 
 /**
  * Where a tap on the Android home-screen widget, or on an app-icon quick
- * action, lands: `homy://log/<choreId>?source=widget` (spec §6).
+ * action, lands: `hofy://log/<choreId>?source=widget` (spec §6).
  *
  * Deliberately the same screen as a scanned sticker in everything but the thing
  * it was handed — one log, the same success sheet, the same eight-second Undo —

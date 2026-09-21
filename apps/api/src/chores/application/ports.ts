@@ -5,7 +5,7 @@ import type {
   LocalDate,
   LocalTime,
   Recurrence,
-} from '@homy/domain';
+} from '@hofy/domain';
 import type { ChoreSeeder } from '../../households/application/ports.js';
 
 export interface ChoreRecord {

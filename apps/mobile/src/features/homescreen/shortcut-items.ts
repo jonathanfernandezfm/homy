@@ -2,7 +2,7 @@ import { buildChoreLogLink, isPathSafeId } from '../../lib/deep-links';
 import { DEFAULT_INTENT_PATH, resolveNativeIntent } from '../../lib/native-intent';
 
 /**
- * What a long press on the Homy icon offers (spec §6: "Scan sticker" + the top
+ * What a long press on the Hofy icon offers (spec §6: "Scan sticker" + the top
  * three favourites), and where the chosen one is allowed to land.
  *
  * Android calls them shortcuts and iOS calls them quick actions; both are a
@@ -11,7 +11,7 @@ import { DEFAULT_INTENT_PATH, resolveNativeIntent } from '../../lib/native-inten
  * `lib/quick-actions.ts` is left with nothing but the calls that publish it and
  * listen for it.
  *
- * A chore shortcut carries the same `homy://log/<id>?source=widget` link a
+ * A chore shortcut carries the same `hofy://log/<id>?source=widget` link a
  * widget tile does, and is read back through the same `resolveNativeIntent`.
  * That is the point: the set of screens a shortcut can reach is exactly the set
  * every other outside opener can reach, and adding one later cannot quietly
@@ -62,9 +62,9 @@ export const SHORTCUT_CHORE_LIMIT = SHORTCUT_LIMIT - 1;
 
 /**
  * The scanner's own href, and deliberately an in-app path rather than a
- * `homy://` URL.
+ * `hofy://` URL.
  *
- * `homy://scan` is **not** a shape `resolveNativeIntent` lets in from outside,
+ * `hofy://scan` is **not** a shape `resolveNativeIntent` lets in from outside,
  * and it must not become one: the camera is an in-app place, and a web page
  * that could open it would be an unpleasant surprise. A shortcut is not
  * "outside" in that sense — this app wrote the list itself — so the scanner is

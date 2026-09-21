@@ -34,7 +34,7 @@ export function PaperGrain({
       <Svg width="100%" height="100%" opacity={opacity}>
         <Defs>
           <Pattern
-            id="homy-paper-grain"
+            id="hofy-paper-grain"
             x={0}
             y={0}
             width={TILE}
@@ -59,7 +59,7 @@ export function PaperGrain({
             </G>
           </Pattern>
         </Defs>
-        <Rect x={0} y={0} width="100%" height="100%" fill="url(#homy-paper-grain)" />
+        <Rect x={0} y={0} width="100%" height="100%" fill="url(#hofy-paper-grain)" />
       </Svg>
     </View>
   );

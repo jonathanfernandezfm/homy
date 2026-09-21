@@ -1,4 +1,4 @@
-import { type LogSource, localTimeOf, REACTION_EMOJIS, type ReactionEmoji } from '@homy/domain';
+import { type LogSource, localTimeOf, REACTION_EMOJIS, type ReactionEmoji } from '@hofy/domain';
 import type { TFunction } from 'i18next';
 
 /**
@@ -108,7 +108,7 @@ export function sourceLabel(t: TFunction, source: LogSource): string | null {
 /**
  * The kudos palette with a name for each emoji.
  *
- * Positional against `REACTION_EMOJIS` in `@homy/domain`, which is the one
+ * Positional against `REACTION_EMOJIS` in `@hofy/domain`, which is the one
  * place the five are decided. Without names a screen reader announces five
  * identical buttons, because an emoji's own description is not something a
  * React Native accessibility label can be relied on to produce.

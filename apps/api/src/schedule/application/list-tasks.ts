@@ -1,11 +1,11 @@
-import type { AvatarKey, ChoreArea, IconKey, LocalDate } from '@homy/domain';
+import type { AvatarKey, ChoreArea, IconKey, LocalDate } from '@hofy/domain';
 import {
   compareLocalDate,
   evaluatePass,
   type MemberColor,
   passCost,
   toLocalDate,
-} from '@homy/domain';
+} from '@hofy/domain';
 import type { MemberProfile } from '../../households/application/ports.js';
 import type { AppDeps } from '../../platform/deps.js';
 import { notFound } from '../../platform/errors.js';

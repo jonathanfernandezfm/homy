@@ -1,4 +1,4 @@
-import type { FairnessLabel } from '@homy/domain';
+import type { FairnessLabel } from '@hofy/domain';
 import type { ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';

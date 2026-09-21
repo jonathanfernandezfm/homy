@@ -1,4 +1,4 @@
-import type { LogSource, ReactionEmoji } from '@homy/domain';
+import type { LogSource, ReactionEmoji } from '@hofy/domain';
 
 /**
  * What happened, stated in the household's own language. Use-cases publish these

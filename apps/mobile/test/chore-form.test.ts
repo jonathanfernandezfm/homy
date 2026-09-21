@@ -1,5 +1,5 @@
-import type { Assignment, Recurrence } from '@homy/domain';
-import { choreInputSchema } from '@homy/domain';
+import type { Assignment, Recurrence } from '@hofy/domain';
+import { choreInputSchema } from '@hofy/domain';
 import { describe, expect, it } from 'vitest';
 import {
   type ChoreForm,

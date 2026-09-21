@@ -1,4 +1,4 @@
-import { parseLocalDate } from '@homy/domain';
+import { parseLocalDate } from '@hofy/domain';
 import { describe, expect, it } from 'vitest';
 import { assignChartColors, chartColorFor } from '../src/features/stats/chart-colors';
 import {

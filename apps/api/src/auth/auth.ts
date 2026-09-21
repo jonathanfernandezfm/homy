@@ -33,13 +33,13 @@ export interface AuthOptions {
 
 /**
  * better-auth owns the `user`, `session`, `account` and `verification` tables.
- * Homy's own profile columns on `user` are deliberately *not* declared as
+ * Hofy's own profile columns on `user` are deliberately *not* declared as
  * additional fields: they have database defaults and are edited through
  * `me.update`, so better-auth never needs to know about them.
  */
 export function createAuth(options: AuthOptions) {
   return betterAuth({
-    appName: 'Homy',
+    appName: 'Hofy',
     secret: options.secret,
     baseURL: options.baseURL,
     basePath: '/api/auth',

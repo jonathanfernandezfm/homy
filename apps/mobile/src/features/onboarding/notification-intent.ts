@@ -1,5 +1,5 @@
 /**
- * What somebody answered when Homy asked about nudges, before the operating
+ * What somebody answered when Hofy asked about nudges, before the operating
  * system ever asks.
  *
  * The primer is the in-app question ("want a gentle nudge?"); the OS permission

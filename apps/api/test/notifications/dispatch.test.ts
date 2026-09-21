@@ -1,4 +1,4 @@
-import type { ChoreInput } from '@homy/domain';
+import type { ChoreInput } from '@hofy/domain';
 import { describe, expect, it } from 'vitest';
 import { seedHousehold } from '../households/fixtures.js';
 import { callerFor } from '../support/caller.js';

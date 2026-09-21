@@ -1,4 +1,4 @@
-import type { ReactionEmoji } from '@homy/domain';
+import type { ReactionEmoji } from '@hofy/domain';
 
 /**
  * Kudos, optimistically — and with at most one request per burst of taps.

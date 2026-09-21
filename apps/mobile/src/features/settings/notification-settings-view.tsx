@@ -43,7 +43,7 @@ export interface NotificationSettingsViewProps {
  * Nudges: the four per-household switches, and what the phone has to say about
  * them.
  *
- * Two sections on purpose, and in this order. The switches are Homy's own
+ * Two sections on purpose, and in this order. The switches are Hofy's own
  * promise — "I will not tell you about this" — and they are per household
  * (preferences live on the membership, spec §5), so they belong to the house
  * somebody is currently in. The permission below is the device's veto over all

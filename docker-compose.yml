@@ -2,29 +2,29 @@
 # the API from source with `pnpm dev:api`. Published on the host so psql, the
 # seed and Drizzle Kit can reach it.
 #
-# To RUN Homy rather than work on it, use `docker-compose.prod.yml` beside this
+# To RUN Hofy rather than work on it, use `docker-compose.prod.yml` beside this
 # file — it adds the API, keeps the database off the host, and demands real
-# secrets. It runs under its own Compose project (`homy-prod`), so the two
+# secrets. It runs under its own Compose project (`hofy-prod`), so the two
 # stacks never share a container or a volume.
 services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: homy
-      POSTGRES_PASSWORD: homy
-      POSTGRES_DB: homy
+      POSTGRES_USER: hofy
+      POSTGRES_PASSWORD: hofy
+      POSTGRES_DB: hofy
     ports:
       # Host port 54329, not 5432: a developer machine usually has another
       # Postgres on the default port already. Inside the container it stays 5432.
       - '54329:5432'
     volumes:
-      - homy-db-data:/var/lib/postgresql/data
+      - hofy-db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U homy -d homy']
+      test: ['CMD-SHELL', 'pg_isready -U hofy -d hofy']
       interval: 5s
       timeout: 5s
       retries: 5
 
 volumes:
-  homy-db-data:
+  hofy-db-data:

@@ -5,7 +5,7 @@ import type {
   LogSource,
   MemberColor,
   ReactionEmoji,
-} from '@homy/domain';
+} from '@hofy/domain';
 
 export interface ReactionRecord {
   readonly id: string;

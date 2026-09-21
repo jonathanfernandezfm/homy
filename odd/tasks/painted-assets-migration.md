@@ -1,6 +1,6 @@
 # Painted assets migration
 
-**Objective.** Replace Homy's placeholder artwork (Phosphor chore icons, SVG mascot and sprigs, Expo's
+**Objective.** Replace Hofy's placeholder artwork (Phosphor chore icons, SVG mascot and sprigs, Expo's
 default app icon) with the owner's painted artwork.
 
 **Problem / why.** The owner generated the art (`docs/asset-prompts-chatgpt.md`) and dropped 23 raw
@@ -20,9 +20,9 @@ reviews. Artifacts in English. Working tree already carries the uncommitted `ui-
 not revert or reformat it.
 
 **TDD.** Not configured for mobile UI work (source: `odd/tasks/ui-polish-audit.md`). Ordinary functional
-checks. Runner: `pnpm --filter @homy/mobile test` (vitest).
+checks. Runner: `pnpm --filter @hofy/mobile test` (vitest).
 
-**Checks.** `pnpm --filter @homy/mobile typecheck`, `pnpm --filter @homy/mobile test`, `pnpm lint`,
+**Checks.** `pnpm --filter @hofy/mobile typecheck`, `pnpm --filter @hofy/mobile test`, `pnpm lint`,
 `python scripts/build-assets.py`.
 
 ## Asset layout
@@ -60,8 +60,8 @@ checks. Runner: `pnpm --filter @homy/mobile test` (vitest).
   rewritten as "what is in / what is missing" with the three-stage pipeline, the nine keys, the two
   ungenerated files and the sticker/widget owner question; the stale sentence in
   `docs/building-mobile.md` and the README link line corrected.
-- [x] **A6** Verification. Evidence: `pnpm --filter @homy/mobile typecheck` clean,
-  `pnpm --filter @homy/mobile test` 42 files / 649 tests passing, `pnpm lint` exit 0 (one
+- [x] **A6** Verification. Evidence: `pnpm --filter @hofy/mobile typecheck` clean,
+  `pnpm --filter @hofy/mobile test` 42 files / 649 tests passing, `pnpm lint` exit 0 (one
   pre-existing Biome config-migration notice). Visual: Expo web at 412 px, `/_design` loads 60
   images with none broken — icon registry (27 painted, 9 vector), list rows, quick-log tiles, task
   cards, all mascot poses and cats, six botanicals — and `/welcome` shows the pair. Not checked on
@@ -90,7 +90,7 @@ checks. Runner: `pnpm --filter @homy/mobile test` (vitest).
   gaps unrepresentable: `pose` is passed dynamically in four places (`EmptyState`, `Placeholder`,
   `AuthFormView`, the connection screen), and a discriminated union would have forced every one of
   those to carry a matched pair. The repetitions are the record of what art is missing.
-- **Cat per consumer.** Welcome → `sitting`/`both` (the one screen whose job is to introduce Homy;
+- **Cat per consumer.** Welcome → `sitting`/`both` (the one screen whose job is to introduce Hofy;
   nothing there hangs over an edge, so `peeking` had nothing to lean on). Sign-up → `sitting`/
   `calico`, sign-in → `peeking`/`tabby`. Onboarding start and join → `peeking` (tabby-only art).
   Notification primer → `sitting`/`calico`. Success sheet → `happy`/tabby, matching the tabby that

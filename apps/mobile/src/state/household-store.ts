@@ -8,7 +8,7 @@ import { zustandStorage } from '../lib/storage';
  * its members, its chores — belongs to TanStack Query, which knows how to
  * refetch it. This store knows one id and nothing else.
  *
- * It is persisted because reopening Homy in a different house than you left it
+ * It is persisted because reopening Hofy in a different house than you left it
  * in is the kind of small wrongness that makes an app feel careless.
  */
 

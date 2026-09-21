@@ -1,7 +1,7 @@
-import { parseQrPayload, QR_DEEP_LINK_SCHEME } from '@homy/domain';
+import { parseQrPayload, QR_DEEP_LINK_SCHEME } from '@hofy/domain';
 
 /**
- * Everything that can open Homy from outside: a printed QR sticker read by the
+ * Everything that can open Hofy from outside: a printed QR sticker read by the
  * phone camera, the Android widget, an app-icon quick action, and the tap on a
  * push notification (spec §5 sends `data: { kind, householdId, choreId?, … }`).
  *
@@ -23,7 +23,7 @@ export interface QrLinkTarget {
 
 /**
  * A chore the Android home-screen widget or an app-icon quick action asked to
- * log: `homy://log/<choreId>?source=widget`.
+ * log: `hofy://log/<choreId>?source=widget`.
  *
  * **Why an id and not the sticker token the spec names.** A widget is drawn by a
  * process with no session, so whatever it draws has to have been written down by
@@ -95,7 +95,7 @@ function readSource(url: string, fallback: LogSource): LogSource {
 
 /**
  * Reads an incoming URL. Accepts exactly what the domain accepts — the sticker
- * URL from any host, `homy://q/<token>`, or a bare token — so the scanner and
+ * URL from any host, `hofy://q/<token>`, or a bare token — so the scanner and
  * the operating system can never disagree about what a valid code is.
  */
 export function parseDeepLink(url: string | null | undefined): QrLinkTarget | null {
@@ -106,7 +106,7 @@ export function parseDeepLink(url: string | null | undefined): QrLinkTarget | nu
   // same string it read: a value the OS padded with whitespace is still a deep
   // link, and attributing it as `link` would misreport where the log came from.
   const trimmed = url.trim();
-  // A `homy://` URL was handed over by the OS (sticker camera, widget, quick
+  // A `hofy://` URL was handed over by the OS (sticker camera, widget, quick
   // action), which is the only opener allowed to name its own attribution.
   // An https one came from a browser, a chat app or anyone who can type — it
   // is a plain link whatever its query claims.
@@ -116,7 +116,7 @@ export function parseDeepLink(url: string | null | undefined): QrLinkTarget | nu
   return { kind: 'qr', token, source: readSource(trimmed, 'qr') };
 }
 
-/** The single path segment a chore-log link lives under: `homy://log/<id>`. */
+/** The single path segment a chore-log link lives under: `hofy://log/<id>`. */
 const CHORE_LOG_HOST = 'log';
 
 /**
@@ -130,7 +130,7 @@ const CHORE_LOG_HOST = 'log';
  */
 const PATH_SAFE_ID = /^[A-Za-z0-9._~-]{1,128}$/;
 
-/** Whether a string may stand as an id inside a `homy://` path. */
+/** Whether a string may stand as an id inside a `hofy://` path. */
 export function isPathSafeId(value: unknown): value is string {
   return typeof value === 'string' && PATH_SAFE_ID.test(value);
 }
@@ -141,7 +141,7 @@ export function buildChoreLogLink(choreId: string): string {
 }
 
 /**
- * Reads `homy://log/<choreId>?source=widget`, or nothing.
+ * Reads `hofy://log/<choreId>?source=widget`, or nothing.
  *
  * Three things it insists on, each because the alternative is a door left open:
  *

@@ -10,7 +10,7 @@ import {
   pointsForEffort,
   type Recurrence,
   type RotationPeriod,
-} from '@homy/domain';
+} from '@hofy/domain';
 
 /**
  * The chore editor, as data.

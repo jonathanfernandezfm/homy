@@ -1,4 +1,4 @@
-import { avatarKeySchema, memberColorSchema } from '@homy/domain';
+import { avatarKeySchema, memberColorSchema } from '@hofy/domain';
 import { z } from 'zod';
 import {
   registerPushToken,

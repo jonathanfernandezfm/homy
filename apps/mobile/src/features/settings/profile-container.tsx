@@ -1,4 +1,4 @@
-import { MEMBER_COLORS } from '@homy/domain';
+import { MEMBER_COLORS } from '@hofy/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { type ReactElement, useCallback, useEffect, useRef, useState } from 'react';
@@ -21,7 +21,7 @@ import { type ColourOption, ProfileView } from './profile-view';
 
 /**
  * You: the name the household sees, the colour you are drawn in, and the
- * language Homy speaks.
+ * language Hofy speaks.
  *
  * Three writes with three different shapes, and the differences are deliberate:
  *

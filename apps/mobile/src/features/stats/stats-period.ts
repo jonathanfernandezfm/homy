@@ -1,4 +1,4 @@
-import { addDays, type LocalDate } from '@homy/domain';
+import { addDays, type LocalDate } from '@hofy/domain';
 
 /**
  * The periods the stats screen offers, and the dates they mean.

@@ -1,4 +1,4 @@
-import type { LogSource } from '@homy/domain';
+import type { LogSource } from '@hofy/domain';
 
 /**
  * One tap, from the moment a finger lands to the moment the success sheet is

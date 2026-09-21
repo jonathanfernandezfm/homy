@@ -28,7 +28,7 @@ import type {
 export const CAN_RECEIVE_PUSH = true;
 
 /**
- * The Android channel every Homy notification goes through.
+ * The Android channel every Hofy notification goes through.
  *
  * Android 8 and up requires one; without it a notification is posted to a
  * default channel the app does not control and cannot colour. It is also what
@@ -38,12 +38,12 @@ export const CAN_RECEIVE_PUSH = true;
 export const NOTIFICATION_CHANNEL_ID = 'default';
 
 /**
- * How a notification behaves while Homy is open.
+ * How a notification behaves while Hofy is open.
  *
  * A banner and a line in the tray, and deliberately no sound and no badge: this
  * is a household chore tracker, and the product's own voice (spec §1) is a
  * gentle nudge. A phone that pings because somebody wiped a table is a phone
- * that gets Homy muted.
+ * that gets Hofy muted.
  *
  * Set at module scope because a notification can arrive before any component
  * has mounted.
@@ -75,7 +75,7 @@ export async function configurePush(): Promise<void> {
   if (Platform.OS !== 'android') return;
   try {
     await Notifications.setNotificationChannelAsync(NOTIFICATION_CHANNEL_ID, {
-      name: 'Homy',
+      name: 'Hofy',
       importance: Notifications.AndroidImportance.DEFAULT,
       lightColor: colors.sage700,
       // Matches the handler above: quiet by default.
@@ -110,7 +110,7 @@ export async function requestPushPermission(): Promise<PushPermission | null> {
 /**
  * The EAS project the Expo push service issues tokens against.
  *
- * A self-hoster who builds Homy through EAS gets this from their own project
+ * A self-hoster who builds Hofy through EAS gets this from their own project
  * config; a bare build has none, and `getExpoPushTokenAsync` refuses without
  * it. That refusal is honest and is surfaced as "no token" rather than being
  * retried forever — push through Expo's service genuinely needs an Expo

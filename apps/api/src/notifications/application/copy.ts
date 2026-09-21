@@ -1,5 +1,5 @@
 /**
- * Every word Homy pushes, in the two languages the MVP speaks.
+ * Every word Hofy pushes, in the two languages the MVP speaks.
  *
  * The tone is the product's: warm, short, and never shaming (spec §1). A nudge
  * invites, it does not accuse; a reminder is patient, not overdue-red.

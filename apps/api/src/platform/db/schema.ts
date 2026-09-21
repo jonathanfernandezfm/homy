@@ -10,7 +10,7 @@ import type {
   Plan,
   ReactionEmoji,
   Recurrence,
-} from '@homy/domain';
+} from '@hofy/domain';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -41,7 +41,7 @@ export const user = pgTable('user', {
   email: text('email').notNull().unique(),
   emailVerified: boolean('email_verified').notNull().default(false),
   image: text('image'),
-  // Homy profile, defaulted so a freshly signed-up user already renders.
+  // Hofy profile, defaulted so a freshly signed-up user already renders.
   avatarKey: text('avatar_key').$type<AvatarKey>().notNull().default('cat'),
   avatarColor: text('avatar_color').$type<MemberColor>().notNull().default('#6E8740'),
   locale: text('locale').notNull().default('en'),
@@ -105,7 +105,7 @@ export const verification = pgTable(
 );
 
 // ---------------------------------------------------------------------------
-// Homy
+// Hofy
 // ---------------------------------------------------------------------------
 
 export const household = pgTable('household', {
@@ -164,7 +164,7 @@ export const chore = pgTable(
     iconKey: text('icon_key').$type<IconKey>().notNull(),
     area: text('area').$type<ChoreArea>().notNull(),
     points: integer('points').notNull(),
-    /** Unguessable per-chore token printed on stickers; see `@homy/domain` QR rules. */
+    /** Unguessable per-chore token printed on stickers; see `@hofy/domain` QR rules. */
     qrToken: text('qr_token').notNull().unique(),
     recurrence: jsonb('recurrence').$type<Recurrence>(),
     assignment: jsonb('assignment').$type<Assignment>().notNull(),

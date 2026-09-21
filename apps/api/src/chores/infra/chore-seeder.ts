@@ -1,4 +1,4 @@
-import { catalogChore, catalogNameKey } from '@homy/domain';
+import { catalogChore, catalogNameKey } from '@hofy/domain';
 import type { ChoreSeeder, SeedChore } from '../../households/application/ports.js';
 import { chore } from '../../platform/db/schema.js';
 import type { Database } from '../../platform/db/types.js';

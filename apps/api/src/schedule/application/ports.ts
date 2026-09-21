@@ -1,4 +1,4 @@
-import type { LocalDate, LocalTime } from '@homy/domain';
+import type { LocalDate, LocalTime } from '@hofy/domain';
 import type { TaskStatus } from '../../platform/db/schema.js';
 
 export interface TaskRecord {

@@ -6,7 +6,7 @@ import {
   type LocalTime,
   type Recurrence,
   type RotationPeriod,
-} from '@homy/domain';
+} from '@hofy/domain';
 import type { TFunction } from 'i18next';
 
 /**

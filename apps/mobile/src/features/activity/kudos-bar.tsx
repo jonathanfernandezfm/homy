@@ -1,4 +1,4 @@
-import type { ReactionEmoji } from '@homy/domain';
+import type { ReactionEmoji } from '@hofy/domain';
 import { type ReactElement, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { borderWidth, colors, radius, spacing } from '../../design/tokens';

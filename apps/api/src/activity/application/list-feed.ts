@@ -5,8 +5,8 @@ import type {
   LogSource,
   MemberColor,
   ReactionEmoji,
-} from '@homy/domain';
-import { canUndo } from '@homy/domain';
+} from '@hofy/domain';
+import { canUndo } from '@hofy/domain';
 import type { AppDeps } from '../../platform/deps.js';
 import type { FeedAnchor, FeedLogRow, FeedMember, FeedPassRow, ReactionRecord } from './ports.js';
 

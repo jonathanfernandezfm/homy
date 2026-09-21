@@ -1,4 +1,4 @@
-import { type LocalDate, toLocalDate } from '@homy/domain';
+import { type LocalDate, toLocalDate } from '@hofy/domain';
 
 /**
  * The points ledger, as the screen reads it.

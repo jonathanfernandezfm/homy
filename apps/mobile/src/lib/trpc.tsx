@@ -1,4 +1,4 @@
-import type { AppRouter } from '@homy/api/router';
+import type { AppRouter } from '@hofy/api/router';
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { createTRPCClient, httpBatchLink, type TRPCClientErrorLike } from '@trpc/client';
 import { createTRPCContext } from '@trpc/tanstack-react-query';

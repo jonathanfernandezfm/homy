@@ -1,4 +1,4 @@
-import { shouldNudge } from '@homy/domain';
+import { shouldNudge } from '@hofy/domain';
 import type { AppDeps } from '../../platform/deps.js';
 import type {
   ChoreLoggedEvent,

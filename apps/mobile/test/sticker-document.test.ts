@@ -1,4 +1,4 @@
-import { buildQrPayload } from '@homy/domain';
+import { buildQrPayload } from '@hofy/domain';
 import { describe, expect, it } from 'vitest';
 import {
   buildStickerDocument,
@@ -22,7 +22,7 @@ function items(count: number): readonly StickerItem[] {
   return Array.from({ length: count }, (_, index) => item(index));
 }
 
-const options = { title: 'Homy stickers', cutHint: 'Cut here', autoPrint: false as const };
+const options = { title: 'Hofy stickers', cutHint: 'Cut here', autoPrint: false as const };
 
 describe('escapeHtml', () => {
   it('neutralises everything that could close a tag', () => {
@@ -42,7 +42,7 @@ describe('buildStickerDocument', () => {
 
     expect(html.startsWith('<!doctype html>')).toBe(true);
     expect(html.endsWith('</body></html>')).toBe(true);
-    expect(html).toContain('<title>Homy stickers</title>');
+    expect(html).toContain('<title>Hofy stickers</title>');
   });
 
   it('asks the printer for A4 with no margin of its own', () => {

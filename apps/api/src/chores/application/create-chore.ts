@@ -1,4 +1,4 @@
-import type { ChoreInput } from '@homy/domain';
+import type { ChoreInput } from '@hofy/domain';
 import type { AppDeps } from '../../platform/deps.js';
 import { materializeNextTask } from '../../schedule/application/materialize-next-task.js';
 import { assertAssignable } from './assignment-guard.js';

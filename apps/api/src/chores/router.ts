@@ -1,4 +1,4 @@
-import { choreInputSchema } from '@homy/domain';
+import { choreInputSchema } from '@hofy/domain';
 import { z } from 'zod';
 import { idSchema, memberProcedure, router } from '../platform/trpc.js';
 import { archiveChore } from './application/archive-chore.js';

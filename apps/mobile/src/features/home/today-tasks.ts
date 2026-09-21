@@ -1,4 +1,4 @@
-import { compareLocalDate, diffDays, type LocalDate } from '@homy/domain';
+import { compareLocalDate, diffDays, type LocalDate } from '@hofy/domain';
 
 /**
  * How the Home screen reads the household's open tasks.

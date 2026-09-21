@@ -25,22 +25,22 @@ describe('isQrToken', () => {
 
 describe('buildQrPayload', () => {
   it('builds the printed sticker URL', () => {
-    expect(buildQrPayload('https://homy.example.com', token)).toBe(
-      `https://homy.example.com/q/${token}`,
+    expect(buildQrPayload('https://hofy.example.com', token)).toBe(
+      `https://hofy.example.com/q/${token}`,
     );
   });
 
   it('tolerates a trailing slash or a base path in the public URL', () => {
-    expect(buildQrPayload('https://homy.example.com/', token)).toBe(
-      `https://homy.example.com/q/${token}`,
+    expect(buildQrPayload('https://hofy.example.com/', token)).toBe(
+      `https://hofy.example.com/q/${token}`,
     );
-    expect(buildQrPayload('https://example.com/homy//', token)).toBe(
-      `https://example.com/homy/q/${token}`,
+    expect(buildQrPayload('https://example.com/hofy//', token)).toBe(
+      `https://example.com/hofy/q/${token}`,
     );
   });
 
   it('refuses to print a payload for an unusable token', () => {
-    expect(() => buildQrPayload('https://homy.example.com', 'short')).toThrow(RangeError);
+    expect(() => buildQrPayload('https://hofy.example.com', 'short')).toThrow(RangeError);
   });
 
   it('trims a huge run of trailing slashes without quadratic backtracking', () => {
@@ -56,18 +56,18 @@ describe('buildQrPayload', () => {
 
 describe('parseQrPayload', () => {
   it('round-trips what buildQrPayload produced', () => {
-    expect(parseQrPayload(buildQrPayload('https://homy.example.com', token))).toBe(token);
+    expect(parseQrPayload(buildQrPayload('https://hofy.example.com', token))).toBe(token);
   });
 
   it.each([
-    `https://homy.example.com/q/${token}`,
+    `https://hofy.example.com/q/${token}`,
     `http://192.168.1.10:3000/q/${token}`,
-    `https://example.com/homy/q/${token}`,
-    `https://homy.example.com/q/${token}/`,
-    `https://homy.example.com/q/${token}?source=widget`,
-    `https://homy.example.com/q/${token}#ref`,
-    `homy://q/${token}`,
-    `homy://q/${token}?source=widget`,
+    `https://example.com/hofy/q/${token}`,
+    `https://hofy.example.com/q/${token}/`,
+    `https://hofy.example.com/q/${token}?source=widget`,
+    `https://hofy.example.com/q/${token}#ref`,
+    `hofy://q/${token}`,
+    `hofy://q/${token}?source=widget`,
     token,
     `  ${token}  `,
   ])('reads the token out of %o', (text) => {
@@ -78,11 +78,11 @@ describe('parseQrPayload', () => {
     '',
     '   ',
     'not a payload',
-    'https://homy.example.com/q/short',
-    `https://homy.example.com/x/${token}`,
-    `https://homy.example.com/q/${token}extra-but-way-too-long-${'z'.repeat(60)}`,
-    `homy://x/${token}`,
-    `homy://q/${'a'.repeat(15)}`,
+    'https://hofy.example.com/q/short',
+    `https://hofy.example.com/x/${token}`,
+    `https://hofy.example.com/q/${token}extra-but-way-too-long-${'z'.repeat(60)}`,
+    `hofy://x/${token}`,
+    `hofy://q/${'a'.repeat(15)}`,
     `${token}+`,
   ])('returns null for %o', (text) => {
     expect(parseQrPayload(text)).toBeNull();

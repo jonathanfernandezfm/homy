@@ -1,4 +1,4 @@
-import { type LocalDate, toLocalDate } from '@homy/domain';
+import { type LocalDate, toLocalDate } from '@hofy/domain';
 import { useMemo } from 'react';
 
 /**
