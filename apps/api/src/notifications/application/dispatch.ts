@@ -2,6 +2,7 @@ import { shouldNudge } from '@homy/domain';
 import type { AppDeps } from '../../platform/deps.js';
 import type {
   ChoreLoggedEvent,
+  DayPlannedEvent,
   DomainEvent,
   EventHandler,
   ReactionAddedEvent,
@@ -130,6 +131,37 @@ async function onReactionAdded(deps: AppDeps, event: ReactionAddedEvent): Promis
 }
 
 /**
+ * Somebody planned chores into another member's day. The assignee hears about
+ * the whole plan in one notification, switches or not, like a pass: chores
+ * landing on somebody are not optional news. Planning your own day is silent.
+ */
+async function onDayPlanned(deps: AppDeps, event: DayPlannedEvent): Promise<void> {
+  if (event.assigneeId === event.plannerMemberId) return;
+  const count = event.choreIds.length;
+  const [onlyChoreId] = event.choreIds;
+  if (onlyChoreId === undefined) return;
+
+  const [chore, members] = await Promise.all([
+    // Named only when it is the one chore; several are counted, not listed.
+    count === 1 ? choreNameOf(deps, onlyChoreId) : Promise.resolve(null),
+    deps.repos.recipients.listActive(event.householdId),
+  ]);
+  if (count === 1 && chore === null) return;
+
+  const assignee = members.find((member) => member.memberId === event.assigneeId);
+  if (assignee === undefined) return;
+  const planner = members.find((member) => member.memberId === event.plannerMemberId);
+
+  await deliverNotifications(deps, [assignee], () => ({
+    kind: 'plan',
+    householdId: event.householdId,
+    actorName: planner?.name ?? '',
+    count,
+    chore,
+  }));
+}
+
+/**
  * Turns what happened into what phones light up with (spec §5).
  *
  * It is subscribed to the bus, which publishes only after the writing
@@ -150,8 +182,7 @@ export function createNotificationDispatcher(deps: AppDeps): EventHandler {
         // it, and telling everybody that nothing happened would be noise.
         return;
       case 'day_planned':
-        // Not announced yet: the grouped push to the assignee comes separately.
-        return;
+        return onDayPlanned(deps, event);
     }
   };
 }

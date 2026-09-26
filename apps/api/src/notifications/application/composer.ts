@@ -19,26 +19,53 @@ function choreNameIn(chore: ChoreName, locale: NotificationLocale): string {
 }
 
 function keyOf(notification: Notification): CopyKey {
-  if (notification.kind !== 'reminder') return notification.kind;
-  return notification.tone === 'due_today' ? 'reminder_due_today' : 'reminder_still_waiting';
+  switch (notification.kind) {
+    case 'reminder':
+      return notification.tone === 'due_today' ? 'reminder_due_today' : 'reminder_still_waiting';
+    case 'plan':
+      return notification.chore === null ? 'plan_many' : 'plan_one';
+    default:
+      return notification.kind;
+  }
 }
 
-function valuesOf(notification: Notification, chore: string): Readonly<Record<string, string>> {
+function valuesOf(
+  notification: Notification,
+  locale: NotificationLocale,
+): Readonly<Record<string, string>> {
   switch (notification.kind) {
     case 'activity':
-      return { chore, actor: notification.actorName, points: String(notification.points) };
+      return {
+        chore: choreNameIn(notification.chore, locale),
+        actor: notification.actorName,
+        points: String(notification.points),
+      };
     case 'streak_nudge':
       return {
-        chore,
+        chore: choreNameIn(notification.chore, locale),
         actor: notification.actorName,
         streak: String(notification.streakLength),
       };
     case 'pass':
-      return { chore, actor: notification.actorName, cost: String(notification.cost) };
+      return {
+        chore: choreNameIn(notification.chore, locale),
+        actor: notification.actorName,
+        cost: String(notification.cost),
+      };
     case 'kudos':
-      return { chore, actor: notification.actorName, emoji: notification.emoji };
+      return {
+        chore: choreNameIn(notification.chore, locale),
+        actor: notification.actorName,
+        emoji: notification.emoji,
+      };
     case 'reminder':
-      return { chore };
+      return { chore: choreNameIn(notification.chore, locale) };
+    case 'plan':
+      return {
+        actor: notification.actorName,
+        count: String(notification.count),
+        ...(notification.chore === null ? {} : { chore: choreNameIn(notification.chore, locale) }),
+      };
   }
 }
 
@@ -52,6 +79,9 @@ function dataOf(notification: Notification): NotificationData {
     case 'pass':
     case 'reminder':
       return { ...base, choreId: notification.choreId, taskId: notification.taskId };
+    case 'plan':
+      // Several chores at once: the tap opens Today, where all of them are.
+      return base;
   }
 }
 
@@ -65,7 +95,7 @@ export function composeNotification(
 ): ComposedNotification {
   const resolved = resolveLocale(locale);
   const copy = copyFor(resolved, keyOf(notification));
-  const values = valuesOf(notification, choreNameIn(notification.chore, resolved));
+  const values = valuesOf(notification, resolved);
 
   return {
     title: fill(copy.title, values),

@@ -2,8 +2,8 @@ import type { ReactionEmoji, ReminderTone } from '@homy/domain';
 import type { PushPlatform } from '../../platform/db/schema.js';
 import type { WebPushSubscription } from './web-push-subscription.js';
 
-/** The five things Homy ever pushes, and what a tap on each should open (spec §5). */
-export type NotificationKind = 'activity' | 'streak_nudge' | 'pass' | 'kudos' | 'reminder';
+/** The things Homy ever pushes, and what a tap on each should open (spec §5). */
+export type NotificationKind = 'activity' | 'streak_nudge' | 'pass' | 'kudos' | 'reminder' | 'plan';
 
 /** Everything the app needs to deep-link from a tapped notification. */
 export interface NotificationData {
@@ -140,6 +140,15 @@ export type Notification =
       readonly taskId: string;
       readonly chore: ChoreName;
       readonly tone: ReminderTone;
+    }
+  | {
+      readonly kind: 'plan';
+      readonly householdId: string;
+      readonly actorName: string;
+      /** How many chores were planned; one push covers them all. */
+      readonly count: number;
+      /** The chore itself when exactly one was planned, so it can be named. */
+      readonly chore: ChoreName | null;
     };
 
 export interface PushTokenRecord {

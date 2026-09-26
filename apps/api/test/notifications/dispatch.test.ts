@@ -278,6 +278,117 @@ describe('pass notifications', () => {
   });
 });
 
+describe('plan notifications', () => {
+  async function seedPlan() {
+    const { deps } = harness();
+    const seeded = await seedWithDevices(2);
+    const [assignee, bystander] = seeded.members;
+    if (assignee === undefined || bystander === undefined) throw new Error('expected two members');
+    const planner = callerFor(deps, seeded.owner.user.id);
+    const create = async (name: string) =>
+      (await planner.chores.create({ householdId: seeded.household.id, ...DISHES, name })).chore.id;
+    return { ...seeded, assignee, bystander, planner, create };
+  }
+
+  it('tells the assignee once about the whole plan, and nobody else', async () => {
+    const { push } = harness();
+    const { household, assignee, planner, create } = await seedPlan();
+    const choreIds = [await create('Sweep'), await create('Mop'), await create('Dust')];
+
+    await planner.tasks.planDay({
+      householdId: household.id,
+      assigneeId: assignee.member.id,
+      choreIds,
+    });
+
+    expect(push.sent).toHaveLength(1);
+    expect(push.sent[0]).toMatchObject({
+      token: `device-${assignee.user.id}`,
+      title: 'Owner planned 3 chores for you today',
+      data: { kind: 'plan', householdId: household.id },
+    });
+  });
+
+  it('names the chore when only one was planned', async () => {
+    const { push } = harness();
+    const { household, assignee, planner, create } = await seedPlan();
+
+    await planner.tasks.planDay({
+      householdId: household.id,
+      assigneeId: assignee.member.id,
+      choreIds: [await create('Feed Mochi')],
+    });
+
+    expect(push.sent).toHaveLength(1);
+    expect(push.sent[0]?.title).toBe('Owner planned Feed Mochi for you today');
+  });
+
+  it('says nothing when somebody plans their own day', async () => {
+    const { push } = harness();
+    const { household, owner, planner, create } = await seedPlan();
+
+    await planner.tasks.planDay({
+      householdId: household.id,
+      assigneeId: owner.member.id,
+      choreIds: [await create('Sweep'), await create('Mop')],
+    });
+
+    expect(push.sent).toEqual([]);
+  });
+
+  it('reaches the assignee whatever their switches say', async () => {
+    const { deps, push } = harness();
+    const { household, assignee, planner, create } = await seedPlan();
+    // Like a pass, chores landing on somebody are not optional news.
+    await callerFor(deps, assignee.user.id).notifications.setPrefs({
+      householdId: household.id,
+      notifyActivity: false,
+      notifyReminders: false,
+      notifyFairness: false,
+      notifyKudos: false,
+    });
+
+    await planner.tasks.planDay({
+      householdId: household.id,
+      assigneeId: assignee.member.id,
+      choreIds: [await create('Sweep')],
+    });
+
+    expect(push.sent.map((message) => message.token)).toEqual([`device-${assignee.user.id}`]);
+  });
+
+  it('writes to the assignee in their own language, catalog names translated', async () => {
+    const { deps, push } = harness();
+    const { household, assignee, planner, create } = await seedPlan();
+    await deps.repos.users.update(assignee.user.id, { locale: 'es' });
+    await deps.repos.chores.seedFromCatalog([
+      {
+        id: 'chore-catalog',
+        householdId: household.id,
+        catalogKey: 'wash-dishes',
+        qrToken: 'qr-catalog-token-000',
+        sortOrder: 0,
+      },
+    ]);
+
+    await planner.tasks.planDay({
+      householdId: household.id,
+      assigneeId: assignee.member.id,
+      choreIds: ['chore-catalog'],
+    });
+    await planner.tasks.planDay({
+      householdId: household.id,
+      assigneeId: assignee.member.id,
+      choreIds: [await create('Barrer'), await create('Fregar')],
+    });
+
+    expect(push.sent.map((message) => message.title)).toEqual([
+      'Owner te ha apuntado Lavar los platos para hoy',
+      'Owner te ha apuntado 2 tareas para hoy',
+    ]);
+  });
+});
+
 describe('kudos notifications', () => {
   async function seedLog() {
     const { deps } = harness();

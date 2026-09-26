@@ -21,14 +21,19 @@ export interface CopyEntry {
   readonly body: string;
 }
 
-/** The copy keys a notification can use; one per kind, two for the reminder. */
+/**
+ * The copy keys a notification can use: one per kind, two for the reminder
+ * (by tone) and two for a plan (one chore named, or several counted).
+ */
 export type CopyKey =
   | 'activity'
   | 'streak_nudge'
   | 'pass'
   | 'kudos'
   | 'reminder_due_today'
-  | 'reminder_still_waiting';
+  | 'reminder_still_waiting'
+  | 'plan_one'
+  | 'plan_many';
 
 const EN: Readonly<Record<CopyKey, CopyEntry>> = {
   activity: { title: 'Done: {chore}', body: '{actor} took care of it — +{points} points.' },
@@ -45,6 +50,14 @@ const EN: Readonly<Record<CopyKey, CopyEntry>> = {
   reminder_still_waiting: {
     title: '{chore} is still waiting',
     body: 'No rush — it will be there when you have a moment.',
+  },
+  plan_one: {
+    title: '{actor} planned {chore} for you today',
+    body: 'It is waiting under Today, whenever suits you.',
+  },
+  plan_many: {
+    title: '{actor} planned {count} chores for you today',
+    body: 'They are waiting under Today, whenever suits you.',
   },
 };
 
@@ -63,6 +76,14 @@ const ES: Readonly<Record<CopyKey, CopyEntry>> = {
   reminder_still_waiting: {
     title: '{chore} sigue pendiente',
     body: 'Sin prisa: estará ahí cuando tengas un momento.',
+  },
+  plan_one: {
+    title: '{actor} te ha apuntado {chore} para hoy',
+    body: 'La tienes en Hoy, para cuando te venga bien.',
+  },
+  plan_many: {
+    title: '{actor} te ha apuntado {count} tareas para hoy',
+    body: 'Las tienes en Hoy, para cuando te venga bien.',
   },
 };
 
