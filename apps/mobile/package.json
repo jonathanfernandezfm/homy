@@ -23,6 +23,7 @@
     "@trpc/client": "11.19.0",
     "@trpc/tanstack-react-query": "11.19.0",
     "better-auth": "1.7.5",
+    "event-source-polyfill": "1.0.31",
     "expo": "57.0.24",
     "expo-camera": "~57.0.5",
     "expo-clipboard": "~57.0.2",
@@ -57,6 +58,7 @@
   },
   "devDependencies": {
     "@homy/api": "workspace:*",
+    "@types/event-source-polyfill": "1.0.5",
     "@types/node": "22.20.4",
     "@types/qrcode": "^1.5.6",
     "@types/react": "19.2.14",

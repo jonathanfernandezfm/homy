@@ -5,6 +5,7 @@ import { colors } from '../src/design/tokens';
 import { HomeScreenSync } from '../src/features/homescreen/home-screen-sync';
 import { PendingScanCapture } from '../src/features/logging/pending-scan-capture';
 import { PushRegistration } from '../src/features/notifications/push-registration';
+import { LiveUpdates } from '../src/features/realtime/live-updates';
 import { SessionGate } from '../src/features/session/session-gate';
 import { registerServiceWorker } from '../src/lib/service-worker';
 import { AppProviders } from '../src/providers/app-providers';
@@ -77,6 +78,11 @@ export default function RootLayout(): ReactElement | null {
        * (`features/homescreen/home-screen-sync.tsx`).
        */}
       <HomeScreenSync />
+      {/*
+       * Refetching what somebody else in the house just changed, for as long as
+       * the app is open (`features/realtime/live-updates.tsx`).
+       */}
+      <LiveUpdates />
     </AppProviders>
   );
 }

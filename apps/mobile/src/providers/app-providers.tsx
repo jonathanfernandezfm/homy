@@ -11,7 +11,7 @@ import { createUnauthorizedHandler } from '../features/session/unauthorized';
 import { authClient } from '../lib/auth-client';
 import { i18n, initI18n } from '../lib/i18n';
 import { applyStoredLanguage } from '../lib/i18n/language-store';
-import { createApiClient, createQueryClient, TRPCProvider } from '../lib/trpc';
+import { createApiClient, createQueryClient, followAppFocus, TRPCProvider } from '../lib/trpc';
 
 /**
  * Every provider the app needs, in the one order they work in:
@@ -42,6 +42,12 @@ initI18n();
  * (`lib/i18n/language-store.ts`).
  */
 void applyStoredLanguage();
+/**
+ * Queries refetch when the app returns to the foreground (`lib/trpc.tsx`). Once,
+ * at module scope, because the focus signal is global to React Query rather than
+ * owned by any one client.
+ */
+followAppFocus();
 
 /**
  * The query client, together with what the app does about a session the server
