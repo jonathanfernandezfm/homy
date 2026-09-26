@@ -240,6 +240,21 @@ TRUST_PROXY=true
 `PUBLIC_URL` must be the public HTTPS address: QR stickers printed under a different one keep
 pointing at the old address, and sessions are signed against it.
 
+### Live updates (server-sent events)
+
+Open apps stay in sync through a long-lived `GET /trpc/realtime.events` stream
+(`text/event-stream`). The API sends `X-Accel-Buffering: no` and `Cache-Control: no-transform` and
+pings every 10 seconds, so Caddy, Traefik and a default nginx pass it through as-is. If your proxy
+is configured by hand, make sure it:
+
+- does not buffer or compress `text/event-stream` responses (nginx: `proxy_buffering off;` if you
+  override the header, and leave `gzip` off for that type);
+- keeps idle upstream connections open for longer than 10 seconds (nginx `proxy_read_timeout`,
+  default 60s, is fine).
+
+When the stream cannot connect, nothing breaks: the apps still refresh when they come back to the
+foreground, they just stop updating live while open.
+
 ### What `TRUST_PROXY` actually decides
 
 Every rate limit in the API — better-auth's sign-in limiter and the household-join limiter — keys
