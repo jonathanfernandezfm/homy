@@ -183,6 +183,26 @@ export const es: LocaleShape<Translation> = {
     manage: 'Gestionar',
     manageHint: 'Añadir, editar o retirar tareas',
     switchHint: 'Cambiar a otra casa, o empezar una',
+    planDay: 'Planificar el día',
+    planDayHint: 'Elegir tareas para ponerlas en Hoy',
+  },
+
+  planDay: {
+    title: 'Planificar el día',
+    caption: 'lo que se hace hoy',
+    body: 'Marca las tareas de hoy. Cada una aparece una vez en Hoy y su calendario habitual no cambia.',
+    forLabel: '¿Para quién?',
+    self: '{{name}} (tú)',
+    inToday: 'Hoy',
+    inTodayLabel: 'Ya está en Hoy',
+    none: 'Todavía no has marcado ninguna.',
+    submitNone: 'Apuntar tareas',
+    submit_one: 'Apuntar {{count}} tarea',
+    submit_other: 'Apuntar {{count}} tareas',
+    submitHint: 'Las pone en Hoy para {{name}}',
+    emptyTitle: 'No hay tareas que planificar',
+    emptyBody: 'Añade una tarea primero y aparecerá aquí para planificarla.',
+    loadFailed: 'No se han podido cargar las tareas.',
   },
 
   logging: {

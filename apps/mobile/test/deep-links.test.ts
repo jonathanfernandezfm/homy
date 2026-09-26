@@ -100,6 +100,17 @@ describe('parseNotificationData', () => {
     });
   });
 
+  it('reads a planned-day push, which names no chore', () => {
+    expect(parseNotificationData({ kind: 'plan', householdId: 'h1' })).toEqual({
+      kind: 'notification',
+      notification: 'plan',
+      householdId: 'h1',
+      choreId: null,
+      taskId: null,
+      logId: null,
+    });
+  });
+
   it('refuses a payload with no household or an unknown kind', () => {
     expect(parseNotificationData({ kind: 'kudos' })).toBeNull();
     expect(parseNotificationData({ kind: 'nonsense', householdId: 'h1' })).toBeNull();
@@ -115,7 +126,7 @@ describe('pathForTarget', () => {
     );
   });
 
-  it('sends a reminder home and a kudos to the feed', () => {
+  it('sends a reminder and a planned day home, and a kudos to the feed', () => {
     const base = {
       kind: 'notification',
       householdId: 'h1',
@@ -124,6 +135,7 @@ describe('pathForTarget', () => {
       logId: null,
     } as const;
     expect(pathForTarget({ ...base, notification: 'reminder' })).toBe('/');
+    expect(pathForTarget({ ...base, notification: 'plan' })).toBe('/');
     expect(pathForTarget({ ...base, notification: 'kudos' })).toBe('/activity');
   });
 });

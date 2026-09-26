@@ -19,13 +19,14 @@
  * one belong", and `push-registration.tsx` does it.
  */
 
-/** The five things the API ever pushes (`notifications/application/ports.ts`). */
+/** The six things the API ever pushes (`notifications/application/ports.ts`). */
 export const NOTIFICATION_KINDS = [
   'activity',
   'streak_nudge',
   'pass',
   'kudos',
   'reminder',
+  'plan',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -49,6 +50,8 @@ const PATH_FOR_KIND: Readonly<Record<NotificationKind, NotificationPath>> = {
   streak_nudge: '/stats',
   pass: '/',
   reminder: '/',
+  // Somebody put chores into your day: they are waiting in Today.
+  plan: '/',
 };
 
 export interface NotificationTarget {

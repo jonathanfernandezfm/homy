@@ -17,6 +17,14 @@ export interface SelectableTileProps {
   readonly index?: number;
   readonly size?: TileSize;
   readonly disabled?: boolean;
+  /**
+   * A word pinned to the tile's top-left corner, opposite the check: "Today"
+   * on a chore that is already in Today. Read out after the name, so the tag
+   * is never the only way to learn it.
+   */
+  readonly note?: string;
+  /** What a screen reader hears for the note, when the tag alone is too terse. */
+  readonly noteAccessibilityLabel?: string;
   readonly testID?: string;
 }
 
@@ -47,6 +55,8 @@ export function SelectableTile({
   index = 0,
   size = 'md',
   disabled = false,
+  note,
+  noteAccessibilityLabel,
   testID,
 }: SelectableTileProps): ReactElement {
   const Check = uiIcons.check;
@@ -61,9 +71,22 @@ export function SelectableTile({
           selected={selected}
           disabled={disabled}
           onPress={onToggle}
-          accessibilityLabel={label}
+          accessibilityLabel={
+            note === undefined ? label : `${label}. ${noteAccessibilityLabel ?? note}`
+          }
           testID={testID}
         />
+        {note === undefined ? null : (
+          <View
+            style={styles.note}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <Text variant="overline" tone="forest" style={styles.noteText} numberOfLines={1}>
+              {note}
+            </Text>
+          </View>
+        )}
         {selected ? (
           <View
             style={styles.badge}
@@ -108,6 +131,27 @@ const styles = StyleSheet.create({
     // cutting the name in half.
     justifyContent: 'flex-start',
     minHeight: lineHeight.xs * CAPTION_LINES,
+  },
+  note: {
+    position: 'absolute',
+    top: -6,
+    left: -6,
+    // Never wider than the tile it hangs from, however long the word is in
+    // the reader's language: it truncates instead of covering its neighbour.
+    maxWidth: '100%',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 1,
+    borderRadius: radius.full,
+    backgroundColor: colors.sage100,
+    borderWidth: borderWidth.thick,
+    borderColor: colors.paper,
+    // A tag, not a target: a tap on it still ticks the tile underneath.
+    pointerEvents: 'none',
+  },
+  noteText: {
+    // The overline's tracking is for a heading; on a tag this small it only
+    // pushes the word into the ellipsis.
+    letterSpacing: 0.4,
   },
   badge: {
     position: 'absolute',

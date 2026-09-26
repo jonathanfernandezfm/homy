@@ -55,7 +55,14 @@ export interface NotificationTarget {
 export type DeepLinkTarget = QrLinkTarget | ChoreLogTarget | NotificationTarget;
 
 /** The `kind` values the API's composer puts in a notification payload (§5). */
-export const PUSH_KINDS = ['activity', 'streak_nudge', 'reminder', 'pass', 'kudos'] as const;
+export const PUSH_KINDS = [
+  'activity',
+  'streak_nudge',
+  'reminder',
+  'pass',
+  'kudos',
+  'plan',
+] as const;
 export type PushKind = (typeof PUSH_KINDS)[number];
 
 const LOG_SOURCES = ['qr', 'link', 'widget'] as const;
@@ -205,6 +212,7 @@ export function pathForTarget(target: DeepLinkTarget): string {
   switch (target.notification) {
     case 'reminder':
     case 'pass':
+    case 'plan':
       return '/';
     case 'kudos':
     case 'activity':

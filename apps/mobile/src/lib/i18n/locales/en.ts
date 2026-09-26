@@ -199,6 +199,29 @@ export const en = {
     manageHint: 'Add, edit or retire chores',
     /** The household pill, which is a door from T12 onwards. */
     switchHint: 'Switch to another home, or start one',
+    /** The way into "Plan your day", beside Today. */
+    planDay: 'Plan your day',
+    planDayHint: 'Choose chores to put into Today',
+  },
+
+  planDay: {
+    title: 'Plan your day',
+    caption: 'what gets done today',
+    body: 'Tick the chores for today. Each one shows up in Today once, and its usual schedule stays as it is.',
+    forLabel: 'Who is it for?',
+    /** The reader's own chip among the members. */
+    self: '{{name}} (you)',
+    /** The tag on a chore that is already due today or overdue. */
+    inToday: 'Today',
+    inTodayLabel: 'Already in Today',
+    none: 'Nothing ticked yet.',
+    submitNone: 'Plan chores',
+    submit_one: 'Plan {{count}} chore',
+    submit_other: 'Plan {{count}} chores',
+    submitHint: 'Puts them in Today for {{name}}',
+    emptyTitle: 'No chores to plan',
+    emptyBody: 'Add a chore first, and it will be here to plan.',
+    loadFailed: 'The chores could not be loaded.',
   },
 
   logging: {

@@ -3,6 +3,7 @@ import {
   ArrowLeftIcon,
   ArrowUUpLeftIcon,
   BellSimpleIcon,
+  CalendarPlusIcon,
   CameraIcon,
   CaretLeftIcon,
   CaretRightIcon,
@@ -136,6 +137,8 @@ export const uiIcons = {
   /** The mark on a chore the house keeps on Home. */
   favorite: StarIcon,
   kudos: HandHeartIcon,
+  /** Putting chores into today: "Plan your day". */
+  plan: CalendarPlusIcon,
   bell: BellSimpleIcon,
   settings: GearIcon,
   camera: CameraIcon,

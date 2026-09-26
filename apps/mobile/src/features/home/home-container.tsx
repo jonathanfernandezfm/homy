@@ -327,6 +327,7 @@ export function HomeContainer(): ReactElement {
       onSwitchHousehold={() => router.push('/household/switch')}
       onManageChores={() => router.push('/chores')}
       onOpenPoints={() => router.push('/points')}
+      onPlanDay={() => router.push('/plan-day')}
       passSheet={
         passModel === null ? null : (
           <PassSheet

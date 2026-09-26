@@ -61,7 +61,7 @@ Mode: **ON** for `packages/domain` and `apps/api` (source: `odd/tasks/homy-mvp.m
   completion, rejections (non-member, inactive assignee, archived, foreign chore).
 - [x] **P3 API: `day_planned` push (TDD)** — event + grouped notification en/es to the assignee only when
   they are not the planner.
-- [ ] **P4 Mobile: Plan your day screen** — Home button, `plan-day` route, container/view, selection helpers
+- [x] **P4 Mobile: Plan your day screen** — Home button, `plan-day` route, container/view, selection helpers
   + tests, i18n en/es.
 
 ## Progress
@@ -91,6 +91,19 @@ Mode: **ON** for `packages/domain` and `apps/api` (source: `odd/tasks/homy-mvp.m
   kept `dueOn`); a recurrence edit still drops the plan. RED observed (re-created task had `scheduledDueOn: null`),
   then GREEN: `pnpm --filter @homy/api test` 480 passed / 21 skipped; `pnpm typecheck` ok; `pnpm lint` ok (1 info).
 
+- 2026-09-26: P4 done. Home: secondary "Plan your day" button (calendar-plus icon) under the Today header (the
+  header's action slot keeps the overdue chip). Route `app/plan-day.tsx` (plain stack push, like `/points`) →
+  `features/plan-day/{plan-day-container,plan-day-view,plan-selection}`: "Who is it for?" teal `OptionChips`
+  (reader first, labelled "Name (you)", default = reader), chores from `chores.list` grouped by area as
+  `SelectableTile`s, chores open in Today/overdue (from `tasks.list`, non-blocking) carry a small "Today" tag
+  (new optional `note` prop on `SelectableTile`, read out as "Already in Today"), "Plan N chores" button (ref latch,
+  disabled at 0). Success invalidates `tasks.list` + `chores.list` and goes back; a refusal shows
+  `errorMessageForReason` and re-reads the lists. Push kind `plan` → `/` in `PUSH_KINDS` and `NOTIFICATION_KINDS`.
+  i18n en/es (`home.planDay*`, `planDay.*`, plural pair checked in `plurals.test.ts`). Checks:
+  `pnpm --filter @homy/mobile typecheck` ok; `pnpm --filter @homy/mobile test` 733 passed (17 new in
+  `plan-selection.test.ts`); `pnpm lint` ok (1 config info); `pnpm --filter @homy/mobile export:web` ok. Not
+  checked on a device or in a browser.
+
 ## Next step
 
-P4 (include `plan` in the mobile notification kinds, routed to Home).
+Done — owner review.

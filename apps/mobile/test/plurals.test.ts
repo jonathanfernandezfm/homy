@@ -51,6 +51,7 @@ const COUNTED = [
   'points.earnedLabel',
   'points.spentLabel',
   'stickers.selectedCount',
+  'planDay.submit',
 ] as const;
 
 async function inLanguage(language: 'en' | 'es'): Promise<void> {
@@ -107,6 +108,8 @@ describe('counted sentences in Spanish', () => {
     expect(t('stickers.selectedCount', { count: 1 })).toBe('1 elegida');
     expect(t('points.earnedLabel', { count: 1 })).toBe('1 punto a favor');
     expect(t('points.spentLabel', { count: 1 })).toBe('1 punto gastado');
+    expect(t('planDay.submit', { count: 1 })).toBe('Apuntar 1 tarea');
+    expect(t('planDay.submit', { count: 3 })).toBe('Apuntar 3 tareas');
   });
 });
 

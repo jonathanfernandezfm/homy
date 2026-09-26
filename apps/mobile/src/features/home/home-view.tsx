@@ -11,6 +11,7 @@ import { PointsBadge } from '../../ui/atoms/points-badge';
 import { PressableScale } from '../../ui/atoms/pressable-scale';
 import { Skeleton } from '../../ui/atoms/skeleton';
 import { Text } from '../../ui/atoms/text';
+import { uiIcons } from '../../ui/icons/registry';
 import { EmptyState } from '../../ui/molecules/empty-state';
 import { InlineNotice } from '../../ui/molecules/inline-notice';
 import { QuickLogTile } from '../../ui/molecules/quick-log-tile';
@@ -103,6 +104,8 @@ export interface HomeViewProps {
   readonly onManageChores: () => void;
   /** Into the points ledger: every point earned and spent. */
   readonly onOpenPoints: () => void;
+  /** Into "Plan your day": tick chores and put them into Today. */
+  readonly onPlanDay: () => void;
   /** The pass confirmation, when one is open. Rendered over everything. */
   readonly passSheet?: ReactNode;
 }
@@ -118,6 +121,7 @@ export function HomeView({
   onSwitchHousehold,
   onManageChores,
   onOpenPoints,
+  onPlanDay,
   passSheet,
 }: HomeViewProps): ReactElement {
   const { t } = useTranslation();
@@ -197,6 +201,23 @@ export function HomeView({
               ) : undefined
             }
           />
+
+          {/*
+           * Under the header rather than in its action slot, which the overdue
+           * count already holds: the two side by side leave the headword a
+           * stub on a narrow phone. A quiet outlined button, not a primary —
+           * logging what is already here is still the main thing on Home.
+           */}
+          <View style={styles.planRow}>
+            <Button
+              label={t('home.planDay')}
+              onPress={onPlanDay}
+              variant="secondary"
+              icon={uiIcons.plan}
+              accessibilityHint={t('home.planDayHint')}
+              testID="home-plan-day"
+            />
+          </View>
 
           {today.state === 'loading' ? <RowSkeletons /> : null}
 
@@ -411,6 +432,9 @@ const styles = StyleSheet.create({
     // of the card — and the card *is* the log button. Passing a turn by aiming
     // at "done" is not a trade worth eight pixels.
     gap: 0,
+  },
+  planRow: {
+    alignItems: 'flex-start',
   },
   passRow: {
     alignItems: 'flex-start',
