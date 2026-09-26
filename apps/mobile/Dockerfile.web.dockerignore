@@ -1,0 +1,68 @@
+# Build context for `apps/mobile/Dockerfile.web`.
+#
+# BuildKit looks for `<dockerfile>.dockerignore` beside the Dockerfile first and
+# uses the root `.dockerignore` only when it finds none. It does not merge them:
+# this file *replaces* the root one for this build, which is the point. The root
+# file is tuned for the API image and drops `apps/mobile` wholesale — loosening
+# it would make every edit to the app invalidate the API's install layer, for an
+# image that does not contain the app.
+#
+# Verify the substitution rather than trusting it: the build fails on the very
+# first `COPY apps/mobile/package.json` if the root file is somehow in effect,
+# and `Dockerfile.web` asserts that `dist`, `node_modules` and `.expo` did not
+# come along — which only this file excludes.
+
+# Installed by the image itself, from the committed lockfile.
+node_modules
+**/node_modules
+
+# Build output. `dist` is what the image produces; a stale local copy must not
+# be able to reach it, or a build would ship whatever was last exported by hand
+# — possibly against a different `EXPO_PUBLIC_API_URL`.
+dist
+**/dist
+
+# Dev-server state, including the generated typed-route table. `expo export`
+# does not read it and does not write it.
+.expo
+**/.expo
+
+# The API's source, tests, migrations and seed have no business in a static
+# web bundle. Its *manifest* has to stay: `pnpm install --frozen-lockfile`
+# compares the committed lockfile against every workspace member named by
+# `pnpm-workspace.yaml`, and a missing `package.json` makes the lockfile look
+# out of date rather than making the workspace smaller.
+apps/api
+!apps/api/package.json
+
+# Local state and tooling.
+.git
+.gitignore
+.gitattributes
+.github
+coverage
+**/coverage
+*.tsbuildinfo
+**/*.tsbuildinfo
+.turbo
+.atl
+
+# Never copy secrets or compose files into an image. The Dockerfiles go too:
+# BuildKit reads the one named by `-f` on its own, before the context is
+# filtered, so excluding them here costs nothing and keeps an API image change
+# from invalidating this build's first layer.
+.env
+.env.*
+docker-compose*.yml
+**/Dockerfile
+**/Dockerfile.*
+.dockerignore
+**/*.dockerignore
+
+# Not needed to export the web bundle.
+docs
+odd
+README.md
+packages/domain/test
+apps/mobile/test
+apps/mobile/eas.json

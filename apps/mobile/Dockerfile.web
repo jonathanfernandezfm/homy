@@ -1,0 +1,211 @@
+# syntax=docker/dockerfile:1
+
+# Homy web image — the Expo web build, served as static files.
+#
+# Build it from the REPOSITORY ROOT, not from this directory: the app depends on
+# the `packages/domain` workspace package and on the root `pnpm-lock.yaml`.
+#
+#   docker build -f apps/mobile/Dockerfile.web \
+#     --build-arg EXPO_PUBLIC_API_URL=https://api.example.org \
+#     -t homy-web .
+#
+# `EXPO_PUBLIC_API_URL` is required and has no default. Metro *inlines* it into
+# the bundle — there is no runtime lookup — so the address is a property of the
+# image, not of the container, and changing it means building again. That is the
+# same reason `docker-compose.prod.yml` refuses to start without `PUBLIC_URL`:
+# an app that silently points at `http://localhost:3000` looks healthy from the
+# outside and reaches nothing from a phone.
+#
+# Only the build stage carries Node, pnpm and 700 MB of React Native. What ships
+# is nginx plus the exported `dist` tree. See `docs/coolify.md` for deploying it.
+
+
+# --- build ------------------------------------------------------------------
+FROM node:22-alpine AS build
+
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME:$PATH
+RUN corepack enable
+WORKDIR /app
+
+ARG EXPO_PUBLIC_API_URL
+
+# First, before anything is downloaded, so a forgotten `--build-arg` costs a
+# second rather than the whole install. `ARG` with no default is the empty
+# string inside the build, so "unset" and "set to nothing" are the same
+# mistake and get the same answer.
+RUN set -eu; \
+    if [ -z "${EXPO_PUBLIC_API_URL:-}" ]; then \
+      echo 'ERROR: EXPO_PUBLIC_API_URL is required and was not passed.' >&2; \
+      echo '' >&2; \
+      echo 'It is the address of the Homy API, baked into the bundle at build' >&2; \
+      echo 'time (Metro inlines EXPO_PUBLIC_* — the app never reads it at' >&2; \
+      echo 'runtime). Pass it as a build argument:' >&2; \
+      echo '' >&2; \
+      echo '  docker build -f apps/mobile/Dockerfile.web \' >&2; \
+      echo '    --build-arg EXPO_PUBLIC_API_URL=https://api.example.org .' >&2; \
+      echo '' >&2; \
+      echo 'On Coolify it is a *build* variable on the web application, and the' >&2; \
+      echo 'app has to be rebuilt after it changes (docs/coolify.md).' >&2; \
+      exit 1; \
+    fi; \
+    echo "EXPO_PUBLIC_API_URL: $EXPO_PUBLIC_API_URL"
+
+# Manifests only, so editing a screen does not re-run the install.
+#
+# `apps/api/package.json` is here for the lockfile and nothing else — its source
+# never enters the context (`Dockerfile.web.dockerignore`). `--frozen-lockfile`
+# compares the committed lockfile against every workspace member named by
+# `pnpm-workspace.yaml`, and a member whose manifest is missing reads as an
+# outdated lockfile rather than as a smaller workspace. `@homy/mobile` also
+# depends on it for one type import (`AppRouter`), which Babel erases.
+#
+# `tsconfig.base.json` is not optional and not a nicety either. Metro's TypeScript
+# resolver reads `apps/mobile/tsconfig.json` to pick up `compilerOptions.paths`,
+# follows its `extends` to the root, and if the root file is missing it does not
+# fall back — `@expo/metro-file-map` throws `Invariant Violation: Failed to
+# collapse` from inside the resolver, with no mention of tsconfig anywhere in
+# the message.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.base.json ./
+COPY packages/domain/package.json packages/domain/
+COPY apps/api/package.json apps/api/
+COPY apps/mobile/package.json apps/mobile/
+
+# `--frozen-lockfile` outright: no derivation, no pruning pass, no guard to
+# check the pruning with. The API image has to re-derive its lockfile because it
+# installs a *subset* of the workspace; this one installs the workspace as
+# committed, so pnpm can be held to the recorded resolutions directly and an
+# image built next year installs the same tarballs by hash.
+#
+# `--filter` selects which members get a `node_modules`, without changing what
+# the lockfile is allowed to resolve. The API's own tree — Hono, Drizzle,
+# better-auth's server half — is nothing the bundler will ever read.
+#
+# Dev dependencies stay in: `expo export` *is* the dev toolchain.
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm install --frozen-lockfile --filter @homy/mobile --filter @homy/domain
+
+# Source. `packages/domain/src` is consumed as TypeScript by Metro (see
+# `apps/mobile/metro.config.js`), so there is nothing to compile first.
+COPY packages/domain/src packages/domain/src
+COPY apps/mobile/ apps/mobile/
+
+# The context assertion, and the reason this image can keep the root
+# `.dockerignore` tuned for the API.
+#
+# Two facts, together: `apps/mobile/app` is present, which the root
+# `.dockerignore` excludes wholesale — so that file is *not* in effect; and
+# `dist`, `node_modules` and `.expo` are absent, which only
+# `Dockerfile.web.dockerignore` excludes — so that one *is*. If BuildKit ever
+# stops preferring `<dockerfile>.dockerignore`, the build fails here instead of
+# shipping whatever `dist` happened to be on the machine that built it.
+RUN set -eu; \
+    test -d apps/mobile/app; \
+    test ! -e apps/mobile/dist; \
+    test ! -e apps/mobile/.expo; \
+    test ! -e apps/api/src; \
+    echo 'context guard: Dockerfile.web.dockerignore is the file in effect'
+
+ENV CI=1
+ENV EXPO_NO_TELEMETRY=1
+ENV NODE_ENV=production
+
+# `web.output: 'static'` in `app.config.ts`, so this pre-renders one HTML
+# document per route into `apps/mobile/dist` (`export:web` is
+# `expo export --platform web`).
+RUN pnpm --filter @homy/mobile export:web
+
+# What the export is required to have produced. Each of these is something a
+# later stage or the server config depends on, and each of them has silently
+# changed shape across Expo releases before.
+#
+# The rest are the home-screen half (`app/+html.tsx`, `public/`): Expo copies
+# `public/` into the export and applies the HTML root without announcing
+# either, so a rename on either side would otherwise ship an image whose only
+# symptom is that "Add to Home Screen" gives you a bookmark again. `sw.js` is
+# checked twice — present, and named by the bundle that registers it
+# (`src/lib/service-worker.web.ts`) — because a worker the app never registers
+# fails exactly as quietly as a missing one.
+RUN set -eu; \
+    cd apps/mobile/dist; \
+    test -f index.html; \
+    test -f '+not-found.html'; \
+    test -d _expo/static/js/web; \
+    grep -Fq "$EXPO_PUBLIC_API_URL" _expo/static/js/web/*.js; \
+    test -f manifest.webmanifest; \
+    test -f apple-touch-icon.png; \
+    test -f icon-maskable-512.png; \
+    grep -Fq 'apple-mobile-web-app-capable' index.html; \
+    test -f sw.js; \
+    grep -Fq '/sw.js' _expo/static/js/web/*.js; \
+    echo "export guard: bundle with $EXPO_PUBLIC_API_URL inlined, +not-found.html, manifest, icons, home-screen tags, service worker"
+
+
+# --- runtime ----------------------------------------------------------------
+#
+# nginx rather than Caddy. Both would do; the decision is `try_files`. The one
+# thing this server has to get right is mapping `/q/<token>` onto the file the
+# export actually wrote (`q/[token].html`) while still serving the pre-rendered
+# 404 with a 404, and nginx says that in two declarative lines that can be read
+# without knowing nginx. Caddy's `file_server` needs `try_files` plus a `handle`
+# block plus an explicit status rewrite for the same behaviour. nginx is also
+# what `docs/self-hosting.md` already offers as a reverse proxy, so an operator
+# meets one server rather than two.
+#
+# `nginxinc/nginx-unprivileged` rather than `nginx`: the official image starts
+# as root to bind port 80 and drops to `nginx` for its workers, which needs a
+# capability this container has no use for. This variant listens on 8080 and
+# runs as uid 101 throughout, so the image needs no `--cap-add`, no `--user`
+# override and no writable `/var/run`.
+FROM nginxinc/nginx-unprivileged:alpine AS runtime
+
+# `default.conf` is the one server block the base image ships; replacing it is
+# how this becomes Homy's server rather than nginx's welcome page.
+COPY apps/mobile/web-server/nginx.conf /etc/nginx/conf.d/default.conf
+COPY apps/mobile/web-server/security-headers.conf /etc/nginx/homy/security-headers.conf
+
+# A document root of our own, so the base image's placeholder `index.html` and
+# `50x.html` are simply not in it.
+COPY --from=build /app/apps/mobile/dist /srv/homy-web
+
+# The guard that keeps the server config and the export from drifting apart.
+#
+# `expo export` names a dynamic route's document after its *pattern* —
+# `q/[token].html` — so every one of them needs a line in `nginx.conf`'s map or
+# it is a 404 on the only URL anybody types. Nothing in Expo will tell you when
+# you have added one. This compares the two lists and refuses the image if they
+# differ, which turns "the sticker stopped working in production" into a failed
+# build.
+#
+# The mapped side is read from the map's *values* rather than by grepping the
+# file, so a route named in a comment cannot satisfy the guard.
+RUN set -eu; \
+    cd /srv/homy-web; \
+    find . -name '*.html' | grep -F '[' | sed 's|^\.||' | sort > /tmp/exported-dynamic; \
+    sed -n 's|^[[:space:]]*"~[^"]*"[[:space:]]*"\(/[^"]*\)";.*|\1|p' \
+      /etc/nginx/conf.d/default.conf | grep -F '[' | sort > /tmp/mapped-dynamic; \
+    if ! diff -u /tmp/mapped-dynamic /tmp/exported-dynamic; then \
+      echo 'ERROR: the exported dynamic routes and the nginx map disagree.' >&2; \
+      echo '"-" lines are mapped but not exported (a stale or misspelt entry);' >&2; \
+      echo '"+" lines are exported but not mapped (a new dynamic route that' >&2; \
+      echo 'would 404). Fix the map in apps/mobile/web-server/nginx.conf.' >&2; \
+      exit 1; \
+    fi; \
+    echo "route guard: $(wc -l < /tmp/mapped-dynamic) dynamic routes, each exported and each mapped"
+
+# Matches `listen 8080` in `nginx.conf`. It is not configurable through the
+# environment: nginx does not read variables from it, and a port that can be
+# set in two places is a port that disagrees with itself.
+EXPOSE 8080
+
+# busybox `wget` ships with the Alpine base, so the image needs neither curl nor
+# a shell script. It exits non-zero on any HTTP status that is not a success, so
+# this fails on a 404 or a 500 rather than merely on a refused connection —
+# which is the difference between "nginx is listening" and "the export is
+# actually in the document root".
+HEALTHCHECK --interval=15s --timeout=5s --start-period=5s --retries=3 \
+    CMD wget --quiet --spider --tries=1 http://127.0.0.1:8080/ || exit 1
+
+# The base image's own entrypoint and command: it runs the template pass over
+# `/etc/nginx/templates` (empty here) and then `nginx -g 'daemon off;'` as
+# uid 101. Repeating them would only be a copy that can fall behind.

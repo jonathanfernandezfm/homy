@@ -141,7 +141,14 @@ export const en = {
     notificationsBody:
       'Homy can tell you when a chore is waiting for you, and when somebody thanks you.',
     notificationsAsk: 'Your phone will ask for permission the next time you open Homy.',
-    notificationsWeb: 'Nudges travel to the phone app. This browser preview will not buzz.',
+    /** On the web, by what the browser can do (`PushAvailability`). */
+    notificationsWeb: 'Your browser will ask for permission as soon as you say yes.',
+    notificationsHomeScreen:
+      'On an iPhone, nudges need Homy on your Home Screen: tap Share, then Add to Home Screen, and open Homy from there.',
+    notificationsServerOff:
+      'This Homy server does not send nudges to browsers. Whoever runs it can turn them on.',
+    notificationsUnsupported:
+      'This browser cannot receive nudges. Your answer is kept for when you open Homy somewhere that can.',
     enableNotifications: 'Yes, nudge me',
   },
 
@@ -721,7 +728,13 @@ export const en = {
     permissionBlocked: 'Your phone is holding Homy’s nudges back.',
     permissionDenied: 'Your phone said no. Its own settings are the only way to change that.',
     permissionUnsupported:
-      'Nudges travel to the phone app. This browser preview will never buzz, whatever these switches say.',
+      'This browser cannot receive nudges, whatever these switches say. Most current browsers can, and so can Homy added to an iPhone’s Home Screen.',
+    permissionHomeScreen:
+      'On an iPhone, nudges only reach Homy from the Home Screen. Tap Share, then Add to Home Screen, and open Homy from there.',
+    permissionServerOff:
+      'This Homy server does not send nudges to browsers. Whoever runs it can turn them on.',
+    permissionDeniedBrowser:
+      'Only this site’s notification settings in your browser can change that — on an iPhone, Settings → Notifications → Homy.',
     permissionAsk: 'Ask my phone',
     permissionOpenSettings: 'Open phone settings',
     permissionFootnote:
@@ -778,6 +791,9 @@ export const en = {
     already_undone: 'You already took that one back.',
     undo_would_overdraw: 'Those points are already spent.',
     chore_archived: 'That chore was retired.',
+    web_push_disabled: 'This server does not send nudges to browsers.',
+    invalid_push_subscription:
+      'This browser’s notification details were not accepted. Try again later.',
   },
 
   /**

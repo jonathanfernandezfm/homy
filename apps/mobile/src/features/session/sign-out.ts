@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { authClient } from '../../lib/auth-client';
+import { releasePushAddress } from '../../lib/push';
 import { useTRPCClient } from '../../lib/trpc';
 import { currentPushToken, forgetPushToken } from '../notifications/push-registration';
 import { forgetPreviousIdentity } from './identity';
@@ -11,8 +12,10 @@ import { forgetPreviousIdentity } from './identity';
  *
  * Four things have to happen, and the order is the whole of the correctness:
  *
- * 1. **Unregister this device's push token first**, while the session is still
- *    alive — it is an authenticated call, and after step 2 it would be refused.
+ * 1. **Unregister this device's push address first** (the Expo token, or in a
+ *    browser the Web Push endpoint, whose subscription is dropped too), while
+ *    the session is still alive — it is an authenticated call, and after step
+ *    2 it would be refused.
  *    Skipping it leaves the phone receiving nudges about a household the person
  *    who just signed out can no longer open. It is best-effort: a phone with no
  *    network still has to be able to sign out.
@@ -49,7 +52,7 @@ export function useSignOut(): SignOutHandle {
       const token = currentPushToken();
       if (token !== null) {
         try {
-          await client.me.unregisterPushToken.mutate({ token });
+          await releasePushAddress(client, token);
         } catch {
           // The session may already be dead, or the device offline. The token
           // is forgotten locally either way; the API moves it to whoever signs

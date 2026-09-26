@@ -1,11 +1,12 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import type { ReactElement } from 'react';
+import { type ReactElement, useEffect } from 'react';
 import { colors } from '../src/design/tokens';
 import { HomeScreenSync } from '../src/features/homescreen/home-screen-sync';
 import { PendingScanCapture } from '../src/features/logging/pending-scan-capture';
 import { PushRegistration } from '../src/features/notifications/push-registration';
 import { SessionGate } from '../src/features/session/session-gate';
+import { registerServiceWorker } from '../src/lib/service-worker';
 import { AppProviders } from '../src/providers/app-providers';
 import { useAppFonts } from '../src/providers/fonts';
 
@@ -14,10 +15,17 @@ import { useAppFonts } from '../src/providers/fonts';
  *
  * Route files stay thin (spec §6). This one holds the only two pieces of logic
  * a layout is allowed: waiting for the fonts, and deciding which group somebody
- * belongs in.
+ * belongs in — plus one line of plumbing, registering the web build's service
+ * worker.
  */
 export default function RootLayout(): ReactElement | null {
   const { ready } = useAppFonts();
+  // Once per page load, and before the fonts: the worker has nothing to do
+  // with what is on screen, so there is no reason to hold it back. A no-op on
+  // a device and in development (`lib/service-worker.web.ts`).
+  useEffect(() => {
+    registerServiceWorker();
+  }, []);
   // The splash screen is still showing, so returning nothing is the right
   // thing to draw rather than a blank paper rectangle.
   if (!ready) return null;

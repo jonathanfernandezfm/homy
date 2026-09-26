@@ -6,8 +6,8 @@ import {
   CAN_RECEIVE_PUSH,
   configurePush,
   consumeInitialNotification,
-  fetchPushToken,
-  pushPlatform,
+  obtainPushAddress,
+  PUSH_PROMPT_NEEDS_TAP,
   readPushPermission,
   requestPushPermission,
   subscribeToNotificationTaps,
@@ -35,21 +35,25 @@ import { canRegisterToken, pushState, shouldAskOnLaunch } from './push-permissio
  *   shown once per install, so it is only spent on somebody who already said
  *   yes to the in-app primer (`push-permission.ts`); everybody else asks for it
  *   themselves from the settings screen, where a "not now" is still reversible.
+ *   In a browser it never asks at all — only a tap may (`PUSH_PROMPT_NEEDS_TAP`).
  * - It registers whenever the permission is already granted, on every launch and
- *   after every sign-in — `me.registerPushToken` is idempotent and *moves* a
- *   token between accounts (`register-push-token.ts`), which is what makes a
+ *   after every sign-in — `me.registerPushToken` (a phone's Expo token) and
+ *   `me.registerWebPush` (a browser's subscription) are idempotent and *move* an
+ *   address between accounts (`register-push-token.ts`), which is what makes a
  *   handed-on phone stop receiving the previous owner's household.
  * - It re-registers when the device token rotates.
  * - It treats every payload as hostile input and resolves it through the pure
  *   `resolveNotificationTarget`, so an unknown or malformed one opens Home.
  *
- * The token itself is held in this module and nowhere else — never in a store,
+ * The address itself — the Expo token, or the browser's push endpoint (see
+ * `PushAddress`) — is held in this module and nowhere else: never in a store,
  * never persisted, never logged. `currentPushToken()` exists for exactly one
  * caller: the sign-out path, which unregisters it before the session dies.
  */
 
 /**
- * The Expo token this device last registered, and who for.
+ * The address (Expo token or push endpoint) this device last registered, and
+ * who for.
  *
  * Module scope rather than state: sign-out reads it from outside React, and a
  * component that has already unmounted cannot be asked.
@@ -69,8 +73,11 @@ export function forgetPushToken(): void {
 }
 
 /**
- * Fetches the Expo token and tells the API about it, unless the same token is
- * already registered for the same person.
+ * Fetches this device's push address and tells the API about it, unless the
+ * same address is already registered for the same person. Which address, and
+ * which procedure it goes through, is `lib/push`'s business: an Expo token
+ * through `me.registerPushToken` on a phone, a Web Push subscription through
+ * `me.registerWebPush` in a browser.
  *
  * Every failure is silent on purpose. A device with no token is a device that
  * does not get nudged, which is a degradation, not a fault worth a banner —
@@ -78,13 +85,13 @@ export function forgetPushToken(): void {
  * because Expo's token service was slow.
  */
 export async function ensurePushTokenRegistered(client: ApiClient, userId: string): Promise<void> {
-  const token = await fetchPushToken();
-  if (token === null) return;
-  if (registeredToken === token && registeredForUserId === userId) return;
+  const address = await obtainPushAddress(client);
+  if (address === null) return;
+  if (registeredToken === address.id && registeredForUserId === userId) return;
 
   try {
-    await client.me.registerPushToken.mutate({ token, platform: pushPlatform() });
-    registeredToken = token;
+    await address.register();
+    registeredToken = address.id;
     registeredForUserId = userId;
   } catch {
     // Left unregistered; the next launch tries again.
@@ -140,7 +147,9 @@ export function PushRegistration(): null {
       let permission = await readPushPermission();
       if (cancelled) return;
 
-      if (shouldAskOnLaunch(pushState({ capable: true, permission }), intent)) {
+      if (
+        shouldAskOnLaunch(pushState({ capable: true, permission }), intent, PUSH_PROMPT_NEEDS_TAP)
+      ) {
         permission = await requestPushPermission();
         if (cancelled) return;
       }

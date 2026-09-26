@@ -39,6 +39,60 @@ Four masters have no icon key to belong to and are kept for whenever one appears
 - **Splash** — `splash.png`, 720 px wide, transparent, roughly 1.36 : 1. Drawn at
   `imageWidth: 210` on paper `#F7F1DF`.
 - **Web favicon** — `favicon.png` 48 × 48 (`web.favicon`).
+- **Home-screen icons for the web build** —
+  `apps/mobile/public/{apple-touch-icon,icon-192,icon-512}.png`, 180/192/512 squares, opaque RGB
+  (Apple's icon guidelines forbid transparency, and `icon.png` has none either). Copied verbatim
+  into the export by `expo export`, and referenced from `app/+html.tsx` and
+  `public/manifest.webmanifest`. Downscaled from `icon.png` with the
+  `jimp-compact` and `pngjs` already in `node_modules` — no dependency was added for three files
+  that change only when the app icon does:
+  ```js
+  // node <this>.cjs, from the repository root
+  const Jimp = require('jimp-compact');
+  const { PNG } = require('pngjs');
+  const fs = require('node:fs');
+  for (const [size, name] of [[180, 'apple-touch-icon'], [192, 'icon-192'], [512, 'icon-512']]) {
+    Jimp.read('apps/mobile/assets/icon.png').then((img) => {
+      img.resize(size, size, Jimp.RESIZE_BICUBIC);
+      const png = new PNG({ width: size, height: size, colorType: 2, inputHasAlpha: true });
+      img.bitmap.data.copy(png.data);
+      fs.writeFileSync(`apps/mobile/public/${name}.png`,
+        PNG.sync.write(png, { colorType: 2, inputHasAlpha: true, deflateLevel: 9 }));
+    });
+  }
+  ```
+- **Maskable home-screen icon for the web build** — `apps/mobile/public/icon-maskable-512.png`,
+  512 × 512, opaque RGB, listed in the manifest with `purpose: "maskable"`. Android crops a maskable
+  icon to the launcher's shape and only promises to keep a centred circle 80% as wide (radius 40%).
+  `icon.png` is painted to its edges — its art reaches 55.3% of the width from the centre, at the
+  left ear — so it cannot be offered as maskable as it is. This is the same icon shrunk to 360 px
+  (0.553 × 360 = 199 px, inside the 204.8 px safe radius) and centred on the icon's own background
+  colour, the mean of its four corners (`#DBE3BF`). Same tools as above; put the script *inside* the
+  repository, or Node will not find `jimp-compact` from it:
+  ```js
+  // node <this>.cjs, from the repository root
+  const Jimp = require('jimp-compact');
+  const { PNG } = require('pngjs');
+  const fs = require('node:fs');
+  const SIZE = 512;
+  const ART = 360;
+  Jimp.read('apps/mobile/assets/icon.png').then((icon) => {
+    const { width: w, data } = icon.bitmap;
+    const [r, g, b] = [0, 1, 2].map((c) => {
+      const at = (x, y) => data[(y * w + x) * 4 + c];
+      return Math.round((at(0, 0) + at(w - 1, 0) + at(0, w - 1) + at(w - 1, w - 1)) / 4);
+    });
+    icon.resize(ART, ART, Jimp.RESIZE_BICUBIC);
+    const canvas = new Jimp(SIZE, SIZE, Jimp.rgbaToInt(r, g, b, 255));
+    canvas.composite(icon, (SIZE - ART) / 2, (SIZE - ART) / 2);
+    const png = new PNG({ width: SIZE, height: SIZE, colorType: 2, inputHasAlpha: true });
+    canvas.bitmap.data.copy(png.data);
+    fs.writeFileSync('apps/mobile/public/icon-maskable-512.png',
+      PNG.sync.write(png, { colorType: 2, inputHasAlpha: true, deflateLevel: 9 }));
+  });
+  ```
+  A new app icon means measuring again: the furthest non-background pixel from the centre, as a
+  fraction of the width, times `ART`, has to stay under 204.8.
 - **Chore icons** — `chore-icons/<icon-key>.png`, 256 × 256, transparent, for all 36
   `ICON_KEYS`. `ui/icons/registry.ts` maps each key to its painted file (a key may still fall back
   to a Phosphor glyph if the domain ever grows one before its art exists); `IconTile` draws

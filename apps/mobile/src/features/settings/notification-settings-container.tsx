@@ -5,8 +5,15 @@ import { useTranslation } from 'react-i18next';
 import { Linking } from 'react-native';
 import { authClient } from '../../lib/auth-client';
 import { errorMessageForReason } from '../../lib/i18n/errors';
-import { CAN_RECEIVE_PUSH, readPushPermission, requestPushPermission } from '../../lib/push';
-import type { PushPermission } from '../../lib/push-types';
+import {
+  CAN_OPEN_PUSH_SETTINGS,
+  CAN_RECEIVE_PUSH,
+  KNOWN_PUSH_AVAILABILITY,
+  readPushAvailability,
+  readPushPermission,
+  requestPushPermission,
+} from '../../lib/push';
+import type { PushAvailability, PushPermission } from '../../lib/push-types';
 import { reasonOf, useTRPC, useTRPCClient } from '../../lib/trpc';
 import { useActiveHouseholdId } from '../../state/household-store';
 import {
@@ -14,6 +21,7 @@ import {
   type PushState,
   pushAction,
   pushState,
+  pushStateFor,
 } from '../notifications/push-permission';
 import { ensurePushTokenRegistered } from '../notifications/push-registration';
 import { useGateReady } from '../session/gate-ready';
@@ -136,6 +144,14 @@ export function NotificationSettingsContainer(): ReactElement {
 
   /* ----------------------------------------------------- the phone's veto */
 
+  /**
+   * Known from the first render on a phone; found out after it in a browser —
+   * where the exported HTML was rendered in Node, so the first client render
+   * has to agree with it on "still checking".
+   */
+  const [availability, setAvailability] = useState<PushAvailability | null>(
+    KNOWN_PUSH_AVAILABILITY,
+  );
   const [permission, setPermission] = useState<PushPermission | null>(null);
   const [asking, setAsking] = useState(false);
 
@@ -143,19 +159,25 @@ export function NotificationSettingsContainer(): ReactElement {
     if (!CAN_RECEIVE_PUSH) return;
     let cancelled = false;
     void (async () => {
+      const known = KNOWN_PUSH_AVAILABILITY ?? (await readPushAvailability(client));
+      if (cancelled) return;
+      setAvailability(known);
+      if (known !== 'available') return;
       const current = await readPushPermission();
       if (!cancelled) setPermission(current);
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [client]);
 
-  const state: PushState = pushState({ capable: CAN_RECEIVE_PUSH, permission });
+  const state: PushState = pushStateFor(availability, permission);
 
   const ask = useCallback(() => {
     if (asking) return;
     setAsking(true);
+    // Called straight from the tap, with nothing awaited first: a browser only
+    // shows its prompt while the tap that asked is still being handled.
     void (async () => {
       const answer = await requestPushPermission();
       setPermission(answer);
@@ -170,18 +192,26 @@ export function NotificationSettingsContainer(): ReactElement {
   }, [asking, client, userId]);
 
   const openSettings = useCallback(() => {
-    // Only reached from `blocked`, which a browser never is.
+    // Only reached from `blocked` on a phone: a browser has no page to open
+    // (`CAN_OPEN_PUSH_SETTINGS`), so `pushAction` never offers it there.
     void Linking.openSettings();
   }, []);
 
-  const action = pushAction(state);
+  const action = pushAction(state, CAN_OPEN_PUSH_SETTINGS);
 
   function permissionMessage(): string {
-    if (state === 'unsupported') return t('settings.permissionUnsupported');
+    if (state === 'unsupported') {
+      if (availability === 'needs_home_screen') return t('settings.permissionHomeScreen');
+      if (availability === 'server_disabled') return t('settings.permissionServerOff');
+      return t('settings.permissionUnsupported');
+    }
     if (state === 'checking') return t('settings.permissionChecking');
     if (state === 'granted') return t('settings.permissionGranted');
     if (state === 'askable') return t('settings.permissionAskable');
-    return `${t('settings.permissionBlocked')} ${t('settings.permissionDenied')}`;
+    const denied = CAN_OPEN_PUSH_SETTINGS
+      ? t('settings.permissionDenied')
+      : t('settings.permissionDeniedBrowser');
+    return `${t('settings.permissionBlocked')} ${denied}`;
   }
 
   const switches: PrefSwitchModel[] = NOTIFICATION_PREF_KEYS.map((key) => ({
@@ -206,7 +236,7 @@ export function NotificationSettingsContainer(): ReactElement {
             : null
       }
       permissionBusy={asking}
-      showFootnote={CAN_RECEIVE_PUSH}
+      showFootnote={availability === 'available'}
       notice={notice}
       onToggle={toggle}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/household'))}

@@ -4,10 +4,13 @@ import { Platform } from 'react-native';
 import { colors } from '../design/tokens';
 import type {
   NotificationPayload,
+  PushAddress,
+  PushAvailability,
   PushPermission,
   PushTokenPlatform,
   Unsubscribe,
 } from './push-types';
+import type { ApiClient } from './trpc';
 
 /**
  * Everything `expo-notifications` is allowed to be used for, in one place.
@@ -26,6 +29,27 @@ import type {
  */
 
 export const CAN_RECEIVE_PUSH = true;
+
+/**
+ * Known when the app is built: a phone build always has a notifications module,
+ * and whether its server sends to it is Expo's business, not a setting. The
+ * browser has to find out at runtime (`push.web.ts`).
+ */
+export const KNOWN_PUSH_AVAILABILITY: PushAvailability | null = 'available';
+
+/**
+ * The system dialog may be shown from anywhere — which is what lets the launch
+ * path spend it on somebody who said yes to the primer.
+ */
+export const PUSH_PROMPT_NEEDS_TAP = false;
+
+/** `Linking.openSettings()` opens this app's page in the system settings. */
+export const CAN_OPEN_PUSH_SETTINGS = true;
+
+/** Never asked on a phone (see `KNOWN_PUSH_AVAILABILITY`); here for parity. */
+export async function readPushAvailability(_client: ApiClient): Promise<PushAvailability | null> {
+  return 'available';
+}
 
 /**
  * The Android channel every Homy notification goes through.
@@ -132,13 +156,36 @@ function projectId(): string | undefined {
  * the same thing to the app: nothing to register right now, try again next
  * launch. A rejection here must never take a screen down with it.
  */
-export async function fetchPushToken(): Promise<string | null> {
+async function fetchPushToken(): Promise<string | null> {
   try {
     const token = await Notifications.getExpoPushTokenAsync({ projectId: projectId() });
     return token.data.length > 0 ? token.data : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * This device's Expo token, ready to be registered through
+ * `me.registerPushToken`, or `null` when there is none (see `fetchPushToken`).
+ */
+export async function obtainPushAddress(client: ApiClient): Promise<PushAddress | null> {
+  const token = await fetchPushToken();
+  if (token === null) return null;
+  return {
+    id: token,
+    register: async () => {
+      await client.me.registerPushToken.mutate({ token, platform: pushPlatform() });
+    },
+  };
+}
+
+/**
+ * Unregisters a token on sign-out. Throws what the API throws; the caller
+ * decides that a failure must not stop anybody signing out.
+ */
+export async function releasePushAddress(client: ApiClient, id: string): Promise<void> {
+  await client.me.unregisterPushToken.mutate({ token: id });
 }
 
 /**

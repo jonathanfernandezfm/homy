@@ -133,7 +133,13 @@ export const es: LocaleShape<Translation> = {
     notificationsBody:
       'Homy puede avisarte cuando una tarea te espera y cuando alguien te da las gracias.',
     notificationsAsk: 'Tu teléfono te pedirá permiso la próxima vez que abras Homy.',
-    notificationsWeb: 'Los avisos llegan a la app del móvil. Esta vista del navegador no vibrará.',
+    notificationsWeb: 'Tu navegador te pedirá permiso en cuanto digas que sí.',
+    notificationsHomeScreen:
+      'En un iPhone, los avisos necesitan Homy en tu pantalla de inicio: toca Compartir, luego «Añadir a pantalla de inicio», y abre Homy desde ahí.',
+    notificationsServerOff:
+      'Este servidor de Homy no envía avisos a navegadores. Quien lo administra puede activarlos.',
+    notificationsUnsupported:
+      'Este navegador no puede recibir avisos. Guardamos tu respuesta para cuando abras Homy donde sí se pueda.',
     enableNotifications: 'Sí, avísame',
   },
 
@@ -668,7 +674,13 @@ export const es: LocaleShape<Translation> = {
     permissionDenied:
       'Tu teléfono ha dicho que no. Solo se puede cambiar desde sus propios ajustes.',
     permissionUnsupported:
-      'Los avisos llegan a la aplicación del móvil. Esta vista previa del navegador no sonará, digan lo que digan estos interruptores.',
+      'Este navegador no puede recibir avisos, digan lo que digan estos interruptores. La mayoría de los navegadores actuales sí pueden, y también Homy añadido a la pantalla de inicio de un iPhone.',
+    permissionHomeScreen:
+      'En un iPhone, los avisos solo llegan a Homy desde la pantalla de inicio. Toca Compartir, luego «Añadir a pantalla de inicio», y abre Homy desde ahí.',
+    permissionServerOff:
+      'Este servidor de Homy no envía avisos a navegadores. Quien lo administra puede activarlos.',
+    permissionDeniedBrowser:
+      'Solo los ajustes de notificaciones de este sitio en tu navegador pueden cambiarlo; en un iPhone, Ajustes → Notificaciones → Homy.',
     permissionAsk: 'Preguntar a mi teléfono',
     permissionOpenSettings: 'Abrir ajustes del teléfono',
     permissionFootnote:
@@ -722,6 +734,9 @@ export const es: LocaleShape<Translation> = {
     already_undone: 'Ya habías deshecho ese registro.',
     undo_would_overdraw: 'Esos puntos ya están gastados.',
     chore_archived: 'Esa tarea se retiró.',
+    web_push_disabled: 'Este servidor no envía avisos a navegadores.',
+    invalid_push_subscription:
+      'No se han aceptado los datos de notificación de este navegador. Inténtalo más tarde.',
   },
 
   icon: {

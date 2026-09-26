@@ -1,3 +1,4 @@
+import type { PushAvailability } from '../../lib/push-types';
 import type { NotificationIntent } from '../onboarding/notification-intent';
 
 /**
@@ -5,7 +6,7 @@ import type { NotificationIntent } from '../onboarding/notification-intent';
  * cannot.
  *
  * The same five-case shape as the scanner (`features/scan/camera-support.ts`),
- * for the same reason: "there is no push here" (a browser), "the system has not
+ * for the same reason: "there is no push here" (a browser without it), "the system has not
  * been asked yet", and "somebody said no and the system will not ask again" are
  * three different sentences, and telling a browser user to check their phone
  * settings is how an app stops being believed.
@@ -15,7 +16,10 @@ import type { NotificationIntent } from '../onboarding/notification-intent';
  */
 
 export type PushState =
-  /** No notifications module in this build — the web preview (`lib/push.web.ts`). */
+  /**
+   * Nothing to ask for on this device: a browser without Web Push, an iPhone
+   * tab, a server with Web Push off (`PushAvailability` says which).
+   */
   | 'unsupported'
   /** The permission has not been read back yet. */
   | 'checking'
@@ -44,6 +48,19 @@ export function pushState(support: PushSupport): PushState {
 }
 
 /**
+ * `pushState` for a device whose availability may still be unknown — a browser
+ * finds out at runtime (`lib/push.web.ts`), a phone knows from the start. Until
+ * it is known there is nothing to say but "checking".
+ */
+export function pushStateFor(
+  availability: PushAvailability | null,
+  permission: PushSupport['permission'],
+): PushState {
+  if (availability === null) return 'checking';
+  return pushState({ capable: availability === 'available', permission });
+}
+
+/**
  * Whether the app may put the system permission dialog in front of somebody
  * *without* being asked to, on launch.
  *
@@ -53,9 +70,17 @@ export function pushState(support: PushSupport): PushState {
  * once per install, so it is spent on somebody who has already said they want
  * nudges. A "not now" in the primer is revisited from the settings screen, by
  * an explicit tap, where a spent system prompt could not be.
+ *
+ * Never in a browser (`promptNeedsTap`): Safari only shows the prompt from
+ * inside a tap, and a site that asks on load is one people learn to block. On
+ * the web the primer's own "yes" asks, because that *is* a tap.
  */
-export function shouldAskOnLaunch(state: PushState, intent: NotificationIntent | null): boolean {
-  return state === 'askable' && intent === 'accepted';
+export function shouldAskOnLaunch(
+  state: PushState,
+  intent: NotificationIntent | null,
+  promptNeedsTap: boolean,
+): boolean {
+  return !promptNeedsTap && state === 'askable' && intent === 'accepted';
 }
 
 /**
@@ -74,12 +99,14 @@ export function canRegisterToken(state: PushState): boolean {
  *
  * `ask` is a button that spends the system prompt; `settings` sends them to the
  * OS, which is the only thing that can undo a refusal; `none` is for a state
- * with nothing to do — already on, still reading, or a browser.
+ * with nothing to do — already on, still reading, nothing to ask for — and for
+ * a refusal in a browser, which a page cannot open the settings for
+ * (`canOpenSettings`), so the words have to do it.
  */
 export type PushAction = 'ask' | 'settings' | 'none';
 
-export function pushAction(state: PushState): PushAction {
+export function pushAction(state: PushState, canOpenSettings: boolean): PushAction {
   if (state === 'askable') return 'ask';
-  if (state === 'blocked') return 'settings';
+  if (state === 'blocked') return canOpenSettings ? 'settings' : 'none';
   return 'none';
 }
