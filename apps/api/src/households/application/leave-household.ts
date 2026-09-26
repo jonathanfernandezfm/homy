@@ -1,5 +1,6 @@
 import type { AppDeps } from '../../platform/deps.js';
 import { notFound } from '../../platform/errors.js';
+import { publishEdit } from '../../platform/events.js';
 
 export interface LeaveHouseholdInput {
   readonly householdId: string;
@@ -36,4 +37,6 @@ export async function leaveHousehold(deps: AppDeps, input: LeaveHouseholdInput):
 
     await repos.members.markLeft(member.id, deps.clock.now());
   });
+
+  await publishEdit(deps.events, input.householdId, 'membership');
 }

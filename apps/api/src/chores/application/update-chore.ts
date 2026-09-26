@@ -1,5 +1,6 @@
 import type { ChoreInput } from '@homy/domain';
 import type { AppDeps, Repositories } from '../../platform/deps.js';
+import { publishEdit } from '../../platform/events.js';
 import { sameJson } from '../../platform/json.js';
 import { materializeNextTask } from '../../schedule/application/materialize-next-task.js';
 import type { TaskRecord } from '../../schedule/application/ports.js';
@@ -75,7 +76,7 @@ async function resettleOpenTask(
 export async function updateChore(deps: AppDeps, input: UpdateChoreInput): Promise<ChoreView> {
   const { householdId, choreId, chore: values } = input;
 
-  return deps.transaction(async (repos) => {
+  const view = await deps.transaction(async (repos): Promise<ChoreView> => {
     // Held for the whole edit, so an edit and a log of the same chore cannot
     // both decide what its one open task should be. The chore comes before its
     // tasks in the global lock order (household → membership → chore →
@@ -104,7 +105,10 @@ export async function updateChore(deps: AppDeps, input: UpdateChoreInput): Promi
     if (updated === null) throw new Error(`Expected chore ${before.id} to survive its update`);
 
     const settled = await resettleOpenTask(deps, repos, updated, openTask, changes);
-    const view = await choreView(repos, settled.chore);
-    return { ...view, openTask: settled.openTask };
+    const settledView = await choreView(repos, settled.chore);
+    return { ...settledView, openTask: settled.openTask };
   });
+
+  await publishEdit(deps.events, householdId, 'chore');
+  return view;
 }

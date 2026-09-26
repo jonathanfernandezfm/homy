@@ -1,5 +1,6 @@
 import type { AppDeps } from '../../platform/deps.js';
 import { notFound } from '../../platform/errors.js';
+import { publishEdit } from '../../platform/events.js';
 import { withFreshInviteCode } from './invite-code.js';
 import type { HouseholdRecord } from './ports.js';
 
@@ -16,5 +17,6 @@ export async function regenerateInvite(
     deps.repos.households.setInviteCode(input.householdId, inviteCode),
   );
   if (updated === null) throw notFound('household_not_found');
+  await publishEdit(deps.events, updated.id, 'invite_code');
   return updated;
 }

@@ -29,6 +29,9 @@ function seedChores(deps: AppDeps, householdId: string, keys: readonly string[])
 /**
  * Onboarding's first real step: a household, its creator as owner, and the
  * starter chores they ticked — all or nothing.
+ *
+ * Nothing is announced: until somebody joins, there is no other member who
+ * could be watching the household change.
  */
 export async function createHousehold(
   deps: AppDeps,

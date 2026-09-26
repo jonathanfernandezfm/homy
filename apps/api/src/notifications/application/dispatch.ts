@@ -183,6 +183,10 @@ export function createNotificationDispatcher(deps: AppDeps): EventHandler {
         return;
       case 'day_planned':
         return onDayPlanned(deps, event);
+      case 'household_edited':
+        // Edits are for the screens that show them (the realtime hub), not
+        // for anybody's lock screen.
+        return;
     }
   };
 }

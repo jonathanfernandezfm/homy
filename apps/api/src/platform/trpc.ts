@@ -66,8 +66,22 @@ function isClientSafe(error: TRPCError): boolean {
   return error.code === 'BAD_REQUEST' && error.cause instanceof z.ZodError;
 }
 
+/**
+ * A realtime stream is quiet most of the time, and reverse proxies and mobile
+ * networks close connections that look idle. A comment line every 10 s keeps
+ * it open; a client that has heard nothing for 25 s — not even a ping — treats
+ * the connection as dead and reconnects, which is how a phone that silently
+ * lost its network finds out.
+ */
+export const SSE_PING_INTERVAL_MS = 10_000;
+export const SSE_RECONNECT_AFTER_INACTIVITY_MS = 25_000;
+
 const t = initTRPC.context<RequestContext>().create({
   transformer: superjson,
+  sse: {
+    ping: { enabled: true, intervalMs: SSE_PING_INTERVAL_MS },
+    client: { reconnectAfterInactivityMs: SSE_RECONNECT_AFTER_INACTIVITY_MS },
+  },
   // Stack traces leak filesystem paths and library versions. Not in any
   // environment: a staging deployment is as public as a production one.
   isDev: false,

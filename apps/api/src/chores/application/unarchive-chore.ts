@@ -1,4 +1,5 @@
 import type { AppDeps } from '../../platform/deps.js';
+import { publishEdit } from '../../platform/events.js';
 import { materializeNextTask } from '../../schedule/application/materialize-next-task.js';
 import { type ChoreView, choreView, requireChore } from './chore-view.js';
 
@@ -22,7 +23,7 @@ export async function unarchiveChore(
   deps: AppDeps,
   input: UnarchiveChoreInput,
 ): Promise<ChoreView> {
-  return deps.transaction(async (repos) => {
+  const view = await deps.transaction(async (repos): Promise<ChoreView> => {
     // `chore` before its `task` rows, and nothing before it (spec §9).
     await repos.chores.lockById(input.choreId);
     const chore = await requireChore(repos, input.householdId, input.choreId);
@@ -32,7 +33,10 @@ export async function unarchiveChore(
     if (existing !== null) return { ...(await choreView(repos, restored)), openTask: existing };
 
     const materialized = await materializeNextTask(deps, repos, restored);
-    const view = await choreView(repos, materialized?.chore ?? restored);
-    return { ...view, openTask: materialized?.task ?? null };
+    const restoredView = await choreView(repos, materialized?.chore ?? restored);
+    return { ...restoredView, openTask: materialized?.task ?? null };
   });
+
+  await publishEdit(deps.events, input.householdId, 'chore');
+  return view;
 }

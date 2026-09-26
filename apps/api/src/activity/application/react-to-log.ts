@@ -3,7 +3,7 @@ import { requireActiveMember } from '../../households/application/require-member
 import type { AppDeps } from '../../platform/deps.js';
 import { badRequest, notFound } from '../../platform/errors.js';
 import type { ReactionAddedEvent } from '../../platform/events.js';
-import { publishEvent } from '../../platform/events.js';
+import { publishEdit, publishEvent } from '../../platform/events.js';
 import type { FeedReaction } from './list-feed.js';
 
 export interface ReactToLogInput {
@@ -47,8 +47,12 @@ export async function reactToLog(deps: AppDeps, input: ReactToLogInput): Promise
 
     const existing = await repos.reactions.findByLogAndMember(log.id, member.id);
     let added = false;
+    let changed = false;
     if (input.emoji === null) {
-      if (existing !== null) await repos.reactions.deleteById(existing.id);
+      if (existing !== null) {
+        await repos.reactions.deleteById(existing.id);
+        changed = true;
+      }
     } else if (existing === null) {
       await repos.reactions.insert({
         id: deps.ids.next(),
@@ -61,6 +65,7 @@ export async function reactToLog(deps: AppDeps, input: ReactToLogInput): Promise
     } else if (existing.emoji !== input.emoji) {
       // Changing your mind about which emoji is not a second round of kudos.
       await repos.reactions.updateEmoji(existing.id, input.emoji);
+      changed = true;
     }
 
     const reactions = await repos.reactions.listForLogs([log.id]);
@@ -84,9 +89,12 @@ export async function reactToLog(deps: AppDeps, input: ReactToLogInput): Promise
         reactions: reactions.map((entry) => ({ emoji: entry.emoji, memberId: entry.memberId })),
       },
       event,
+      // Not news for anybody's phone, but the feed on every screen shows it.
+      editedIn: changed ? log.householdId : null,
     };
   });
 
   if (outcome.event !== null) await publishEvent(deps.events, outcome.event);
+  if (outcome.editedIn !== null) await publishEdit(deps.events, outcome.editedIn, 'reaction');
   return outcome.result;
 }

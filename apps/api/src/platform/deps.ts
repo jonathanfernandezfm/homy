@@ -13,6 +13,7 @@ import type {
 } from '../notifications/application/ports.js';
 import { createConsolePushSender } from '../notifications/infra/console-push-sender.js';
 import type { PointsRepository } from '../points/application/ports.js';
+import { createRealtimeHub, type RealtimeHub } from '../realtime/application/hub.js';
 import type { TaskRepository } from '../schedule/application/ports.js';
 import type { StatsRepository } from '../stats/application/ports.js';
 import type { ChoreLogRepository } from '../tracking/application/ports.js';
@@ -64,6 +65,11 @@ export interface AppDeps {
   readonly random: RandomIndex;
   /** Where use-cases announce what happened, once it is durable. */
   readonly events: EventPublisher;
+  /**
+   * Where open realtime streams wait for their household to change. Only as
+   * lively as the bus feeding it: `src/index.ts` subscribes it to `events`.
+   */
+  readonly realtime: RealtimeHub;
   /** How a notification reaches a phone; never allowed to fail a use-case. */
   readonly push: PushSender;
   /**
@@ -127,6 +133,7 @@ export interface CreateDepsOptions {
   readonly tokens?: TokenGenerator;
   readonly random?: RandomIndex;
   readonly events?: EventPublisher;
+  readonly realtime?: RealtimeHub;
   readonly push?: PushSender;
   readonly webPush?: WebPushSender | null;
   /** Smaller budgets for tests that would otherwise need hundreds of calls. */
@@ -147,6 +154,7 @@ export function createDeps(options: CreateDepsOptions): AppDeps {
     tokens: options.tokens ?? cryptoTokens,
     random: options.random ?? ((exclusiveMax) => randomInt(exclusiveMax)),
     events: options.events ?? noopEvents,
+    realtime: options.realtime ?? createRealtimeHub(),
     push: options.push ?? createConsolePushSender(),
     webPush: options.webPush ?? null,
     limits: {

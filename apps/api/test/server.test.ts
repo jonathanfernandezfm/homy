@@ -2,15 +2,17 @@ import { createTRPCClient, httpBatchLink, TRPCClientError } from '@trpc/client';
 import { sql } from 'drizzle-orm';
 import type { Hono } from 'hono';
 import superjson from 'superjson';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAuth } from '../src/auth/auth.js';
 import { createFakeClock } from '../src/platform/clock.js';
 import { loadConfig } from '../src/platform/config.js';
 import { session, user } from '../src/platform/db/schema.js';
-import { createDeps } from '../src/platform/deps.js';
+import { type AppDeps, createDeps } from '../src/platform/deps.js';
+import { createEventBus, type EventBus } from '../src/platform/events.js';
 import { createFakeIds } from '../src/platform/ids.js';
 import { createFakeTokens } from '../src/platform/tokens.js';
-import type { AppRouter } from '../src/router.js';
+import { createRealtimeHub } from '../src/realtime/application/hub.js';
+import { type AppRouter, appRouter } from '../src/router.js';
 import { createServer } from '../src/server.js';
 import { createTestDatabase, type TestDatabase } from './support/database.js';
 
@@ -27,16 +29,25 @@ const CONNECTION = {
 
 let testDb: TestDatabase;
 let app: Hono;
+let bus: EventBus;
+let deps: AppDeps;
 
 beforeAll(async () => {
   testDb = await createTestDatabase();
+  // Wired like `src/index.ts`, so a published event reaches an open stream.
+  bus = createEventBus();
+  const realtime = createRealtimeHub();
+  bus.subscribe(realtime.relay);
+  deps = createDeps({
+    db: testDb.db,
+    clock: createFakeClock('2026-09-19T10:00:00.000Z'),
+    ids: createFakeIds('id'),
+    tokens: createFakeTokens(),
+    events: bus,
+    realtime,
+  });
   app = createServer({
-    deps: createDeps({
-      db: testDb.db,
-      clock: createFakeClock('2026-09-19T10:00:00.000Z'),
-      ids: createFakeIds('id'),
-      tokens: createFakeTokens(),
-    }),
+    deps,
     auth: createAuth({
       db: testDb.db,
       secret: 'test-secret-that-is-long-enough',
@@ -396,5 +407,102 @@ describe('rate limiting the credential doors', () => {
 
     expect(statuses.slice(0, 10)).not.toContain(429);
     expect(statuses.slice(10)).toEqual([429, 429]);
+  });
+});
+
+/** Reads a server-sent event stream until an event matching `found` arrives. */
+async function readUntil(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  found: (event: string) => boolean,
+): Promise<string> {
+  const decoder = new TextDecoder();
+  let buffered = '';
+  const seen: string[] = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) throw new Error(`stream ended before the expected event; saw: ${seen.join(' | ')}`);
+    buffered += decoder.decode(value, { stream: true });
+    // Events are separated by a blank line; tRPC adds one more, hence the trim.
+    const events = buffered.split('\n\n');
+    buffered = events.pop() ?? '';
+    for (const event of events.map((raw) => raw.trim()).filter((raw) => raw !== '')) {
+      if (found(event)) return event;
+      seen.push(event);
+    }
+  }
+}
+
+describe('realtime.events over SSE', () => {
+  function openStream(householdId: string, cookie: string, abort: AbortController) {
+    const input = encodeURIComponent(JSON.stringify(superjson.serialize({ householdId })));
+    return app.request(
+      new Request(`${ORIGIN}/trpc/realtime.events?input=${input}`, {
+        headers: { cookie, accept: 'text/event-stream', origin: ORIGIN },
+        signal: abort.signal,
+      }),
+    );
+  }
+
+  it('streams a change signal to a member through the real HTTP stack', async () => {
+    const { cookie } = await signUp('stream@homy.test', 'Stream');
+    const created = await clientWithCookie(cookie).households.create.mutate({
+      name: 'Casa Verde',
+      timezone: 'Europe/Madrid',
+      catalogKeys: [],
+    });
+    const householdId = created.household.id;
+    const abort = new AbortController();
+
+    const response = await openStream(householdId, cookie, abort);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('text/event-stream');
+    expect(response.headers.get('access-control-allow-origin')).toBe(ORIGIN);
+    expect(response.headers.get('x-accel-buffering')).toBe('no');
+    const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+    await readUntil(reader, (event) => event.startsWith('event: connected'));
+
+    await bus.publish({
+      type: 'day_planned',
+      householdId,
+      plannerMemberId: created.member.id,
+      assigneeId: created.member.id,
+      choreIds: [],
+      taskIds: [],
+      plannedOn: '2026-09-19',
+      plannedAt: new Date('2026-09-19T10:00:00.000Z'),
+    });
+    const data = await readUntil(reader, (event) => event.startsWith('data:'));
+
+    expect(superjson.deserialize(JSON.parse(data.slice('data:'.length)))).toEqual({
+      householdId,
+      scopes: ['tasks'],
+    });
+
+    abort.abort();
+    await reader.cancel().catch(() => {});
+    await vi.waitFor(() => expect(deps.realtime.listeners(householdId)).toBe(0));
+  });
+
+  it('answers a non-member with an error event instead of a stream of signals', async () => {
+    const owner = await signUp('keeper@homy.test', 'Keeper');
+    const stranger = await signUp('peeker@homy.test', 'Peeker');
+    const created = await clientWithCookie(owner.cookie).households.create.mutate({
+      name: 'Casa Verde',
+      timezone: 'Europe/Madrid',
+      catalogKeys: [],
+    });
+    const abort = new AbortController();
+
+    const response = await openStream(created.household.id, stranger.cookie, abort);
+    const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+    const error = await readUntil(reader, (event) => event.startsWith('event: serialized-error'));
+
+    expect(error).toContain('not_a_member');
+    expect(deps.realtime.listeners(created.household.id)).toBe(0);
+    abort.abort();
+  });
+
+  it('keeps idle streams alive with pings', () => {
+    expect(appRouter._def._config.sse?.ping).toMatchObject({ enabled: true });
   });
 });

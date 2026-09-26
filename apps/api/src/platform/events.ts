@@ -10,7 +10,8 @@ export type DomainEvent =
   | TaskPassedEvent
   | LogUndoneEvent
   | ReactionAddedEvent
-  | DayPlannedEvent;
+  | DayPlannedEvent
+  | HouseholdEditedEvent;
 
 export interface ChoreLoggedEvent {
   readonly type: 'chore_logged';
@@ -81,6 +82,31 @@ export interface DayPlannedEvent {
   readonly plannedAt: Date;
 }
 
+/** What a `HouseholdEditedEvent` changed. */
+export type HouseholdEditSubject =
+  /** A chore was created, edited, archived, restored or (un)favorited. */
+  | 'chore'
+  /** Name, timezone, streak threshold or default reminder time. */
+  | 'settings'
+  | 'invite_code'
+  /** Somebody joined, left or was removed. */
+  | 'membership'
+  /** A member's name or avatar, as every household they are in shows it. */
+  | 'member_profile'
+  /** A reaction changed or was taken back; a new one is `reaction_added`. */
+  | 'reaction';
+
+/**
+ * Something the rest of the household can see changed, but nobody is told
+ * about it: open screens refresh, phones stay dark. Deliberately thin — who
+ * did it and what exactly changed are not needed by anything listening.
+ */
+export interface HouseholdEditedEvent {
+  readonly type: 'household_edited';
+  readonly householdId: string;
+  readonly subject: HouseholdEditSubject;
+}
+
 export type DomainEventType = DomainEvent['type'];
 
 export interface EventPublisher {
@@ -131,4 +157,13 @@ export async function publishEvent(events: EventPublisher, event: DomainEvent): 
   } catch (cause) {
     console.error(`Subscriber failed for ${event.type}`, cause);
   }
+}
+
+/** Announces an edit the household can see, once it is durable. */
+export function publishEdit(
+  events: EventPublisher,
+  householdId: string,
+  subject: HouseholdEditSubject,
+): Promise<void> {
+  return publishEvent(events, { type: 'household_edited', householdId, subject });
 }

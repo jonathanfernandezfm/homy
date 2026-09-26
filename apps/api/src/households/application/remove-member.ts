@@ -1,5 +1,6 @@
 import type { AppDeps } from '../../platform/deps.js';
 import { badRequest, notFound } from '../../platform/errors.js';
+import { publishEdit } from '../../platform/events.js';
 import { withFreshInviteCode } from './invite-code.js';
 import type { HouseholdRecord } from './ports.js';
 
@@ -25,7 +26,7 @@ export async function removeMember(
   // The retry wraps the transaction, not a statement inside it: a failed
   // statement poisons a Postgres transaction, so a code collision has to roll
   // the removal back and start over.
-  return withFreshInviteCode(deps.random, (inviteCode) =>
+  const household = await withFreshInviteCode(deps.random, (inviteCode) =>
     deps.transaction(async (repos) => {
       // Household before membership, the global lock order every transaction
       // follows (household → membership → chore → chore_log → task, spec §9).
@@ -51,4 +52,9 @@ export async function removeMember(
       return rotated;
     }),
   );
+
+  // One announcement covers the new invite code too: a membership change
+  // already refreshes everything a new code does.
+  await publishEdit(deps.events, household.id, 'membership');
+  return household;
 }

@@ -1,6 +1,7 @@
 import { DomainError, normalizeInviteCode } from '@homy/domain';
 import { isUniqueViolation } from '../../platform/db/errors.js';
 import type { AppDeps, Repositories } from '../../platform/deps.js';
+import { publishEdit } from '../../platform/events.js';
 import type { HouseholdRecord, MemberRecord } from './ports.js';
 
 export interface JoinHouseholdInput {
@@ -14,13 +15,18 @@ export interface JoinHouseholdResult {
   readonly member: MemberRecord;
 }
 
+interface JoinOutcome extends JoinHouseholdResult {
+  /** `false` when the caller was already an active member: nothing changed. */
+  readonly joined: boolean;
+}
+
 /** A household without an active owner would have nobody who can manage it. */
 async function roleForJoiner(repos: Repositories, householdId: string) {
   const active = await repos.members.listActive(householdId);
   return active.some((member) => member.role === 'owner') ? 'member' : 'owner';
 }
 
-async function joinOnce(deps: AppDeps, code: string, userId: string): Promise<JoinHouseholdResult> {
+async function joinOnce(deps: AppDeps, code: string, userId: string): Promise<JoinOutcome> {
   return deps.transaction(async (repos) => {
     const found = await repos.households.findByInviteCode(code);
     if (found === null) throw new DomainError('invalid_invite_code');
@@ -39,7 +45,9 @@ async function joinOnce(deps: AppDeps, code: string, userId: string): Promise<Jo
     if (household.inviteCode !== code) throw new DomainError('invalid_invite_code');
 
     const existing = await repos.members.findByHouseholdAndUser(household.id, userId);
-    if (existing !== null && existing.leftAt === null) return { household, member: existing };
+    if (existing !== null && existing.leftAt === null) {
+      return { household, member: existing, joined: false };
+    }
 
     const role = await roleForJoiner(repos, household.id);
     const joinedAt = deps.clock.now();
@@ -54,8 +62,22 @@ async function joinOnce(deps: AppDeps, code: string, userId: string): Promise<Jo
           })
         : await repos.members.reactivate(existing.id, joinedAt, role);
 
-    return { household, member };
+    return { household, member, joined: true };
   });
+}
+
+async function joinWithRetry(deps: AppDeps, code: string, userId: string): Promise<JoinOutcome> {
+  try {
+    return await joinOnce(deps, code, userId);
+  } catch (error) {
+    // Two first joins by the same person at the same time: one of them inserts
+    // the membership, the other trips the unique index. A failed statement
+    // poisons its Postgres transaction, so the second look happens in a fresh
+    // one — and finds the row the winner wrote, which is the same answer the
+    // caller would have got had they arrived a moment later.
+    if (!isUniqueViolation(error)) throw error;
+    return joinOnce(deps, code, userId);
+  }
 }
 
 /**
@@ -69,15 +91,7 @@ export async function joinHousehold(
   const code = normalizeInviteCode(input.code);
   if (code === null) throw new DomainError('invalid_invite_code');
 
-  try {
-    return await joinOnce(deps, code, input.userId);
-  } catch (error) {
-    // Two first joins by the same person at the same time: one of them inserts
-    // the membership, the other trips the unique index. A failed statement
-    // poisons its Postgres transaction, so the second look happens in a fresh
-    // one — and finds the row the winner wrote, which is the same answer the
-    // caller would have got had they arrived a moment later.
-    if (!isUniqueViolation(error)) throw error;
-    return joinOnce(deps, code, input.userId);
-  }
+  const { household, member, joined } = await joinWithRetry(deps, code, input.userId);
+  if (joined) await publishEdit(deps.events, household.id, 'membership');
+  return { household, member };
 }

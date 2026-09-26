@@ -1,5 +1,6 @@
 import type { ChoreInput } from '@homy/domain';
 import type { AppDeps } from '../../platform/deps.js';
+import { publishEdit } from '../../platform/events.js';
 import { materializeNextTask } from '../../schedule/application/materialize-next-task.js';
 import { assertAssignable } from './assignment-guard.js';
 import type { ChoreView } from './chore-view.js';
@@ -16,7 +17,7 @@ export interface CreateChoreInput {
 export async function createChore(deps: AppDeps, input: CreateChoreInput): Promise<ChoreView> {
   const { householdId, chore: values } = input;
 
-  return deps.transaction(async (repos) => {
+  const view = await deps.transaction(async (repos): Promise<ChoreView> => {
     await assertAssignable(repos, householdId, values.assignment);
 
     const created = await repos.chores.insert({
@@ -40,4 +41,7 @@ export async function createChore(deps: AppDeps, input: CreateChoreInput): Promi
       lastLog: null,
     };
   });
+
+  await publishEdit(deps.events, householdId, 'chore');
+  return view;
 }

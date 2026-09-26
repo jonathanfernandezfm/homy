@@ -8,6 +8,7 @@ import { type AppDeps, createDeps } from '../../src/platform/deps.js';
 import { createEventBus } from '../../src/platform/events.js';
 import { createFakeIds } from '../../src/platform/ids.js';
 import { createFakeTokens } from '../../src/platform/tokens.js';
+import { createRealtimeHub } from '../../src/realtime/application/hub.js';
 import { createTestDatabase, type TestDatabase } from './database.js';
 import { createRecordingEvents, type RecordingEvents } from './events.js';
 import {
@@ -84,6 +85,8 @@ export function useHarness(options: HarnessOptions = {}): () => Harness {
     // notifications — so every test exercises the path production takes.
     const bus = createEventBus();
     bus.subscribe((event) => events.publish(event));
+    const realtime = createRealtimeHub();
+    bus.subscribe(realtime.relay);
     // Rebuilt per test so the in-memory rate limiters start empty too.
     const deps = createDeps({
       db: testDb.db,
@@ -92,6 +95,7 @@ export function useHarness(options: HarnessOptions = {}): () => Harness {
       tokens: createFakeTokens(),
       random: scriptedRandom(random),
       events: bus,
+      realtime,
       push,
       webPush,
     });

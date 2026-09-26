@@ -12,6 +12,7 @@ import { createDeps } from './platform/deps.js';
 import { createEventBus } from './platform/events.js';
 import { createRepositories } from './platform/repositories.js';
 import { startSchedulerRunner } from './platform/scheduler-runner.js';
+import { createRealtimeHub } from './realtime/application/hub.js';
 import { createServer } from './server.js';
 import { API_VERSION } from './version.js';
 
@@ -31,9 +32,14 @@ async function main(): Promise<void> {
   console.log(pushDeliveryNotice(config.expoAccessToken));
   console.log(webPushDeliveryNotice(config.webPush));
   const repositories = createRepositories(connection.db);
+  // Open realtime streams hear about the same committed writes, so other
+  // members' screens can refetch what changed.
+  const realtime = createRealtimeHub();
+  events.subscribe(realtime.relay);
   const deps = createDeps({
     db: connection.db,
     events,
+    realtime,
     push: createPushSender({
       accessToken: config.expoAccessToken,
       onDeviceNotRegistered: (token) => repositories.pushTokens.deleteByToken(token),
