@@ -16,6 +16,7 @@ describe('@homy/domain public surface', () => {
     ['local-date', 'parseLocalDate'],
     ['logging', 'pointsForCompletion'],
     ['pass', 'evaluatePass'],
+    ['planning', 'planTask'],
     ['points', 'pointsForEffort'],
     ['qr', 'parseQrPayload'],
     ['recurrence', 'nextDueOn'],
