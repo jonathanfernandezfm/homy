@@ -1,6 +1,7 @@
 import { Tabs, useRouter, useSegments } from 'expo-router';
 import { type ReactElement, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useMotion } from '../../src/design/motion';
 import { colors } from '../../src/design/tokens';
 import { TabBar, type TabKey } from '../../src/ui/organisms/tab-bar';
 
@@ -30,6 +31,7 @@ const TAB_FOR_SEGMENT: Readonly<Record<string, TabKey>> = {
 export default function TabsLayout(): ReactElement {
   const { t } = useTranslation();
   const router = useRouter();
+  const motion = useMotion();
   const segments = useSegments();
 
   // Inside `(tabs)` the second segment is the screen; `/` has none, which is
@@ -64,6 +66,9 @@ export default function TabsLayout(): ReactElement {
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: colors.paper },
+        // The navigator animates with React Native's `Animated`, which does not
+        // read the system reduce-motion flag, so it is honoured here instead.
+        animation: motion.reduced ? 'none' : 'shift',
       }}
       tabBar={() => (
         <TabBar
