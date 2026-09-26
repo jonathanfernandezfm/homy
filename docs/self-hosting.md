@@ -3,7 +3,10 @@
 This guide runs the Homy API and its database on one machine with Docker, for one household or a
 few. Everything here was run against the repository as it stands; no command is invented.
 
-The mobile app is a separate build — see [`building-mobile.md`](./building-mobile.md).
+The mobile app is a separate build — see [`building-mobile.md`](./building-mobile.md). The browser
+build of that same app is a separate container, which is how an iPhone uses Homy: see
+[hosting the web build](#the-web-build-and-web_app_url) below, and
+[`coolify.md`](./coolify.md) for deploying the whole thing on Coolify instead of Compose.
 
 ## Requirements
 
@@ -100,10 +103,14 @@ offending variable named — the container will not start half-configured.
 | `BETTER_AUTH_SECRET` | **yes** | — | At least 32 characters. Every session is signed with it; changing it signs everybody out. When `NODE_ENV=production` the known placeholders are refused outright (anything matching `change-me`/`change_me`/`changeme`, `your-secret…`, or exactly `secret`/`changeit`). |
 | `PUBLIC_URL` | in the API: no, default `http://localhost:3000`. **In `docker-compose.prod.yml`: yes** | — | A URL. This is the address printed into QR sticker payloads and the base URL better-auth signs into cookies, so it must be the address people actually reach. Trailing slashes are stripped. The production Compose file removes the default on purpose. |
 | `TRUSTED_ORIGINS` | no | empty | Comma-separated **exact** browser origins allowed through CORS, in addition to `PUBLIC_URL`. An entry containing `*` is refused in every environment. Only browsers need this: the native app sends no `Origin`, and the app's own `homy://` scheme is added to better-auth's trusted list automatically. |
+| `WEB_APP_URL` | no | unset | An `http(s)` URL: where the [web build](#the-web-build-and-web_app_url) is hosted. Trailing slashes are stripped; a value containing `*` is refused at boot. Set it and its **origin** joins the CORS and better-auth allow-lists on its own (so it does not also belong in `TRUSTED_ORIGINS`), and the `/q/<token>` landing page offers the browser to any phone that cannot open `homy://`. Unset, the API behaves exactly as it does with no web build. |
 | `PORT` | no | `3000` | Integer, 1–65535. Inside the container leave it alone and remap the published port instead. |
 | `NODE_ENV` | no | `development` | `development`, `test` or `production`. **The image sets `production`.** |
 | `TRUST_PROXY` | no | `false` | `true` or `false`. Surrounding whitespace and capitalisation are forgiven (`" TRUE "` is `true`); anything else — `1`, `yes`, `on` — fails at boot rather than being read as false. See below. |
 | `EXPO_ACCESS_TOKEN` | no | unset | **This variable is what turns push delivery on.** Set it, and notifications are sent to devices through Expo. Leave it unset and the API still composes every notification and writes it to its own log as a `[push] …` line, but nothing ever reaches a phone. The API prints which of the two it is doing in one line at boot (`Push sender: expo` / `Push sender: console`). See [Push notifications](#push-notifications). |
+| `VAPID_PUBLIC_KEY` | no | unset | Web Push for the [web build](#the-web-build-and-web_app_url) — what reaches an iPhone home-screen app. The base64url public key `npx web-push generate-vapid-keys` prints. **All three VAPID variables or none**: a partial set is refused at boot. See [Web Push](#web-push-for-the-web-build). |
+| `VAPID_PRIVATE_KEY` | no | unset | The private key from the same command. Never echoed in a boot error. |
+| `VAPID_SUBJECT` | no | unset | A `mailto:` address or a public `https://` URL. Anything else — `http://`, `localhost`, a bare email — is refused at boot, because Apple's push service rejects it and every iPhone would silently never ring. |
 
 Compose-only variables, read by `docker-compose.prod.yml` rather than by the API:
 
@@ -118,6 +125,39 @@ Development-only variables, read by the demo seed (never present in the producti
 | Variable | Required | Default | What it does |
 |---|---|---|---|
 | `SEED_PASSWORD` | no | a random one per run | Password for the three demo accounts. At least 12 characters. Left unset, the seed generates one and prints it once. |
+
+### The web build and `WEB_APP_URL`
+
+There is no iOS build of Homy. The browser build of the same app is the iPhone version, and it is
+its own container — `apps/mobile/Dockerfile.web`, built from the repository root with the API's
+address as a **build** argument, because Metro inlines it:
+
+```sh
+docker build -f apps/mobile/Dockerfile.web \
+  --build-arg EXPO_PUBLIC_API_URL=https://homy.example.org -t homy-web .
+docker run -d -p 8080:8080 homy-web
+```
+
+It serves static files on port 8080 as an unprivileged user, maps deep links like `/q/<token>` onto
+the documents the export actually wrote, and carries the "Add to Home Screen" metadata.
+
+It is **not** in `docker-compose.prod.yml`: a web build needs a public HTTPS address and a
+same-site domain to sign in at all, which is a reverse-proxy decision rather than a Compose one.
+[`coolify.md`](./coolify.md) walks the whole deployment — the domain rule, the build variable, the
+service worker, and what does not work in a browser (camera scanning and the widget; push works,
+with [conditions](#web-push-for-the-web-build)).
+
+Then tell the API where it lives, so a scanned sticker can reach it:
+
+```sh
+WEB_APP_URL=https://app.example.org
+```
+
+The web app and the API have to be **sibling subdomains of one registrable domain**
+(`app.example.org` and `api.example.org`). better-auth's session cookie is `SameSite=Lax` with no
+`Domain` attribute, and `SameSite` is judged on the registrable domain — so a sibling subdomain is
+same-site and gets the cookie, while an unrelated host is cross-site and the browser drops it
+silently on every request. Both must be HTTPS, because the cookie is also `Secure`.
 
 ### Push notifications
 
@@ -142,6 +182,43 @@ To check which mode you are in without waiting for a notification:
 ```sh
 docker compose -f docker-compose.prod.yml logs api | grep 'Push sender:'
 ```
+
+### Web Push for the web build
+
+`EXPO_ACCESS_TOKEN` only reaches the Android app. The [web build](#the-web-build-and-web_app_url) —
+and so an iPhone with Homy on its Home Screen — gets standard Web Push instead, signed with a VAPID
+key pair you generate yourself. No account anywhere; the browser's own push service carries it.
+
+```sh
+npx web-push generate-vapid-keys
+# or, from this checkout (the API already depends on web-push):
+pnpm --filter @homy/api exec web-push generate-vapid-keys
+```
+
+Put the two keys and a subject in `.env`; `docker-compose.prod.yml` passes all three through to the
+API:
+
+```sh
+VAPID_PUBLIC_KEY=<public key as printed>
+VAPID_PRIVATE_KEY=<private key as printed>
+VAPID_SUBJECT=mailto:you@example.org
+```
+
+With plain `docker run`, pass the same three as `-e VAPID_PUBLIC_KEY=… -e VAPID_PRIVATE_KEY=… -e
+VAPID_SUBJECT=…`. Then `up -d` again and check the boot line:
+
+```sh
+docker compose -f docker-compose.prod.yml logs api | grep 'Web push:'
+# Web push: vapid — VAPID keys are set (subject mailto:you@example.org), …   ← on
+# Web push: off — VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT are not set, …
+```
+
+All three or none; a partial set, a key that is not one, or a subject that is not `mailto:` or a
+public `https://` URL stops the API at boot with `Invalid environment: VAPID_…` — the exact messages
+are in [`coolify.md`](./coolify.md#invalid-environment-vapid_-at-boot). Rotating the pair is safe
+but makes every browser re-subscribe the next time it opens the app. iPhone-specific conditions
+(iOS 16.4+, opened from the Home Screen) are in
+[`coolify.md` § 5](./coolify.md#notifications-on-an-iphone).
 
 ## Reverse proxy, TLS and `TRUST_PROXY`
 
@@ -370,8 +447,11 @@ preview that is `TRUSTED_ORIGINS=http://localhost:8099`.
   [Push notifications](#push-notifications).
 - `Push sender: expo` and still nothing: the app itself may never have registered a device. That
   needs an EAS project id in the build and the OS permission granted on the phone — both are in
-  [`building-mobile.md`](./building-mobile.md#push-notifications). Notifications never arrive in the
-  browser preview at all: `expo-notifications` is deliberately absent from the web bundle.
+  [`building-mobile.md`](./building-mobile.md#push-notifications).
+- **Only the web app gets nothing:** that is the other path. Check
+  `docker compose -f docker-compose.prod.yml logs api | grep 'Web push:'` and see
+  [Web Push for the web build](#web-push-for-the-web-build). The development preview
+  (`expo start --web`) never registers the service worker, so it never gets push either way.
 
 **`too many requests` on sign-in or join.** The limiters are working. They are in-memory, so
 restarting the API clears them. Note that behind Docker every client shares the bridge gateway's

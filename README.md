@@ -5,8 +5,9 @@ screen, an Android widget, a launcher shortcut, or by scanning a QR sticker stuc
 Chores earn points, points feed a fairness view, and points can be spent to pass a chore to whoever
 is next in the rotation.
 
-It runs on your own machine. The only third-party service it needs is Expo's push service, and only
-if you want notifications.
+It runs on your own machine. The only third-party account it needs is Expo's, and only if you want
+notifications on the Android app; the web app's notifications use the browser's own push service
+with keys you generate yourself.
 
 - Email and password accounts; multiple households per person, joined by code.
 - A starter catalog of chores, plus your own; recurring schedules (every N days, weekdays, day of
@@ -15,6 +16,10 @@ if you want notifications.
 - Points ledger, passes, activity feed with kudos, stats and streaks.
 - Push notifications for activity, streaks, reminders, passes and kudos — each one toggleable.
 - English and Spanish.
+- A native Android build, and the same app in a browser — installable on an iPhone home screen,
+  since there is no iOS build, with push through standard Web Push. The widget and the in-app
+  camera scanner are Android-only;
+  [`docs/coolify.md`](docs/coolify.md#6-what-does-not-work-in-a-browser) is the honest list.
 
 ## Quick start
 
@@ -97,6 +102,8 @@ apps/api/          Hono + tRPC + Drizzle over Postgres. Hexagonal: use-cases in
 apps/mobile/       Expo (SDK 57) + expo-router. Screens are thin routes that render a
                    container from src/features/<feature>/; shared UI in src/ui.
   eas.json         development / preview / production build profiles.
+  Dockerfile.web   The same app as static files behind nginx — the iPhone version.
+                   Build it from the repository root; web-server/ holds its config.
 packages/domain/   Pure TypeScript: recurrence, rotation, points, streaks, fairness,
                    QR payloads, schemas. No I/O, no framework.
 docs/              Self-hosting, mobile builds, assets, roadmap, design spec.
@@ -123,6 +130,9 @@ docker-compose.prod.yml    The self-hosting stack: database + API.
 
 - [Self-hosting](docs/self-hosting.md) — requirements, environment reference, reverse proxy and
   TLS, backups, upgrades, troubleshooting, security notes.
+- [Deploying on Coolify](docs/coolify.md) — database, API and the **web app** as three Coolify
+  resources: exact settings, the same-site domain rule, iPhone "Add to Home Screen" and
+  notifications, what does not work in a browser, and the upgrade path for an API already running.
 - [Building the app](docs/building-mobile.md) — EAS profiles, pointing the app at your server, push
   notifications, the widget, deep links, and the device checklist.
 - [Artwork](docs/assets-needed.md) — what the painted set delivers, where it lives, and the few

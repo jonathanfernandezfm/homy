@@ -17,8 +17,19 @@ it says so.
 You do **not** need Android Studio or a macOS machine for a cloud build. You do need them for a
 local one.
 
-iOS is out of scope for this release: there is no Apple build here and the home-screen widget is
-Android-only.
+iOS is out of scope for this release: there is no Apple build here, sideloading one needs a paid
+Apple Developer account, and the home-screen widget is Android-only.
+
+**An iPhone gets the browser build instead**, and it is a real answer rather than a consolation:
+every screen renders, Safari's "Add to Home Screen" gives it its own icon and a standalone window,
+and it is deployed as its own container (`apps/mobile/Dockerfile.web`). Opened from the Home Screen
+on iOS 16.4 or later, it gets notifications too, through standard Web Push once the API has its
+VAPID keys ([`coolify.md` § 5](./coolify.md#notifications-on-an-iphone)). What it does not have is
+camera scanning inside the app, and the widget and launcher shortcuts — the full list,
+with the file that decides each one, is
+[in the Coolify guide](./coolify.md#6-what-does-not-work-in-a-browser). Deploying it:
+[`coolify.md`](./coolify.md), or
+[`self-hosting.md`](./self-hosting.md#the-web-build-and-web_app_url) for the bare `docker build`.
 
 ## Point the app at your server
 
@@ -140,8 +151,12 @@ Both halves are needed: the project id decides whether the **app** ever register
 access token decides whether the **API** ever delivers to one. Either missing and the result is the
 same silence.
 
-Notifications never arrive in the browser preview: `expo-notifications` is deliberately absent from
-the web bundle.
+All of the above is the **Android app's** path. The deployed web build — the iPhone version — does
+not use Expo for push at all: `expo-notifications` is deliberately absent from the web bundle, and
+the browser subscribes through standard Web Push with the API's VAPID keys instead
+([`self-hosting.md`](./self-hosting.md#web-push-for-the-web-build)). On an iPhone that needs iOS
+16.4+ and Homy opened from the Home Screen. The development preview (`expo start --web`) gets
+neither: it never registers the service worker that Web Push arrives at.
 
 The primer screen during onboarding only records an intention. The operating system permission is
 asked for later, on the first launch after the primer was accepted, or from
@@ -183,7 +198,11 @@ The Android manifest declares two hosts (`homy://q` and `homy://log`), never an 
 ## Web preview, for development
 
 The fastest way to see a change is the browser. It is not a substitute for a device — no camera, no
-push, no widget, no printing — but every screen renders.
+push, no widget — but every screen renders, and printing the sticker sheet only works here.
+
+This is the *development* server, with hot reload and no container. The deployable web build is a
+different thing built from the same source: `apps/mobile/Dockerfile.web`, described in
+[`coolify.md`](./coolify.md#3-the-web-app).
 
 ```sh
 # terminal 1: the development database and API
@@ -244,6 +263,8 @@ Honest list, carried forward from the tasks that built these features:
 
 - Real push delivery, the OS permission dialog, Expo token issuance and rotation, and a
   notification tap. The permission state machine and the payload resolver are unit-tested only.
+- Web Push on the web build: no notification has been seen to arrive in a browser or on an iPhone
+  home-screen app, and no tap has been followed from one. Unit-tested on both sides only.
 - The widget, the launcher shortcuts and the headless rendering task. Unit-tested and confirmed
   present in the generated manifest (`expo config --type introspect`); never drawn by Android.
 - Real camera scanning, the camera permission dialog, and OS deep-link dispatch. Only a table of
