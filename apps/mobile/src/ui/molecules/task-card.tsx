@@ -118,7 +118,12 @@ export function TaskCard({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <PointsBadge points={points} size="sm" accessibilityLabel={pointsLabel} />
+        <PointsBadge
+          points={points}
+          size="md"
+          accessibilityLabel={pointsLabel}
+          style={styles.points}
+        />
         <View style={styles.check}>
           {busy ? (
             <ActivityIndicator size="small" color={colors.onDark} />
@@ -159,6 +164,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+  },
+  points: {
+    alignSelf: 'center',
   },
   check: {
     width: CHECK_SIZE,

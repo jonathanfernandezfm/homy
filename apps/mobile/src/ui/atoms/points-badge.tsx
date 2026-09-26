@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { borderWidth, colors, fontSize, radius, spacing } from '../../design/tokens';
 import { fontFamilies } from '../../design/typography';
 import { Text } from './text';
@@ -15,6 +15,8 @@ export interface PointsBadgeProps {
   readonly tone?: PointsBadgeTone;
   /** The whole thing, spelled out, for a screen reader: "12 points". */
   readonly accessibilityLabel: string;
+  /** Layout overrides from the parent, e.g. `alignSelf` inside a row. */
+  readonly style?: StyleProp<ViewStyle>;
   readonly testID?: string;
 }
 
@@ -42,6 +44,7 @@ export function PointsBadge({
   size = 'md',
   tone = 'marigold',
   accessibilityLabel,
+  style,
   testID,
 }: PointsBadgeProps): ReactElement {
   const metrics = SIZES[size];
@@ -62,6 +65,7 @@ export function PointsBadge({
           paddingHorizontal: metrics.padding + spacing.xs,
           paddingVertical: metrics.padding / 2,
         },
+        style,
       ]}
     >
       <Text
