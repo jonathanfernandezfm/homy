@@ -19,6 +19,12 @@ export interface MaterializeContext {
   /** Keeps an existing due date instead of deriving one, when only the rotation changed. */
   readonly dueOn?: LocalDate | null;
   /**
+   * The slot a kept due date still covers, when a plan moved it (see
+   * `TaskRecord.scheduledDueOn`). Only meaningful with `dueOn`: a derived due
+   * date is a fresh slot and covers nothing else.
+   */
+  readonly scheduledDueOn?: LocalDate | null;
+  /**
    * Re-creates the task for the turn that is already under way instead of the
    * next one: the member who owned it keeps it and the rotation does not move
    * on. Set when a task is replaced rather than earned — rewriting a chore's
@@ -88,6 +94,8 @@ export async function materializeNextTask(
     householdId: chore.householdId,
     choreId: chore.id,
     dueOn,
+    // A derived due date is a fresh slot, so a covered slot only survives a kept one.
+    scheduledDueOn: context.dueOn ? (context.scheduledDueOn ?? null) : null,
     assigneeId,
     createdAt: deps.clock.now(),
   });

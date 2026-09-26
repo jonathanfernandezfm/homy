@@ -176,6 +176,66 @@ describe('tasks.planDay', () => {
     expect(done.nextTask?.dueOn).toBe('2026-10-03');
   });
 
+  describe('when the chore is edited after planning', () => {
+    const SATURDAYS = {
+      ...WEEKLY,
+      recurrence: { kind: 'weekly', weekdays: [6] },
+    } satisfies ChoreInput;
+
+    /** A Saturday chore created on Sunday, planned for the helper on Wednesday. */
+    async function planSaturdayChoreOnWednesday() {
+      const { clock } = harness();
+      const seeded = await seedPlanners();
+      clock.advance(DAY_MS);
+      const chore = await seeded.planner.chores.create({
+        householdId: seeded.householdId,
+        ...SATURDAYS,
+      });
+      clock.advance(3 * DAY_MS);
+      await seeded.planner.tasks.planDay({
+        householdId: seeded.householdId,
+        assigneeId: seeded.helper.member.id,
+        choreIds: [chore.chore.id],
+      });
+      return { ...seeded, choreId: chore.chore.id };
+    }
+
+    it('keeps the covered slot when only who does it changes', async () => {
+      const { planner, owner, helper, householdId, choreId } = await planSaturdayChoreOnWednesday();
+
+      const edited = await planner.chores.update({
+        householdId,
+        choreId,
+        ...SATURDAYS,
+        assignment: {
+          mode: 'rotate',
+          memberIds: [owner.member.id, helper.member.id],
+          period: 'occurrence',
+        },
+      });
+      expect(edited.openTask).toMatchObject({
+        dueOn: '2026-09-23',
+        scheduledDueOn: '2026-09-26',
+      });
+      const done = await planner.tracking.log({ choreId, source: 'app' });
+
+      expect(done.nextTask?.dueOn).toBe('2026-10-03');
+    });
+
+    it('drops the plan when the calendar itself changes', async () => {
+      const { planner, householdId, choreId } = await planSaturdayChoreOnWednesday();
+
+      const edited = await planner.chores.update({
+        householdId,
+        choreId,
+        ...SATURDAYS,
+        recurrence: { kind: 'weekly', weekdays: [5] },
+      });
+
+      expect(edited.openTask).toMatchObject({ dueOn: '2026-09-25', scheduledDueOn: null });
+    });
+  });
+
   it('keeps the first slot when a planned task is planned again', async () => {
     const { clock } = harness();
     const { planner, owner, helper, householdId } = await seedPlanners();

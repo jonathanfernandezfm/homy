@@ -59,9 +59,13 @@ async function resettleOpenTask(
   }
 
   if (changes.assignmentChanged) {
-    // The date the household already expects stays; only the owner is redrawn.
+    // The date the household already expects stays, and so does the slot a
+    // planned task covers; only the owner is redrawn.
     await repos.tasks.deleteById(openTask.id);
-    const materialized = await materializeNextTask(deps, repos, chore, { dueOn: openTask.dueOn });
+    const materialized = await materializeNextTask(deps, repos, chore, {
+      dueOn: openTask.dueOn,
+      scheduledDueOn: openTask.scheduledDueOn,
+    });
     return { chore: materialized?.chore ?? chore, openTask: materialized?.task ?? null };
   }
 

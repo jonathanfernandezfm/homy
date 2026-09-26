@@ -59,7 +59,7 @@ Mode: **ON** for `packages/domain` and `apps/api` (source: `odd/tasks/homy-mvp.m
 - [x] **P2 API: plan the day (TDD)** — migration `scheduled_due_on`, repo `plan`, `planDay` use case + tRPC
   `tasks.planDay`, `logChore` uses `scheduledDueOn`. Tests: move, reassign-only, one-off, slot kept after
   completion, rejections (non-member, inactive assignee, archived, foreign chore).
-- [ ] **P3 API: `day_planned` push (TDD)** — event + grouped notification en/es to the assignee only when
+- [x] **P3 API: `day_planned` push (TDD)** — event + grouped notification en/es to the assignee only when
   they are not the planner.
 - [ ] **P4 Mobile: Plan your day screen** — Home button, `plan-day` route, container/view, selection helpers
   + tests, i18n en/es.
@@ -79,9 +79,18 @@ Mode: **ON** for `packages/domain` and `apps/api` (source: `odd/tasks/homy-mvp.m
   write; pass fields are left untouched (a passed task keeps its rescue bonus). RED observed (no procedure; the
   Saturday regression fails with 2026-09-26 when `logChore` still uses `dueOn`), then GREEN:
   `pnpm --filter @homy/api test` 473 passed / 21 skipped; `pnpm typecheck` ok; `pnpm lint` ok (1 config info).
-- Open: `update-chore` assignment-only edits re-create the open task keeping `dueOn` but not `scheduledDueOn`,
-  so a planned task whose rotation is edited the same day loses its covered slot.
+- 2026-09-26: P3 done (`c905918`). New push kind `plan` (data `{ kind, householdId }`, no chore/task id since one
+  push covers several): copy keys `plan_one` names the chore (catalog names translated), `plan_many` counts them,
+  en/es ("Owner planned 3 chores for you today" / "Owner te ha apuntado 3 tareas para hoy"). Sent only to the
+  assignee, never when planner == assignee, and — like a pass — regardless of notification switches (no pref
+  category added). Mobile routes unknown kinds to Home already, which is the right screen; P4 should add `plan`
+  to `PUSH_KINDS` / `NOTIFICATION_KINDS` (→ `/`). RED observed (4 of 5 new dispatch tests failed: no push), then
+  GREEN: `pnpm --filter @homy/api test` 478 passed / 21 skipped; `pnpm typecheck` ok; `pnpm lint` ok (1 info).
+- 2026-09-26: fixed the open issue from P2: an assignment-only chore edit re-creates the open task with its kept
+  `dueOn` and now also its `scheduledDueOn` (`MaterializeContext.scheduledDueOn`, honoured only together with a
+  kept `dueOn`); a recurrence edit still drops the plan. RED observed (re-created task had `scheduledDueOn: null`),
+  then GREEN: `pnpm --filter @homy/api test` 480 passed / 21 skipped; `pnpm typecheck` ok; `pnpm lint` ok (1 info).
 
 ## Next step
 
-P3.
+P4 (include `plan` in the mobile notification kinds, routed to Home).

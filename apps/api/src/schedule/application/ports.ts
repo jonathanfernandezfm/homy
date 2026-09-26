@@ -26,6 +26,8 @@ export interface NewTask {
   readonly householdId: string;
   readonly choreId: string;
   readonly dueOn: LocalDate;
+  /** The slot this task still covers when it was planned away from it; none by default. */
+  readonly scheduledDueOn?: LocalDate | null;
   readonly assigneeId: string | null;
   readonly createdAt: Date;
 }
