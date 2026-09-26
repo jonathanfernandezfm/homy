@@ -152,7 +152,8 @@ export async function logChore(deps: AppDeps, input: LogChoreInput): Promise<Log
     if (household === null) throw notFound('household_not_found');
     const materialized = await materializeNextTask(deps, repos, chore, {
       completedOn: toLocalDate(doneAt, household.timezone),
-      previousDueOn: openTask?.dueOn ?? null,
+      // A task a plan pulled forward still covers the slot it was moved from.
+      previousDueOn: openTask === null ? null : (openTask.scheduledDueOn ?? openTask.dueOn),
     });
 
     const streak = await streakOf(repos, chore.id);

@@ -6,6 +6,11 @@ export interface TaskRecord {
   readonly householdId: string;
   readonly choreId: string;
   readonly dueOn: LocalDate;
+  /**
+   * The slot this task was due on before a plan first pulled it into a day;
+   * `null` when no plan ever moved it. Its completion covers that slot.
+   */
+  readonly scheduledDueOn: LocalDate | null;
   /** `null` means anyone in the household may close it. */
   readonly assigneeId: string | null;
   readonly status: TaskStatus;
@@ -29,6 +34,13 @@ export interface PassPatch {
   readonly assigneeId: string;
   readonly passedFromId: string;
   readonly passCost: number;
+}
+
+/** What planning a day changes on an open task: when, for whom, and which slot it still covers. */
+export interface PlanPatch {
+  readonly dueOn: LocalDate;
+  readonly assigneeId: string;
+  readonly scheduledDueOn: LocalDate | null;
 }
 
 /**
@@ -64,6 +76,8 @@ export interface TaskRepository {
   /** Puts a completed task back in play after its log was undone. */
   reopen(id: string): Promise<TaskRecord | null>;
   pass(id: string, patch: PassPatch): Promise<TaskRecord | null>;
+  /** Moves and reassigns a task that is still open; `null` when it is not. */
+  plan(id: string, patch: PlanPatch): Promise<TaskRecord | null>;
   deleteById(id: string): Promise<void>;
   deleteOpenByChore(choreId: string): Promise<void>;
   /** Every open task of every household whose chore is still active. */

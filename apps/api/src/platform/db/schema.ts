@@ -195,6 +195,11 @@ export const task = pgTable(
       .notNull()
       .references(() => chore.id, { onDelete: 'cascade' }),
     dueOn: localDate('due_on').notNull(),
+    /**
+     * The slot the task was due on before a plan first pulled it into a day.
+     * Completing it still covers that slot, so the next one is not repeated.
+     */
+    scheduledDueOn: localDate('scheduled_due_on'),
     assigneeId: text('assignee_id').references(() => membership.id, { onDelete: 'set null' }),
     status: text('status').$type<TaskStatus>().notNull().default('open'),
     passedFromId: text('passed_from_id').references(() => membership.id, { onDelete: 'set null' }),

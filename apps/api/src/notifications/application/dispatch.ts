@@ -149,6 +149,9 @@ export function createNotificationDispatcher(deps: AppDeps): EventHandler {
         // Taking a log back is a correction, not news: spec §5 has no kind for
         // it, and telling everybody that nothing happened would be noise.
         return;
+      case 'day_planned':
+        // Not announced yet: the grouped push to the assignee comes separately.
+        return;
     }
   };
 }

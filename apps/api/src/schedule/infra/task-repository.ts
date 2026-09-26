@@ -4,6 +4,7 @@ import type { Database } from '../../platform/db/types.js';
 import type {
   NewTask,
   PassPatch,
+  PlanPatch,
   ReminderCandidate,
   TaskRecord,
   TaskRepository,
@@ -73,6 +74,16 @@ export function createTaskRepository(db: Database): TaskRepository {
 
     async pass(id, patch: PassPatch) {
       return first(await db.update(task).set(patch).where(eq(task.id, id)).returning());
+    },
+
+    async plan(id, patch: PlanPatch) {
+      return first(
+        await db
+          .update(task)
+          .set(patch)
+          .where(and(eq(task.id, id), eq(task.status, 'open')))
+          .returning(),
+      );
     },
 
     async deleteById(id) {

@@ -5,7 +5,12 @@ import type { LogSource, ReactionEmoji } from '@homy/domain';
  * after their transaction commits so anything downstream — the activity feed,
  * notifications, a future webhook — can react without the use-case knowing.
  */
-export type DomainEvent = ChoreLoggedEvent | TaskPassedEvent | LogUndoneEvent | ReactionAddedEvent;
+export type DomainEvent =
+  | ChoreLoggedEvent
+  | TaskPassedEvent
+  | LogUndoneEvent
+  | ReactionAddedEvent
+  | DayPlannedEvent;
 
 export interface ChoreLoggedEvent {
   readonly type: 'chore_logged';
@@ -59,6 +64,21 @@ export interface ReactionAddedEvent {
   readonly reactorMemberId: string;
   readonly emoji: ReactionEmoji;
   readonly reactedAt: Date;
+}
+
+/** Somebody put chores on today's list, for themselves or for another member. */
+export interface DayPlannedEvent {
+  readonly type: 'day_planned';
+  readonly householdId: string;
+  readonly plannerMemberId: string;
+  readonly assigneeId: string;
+  /** In the order the planner picked them. */
+  readonly choreIds: readonly string[];
+  /** The planned task of each chore, in the same order. */
+  readonly taskIds: readonly string[];
+  /** The household's local date the chores were planned into. */
+  readonly plannedOn: string;
+  readonly plannedAt: Date;
 }
 
 export type DomainEventType = DomainEvent['type'];
