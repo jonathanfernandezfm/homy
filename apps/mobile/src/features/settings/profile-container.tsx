@@ -91,6 +91,8 @@ export function ProfileContainer(): ReactElement {
       try {
         const answer = await update.mutateAsync({ name: trimmed });
         queryClient.setQueryData(trpc.me.get.queryKey(), answer);
+        // Stats names every member in every household the person is in.
+        void queryClient.invalidateQueries(trpc.stats.summary.pathFilter());
         setName(answer.name);
         setNotice({ tone: 'success', message: t('settings.profileSaved') });
       } catch (error) {
@@ -100,7 +102,7 @@ export function ProfileContainer(): ReactElement {
         setSavingName(false);
       }
     })();
-  }, [queryClient, ready, shownName, t, trpc.me, update]);
+  }, [queryClient, ready, shownName, t, trpc.me, trpc.stats.summary, update]);
 
   const selectColour = useCallback(
     (value: string) => {
@@ -117,6 +119,7 @@ export function ProfileContainer(): ReactElement {
             avatarColor: value as (typeof MEMBER_COLORS)[number],
           });
           queryClient.setQueryData(trpc.me.get.queryKey(), answer);
+          void queryClient.invalidateQueries(trpc.stats.summary.pathFilter());
           setColour(answer.avatarColor);
         } catch (error) {
           // The rollback is one assignment, because the swatch is derived.
@@ -127,7 +130,7 @@ export function ProfileContainer(): ReactElement {
         }
       })();
     },
-    [queryClient, ready, shownColour, t, trpc.me, update],
+    [queryClient, ready, shownColour, t, trpc.me, trpc.stats.summary, update],
   );
 
   const selectLanguage = useCallback(

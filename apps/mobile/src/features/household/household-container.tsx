@@ -213,10 +213,21 @@ export function HouseholdContainer(): ReactElement {
         // The code rotated with the removal, so the household goes too.
         await queryClient.invalidateQueries(trpc.households.get.queryFilter({ householdId }));
         await queryClient.invalidateQueries(trpc.households.members.queryFilter({ householdId }));
+        // Stats keeps a removed member's history but marks them as gone.
+        await queryClient.invalidateQueries(trpc.stats.summary.queryFilter({ householdId }));
         return { message: t('household.removed', { name }) };
       });
     },
-    [householdId, queryClient, removeMember, run, t, trpc.households.get, trpc.households.members],
+    [
+      householdId,
+      queryClient,
+      removeMember,
+      run,
+      t,
+      trpc.households.get,
+      trpc.households.members,
+      trpc.stats.summary,
+    ],
   );
 
   const confirmLeave = useCallback(() => {

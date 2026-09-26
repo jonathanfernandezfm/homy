@@ -43,8 +43,9 @@ export function usePass(): Passer {
   const [pending, setPending] = useState(false);
 
   /**
-   * Everything a pass can have changed. By path rather than by household id:
-   * a task id names its own household, which need not be the one on screen.
+   * Everything a pass can have changed — Stats too, since the passer keeps a
+   * credit for it there. By path rather than by household id: a task id names
+   * its own household, which need not be the one on screen.
    */
   const refresh = useCallback(async (): Promise<void> => {
     await Promise.all([
@@ -52,8 +53,16 @@ export function usePass(): Passer {
       queryClient.invalidateQueries(trpc.points.balances.pathFilter()),
       queryClient.invalidateQueries(trpc.activity.feed.pathFilter()),
       queryClient.invalidateQueries(trpc.chores.list.pathFilter()),
+      queryClient.invalidateQueries(trpc.stats.summary.pathFilter()),
     ]);
-  }, [queryClient, trpc.activity.feed, trpc.chores.list, trpc.points.balances, trpc.tasks.list]);
+  }, [
+    queryClient,
+    trpc.activity.feed,
+    trpc.chores.list,
+    trpc.points.balances,
+    trpc.stats.summary,
+    trpc.tasks.list,
+  ]);
 
   const pass = useCallback(
     async (taskId: string): Promise<PassAnswer> => {

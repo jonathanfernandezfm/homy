@@ -56,13 +56,22 @@ export function ManageChoresContainer(): ReactElement {
   const timezone = household.data?.household.timezone ?? null;
   const today = useLocalToday(timezone, chores.dataUpdatedAt);
 
+  /** Stats too: its streaks leave archived chores out, so a restore changes them. */
   const refreshLists = useCallback(async (): Promise<void> => {
     await Promise.all([
       queryClient.invalidateQueries(trpc.chores.list.queryFilter(scope)),
       queryClient.invalidateQueries(trpc.chores.listArchived.queryFilter(scope)),
       queryClient.invalidateQueries(trpc.tasks.list.queryFilter(scope)),
+      queryClient.invalidateQueries(trpc.stats.summary.queryFilter(scope)),
     ]);
-  }, [queryClient, scope, trpc.chores.list, trpc.chores.listArchived, trpc.tasks.list]);
+  }, [
+    queryClient,
+    scope,
+    trpc.chores.list,
+    trpc.chores.listArchived,
+    trpc.stats.summary,
+    trpc.tasks.list,
+  ]);
 
   const unarchive = useMutation(trpc.chores.unarchive.mutationOptions());
 

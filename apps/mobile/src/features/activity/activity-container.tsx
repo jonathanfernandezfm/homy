@@ -158,13 +158,15 @@ export function ActivityContainer(): ReactElement {
         try {
           await undo.mutateAsync({ logId });
           setConfirmation(t('activity.undone'));
-          // An undo moves points, reopens a task and removes an entry, so this
-          // is the one place the whole feed is worth re-reading.
+          // An undo moves points, reopens a task and removes an entry (and a
+          // log from Stats), so this is the one place the whole feed is worth
+          // re-reading.
           await Promise.all([
             queryClient.invalidateQueries(trpc.activity.feed.pathFilter()),
             queryClient.invalidateQueries(trpc.tasks.list.pathFilter()),
             queryClient.invalidateQueries(trpc.chores.list.pathFilter()),
             queryClient.invalidateQueries(trpc.points.balances.pathFilter()),
+            queryClient.invalidateQueries(trpc.stats.summary.pathFilter()),
           ]);
         } catch (error) {
           setNotice(errorMessageForReason(t, reasonOf(error)));
@@ -180,6 +182,7 @@ export function ActivityContainer(): ReactElement {
       trpc.activity.feed,
       trpc.chores.list,
       trpc.points.balances,
+      trpc.stats.summary,
       trpc.tasks.list,
       undo,
     ],

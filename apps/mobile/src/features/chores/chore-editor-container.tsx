@@ -132,7 +132,8 @@ export function ChoreEditorContainer({ choreId }: ChoreEditorContainerProps): Re
 
       // Home and the manage list both read these. Awaiting the refetch before
       // leaving is what keeps the new chore from arriving a second after the
-      // screen it should already be on.
+      // screen it should already be on. Stats labels past logs with the
+      // chore's current name and icon, so an edit reaches it too.
       await Promise.all([
         queryClient.invalidateQueries(trpc.chores.list.queryFilter(scope)),
         queryClient.invalidateQueries(trpc.chores.listArchived.queryFilter(scope)),
@@ -140,6 +141,7 @@ export function ChoreEditorContainer({ choreId }: ChoreEditorContainerProps): Re
         queryClient.invalidateQueries(
           trpc.chores.get.queryFilter({ ...scope, choreId: saved.chore.id }),
         ),
+        queryClient.invalidateQueries(trpc.stats.summary.queryFilter(scope)),
       ]);
 
       router.replace({ pathname: '/chore/[id]', params: { id: saved.chore.id } });
@@ -162,6 +164,7 @@ export function ChoreEditorContainer({ choreId }: ChoreEditorContainerProps): Re
     trpc.chores.get,
     trpc.chores.list,
     trpc.chores.listArchived,
+    trpc.stats.summary,
     trpc.tasks.list,
     update,
   ]);

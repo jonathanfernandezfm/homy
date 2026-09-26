@@ -62,7 +62,8 @@ export function useLogger(): Logger {
   const undoMutation = useMutation(trpc.tracking.undo.mutationOptions());
 
   /**
-   * Everything a log or an undo can have changed, across every household.
+   * Everything a log or an undo can have changed, across every household —
+   * Stats included: its totals, charts and streaks are all counted from logs.
    *
    * By path rather than by household id on purpose: a sticker can belong to
    * another home the reader is also in, and invalidating only the one they happen
@@ -73,7 +74,15 @@ export function useLogger(): Logger {
     void queryClient.invalidateQueries(trpc.chores.list.pathFilter());
     void queryClient.invalidateQueries(trpc.points.balances.pathFilter());
     void queryClient.invalidateQueries(trpc.activity.feed.pathFilter());
-  }, [queryClient, trpc.activity.feed, trpc.chores.list, trpc.points.balances, trpc.tasks.list]);
+    void queryClient.invalidateQueries(trpc.stats.summary.pathFilter());
+  }, [
+    queryClient,
+    trpc.activity.feed,
+    trpc.chores.list,
+    trpc.points.balances,
+    trpc.stats.summary,
+    trpc.tasks.list,
+  ]);
 
   /**
    * The stored name of a chore this build already knows about, for a sticker that

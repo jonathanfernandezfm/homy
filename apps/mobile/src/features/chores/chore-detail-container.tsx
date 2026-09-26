@@ -62,12 +62,14 @@ export function ChoreDetailContainer({ choreId }: ChoreDetailContainerProps): Re
     [members.data],
   );
 
+  /** Stats too: its streaks leave archived chores out, so (un)archiving changes them. */
   const refresh = useCallback(async (): Promise<void> => {
     await Promise.all([
       queryClient.invalidateQueries(trpc.chores.get.queryFilter(ref)),
       queryClient.invalidateQueries(trpc.chores.list.queryFilter(scope)),
       queryClient.invalidateQueries(trpc.chores.listArchived.queryFilter(scope)),
       queryClient.invalidateQueries(trpc.tasks.list.queryFilter(scope)),
+      queryClient.invalidateQueries(trpc.stats.summary.queryFilter(scope)),
     ]);
   }, [
     queryClient,
@@ -76,6 +78,7 @@ export function ChoreDetailContainer({ choreId }: ChoreDetailContainerProps): Re
     trpc.chores.get,
     trpc.chores.list,
     trpc.chores.listArchived,
+    trpc.stats.summary,
     trpc.tasks.list,
   ]);
 
