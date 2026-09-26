@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { colors, lineHeight, radius, spacing, type TileSize, tileSize } from '../../design/tokens';
+import { colors, radius, spacing, type TileSize, tileSize } from '../../design/tokens';
 import { IconTile } from '../atoms/icon-tile';
 import { PointsBadge } from '../atoms/points-badge';
 import { Text } from '../atoms/text';
@@ -36,19 +36,18 @@ export interface QuickLogTileProps {
  * quick-log tile needs a "logging…" state or a points badge, a shared component
  * would have grown a `mode` prop and both screens would own half of it.
  *
- * The points sit under the name because effort is the thing people compare, and
- * a grid where the numbers line up is a grid you can read at a glance — which
- * is why the caption reserves both its lines whether or not the name needs
- * them, and why the badge is centred rather than left where its own
- * `alignSelf` would have put it. A row of tiles at four different heights with
- * the numbers scattered across it compares nothing.
+ * The points sit right under the name because effort is the thing people
+ * compare, and a number that belongs to its name reads faster than one parked a
+ * blank line away. Reserving the name's second line kept every number in a row
+ * on one baseline, but a one-line name then floated far above its own points —
+ * the tighter pairing is the better trade in a grid read tile by tile.
  *
  * It takes no width of its own: `TileGrid` owns the tracks, and a tile that
  * measured itself would be the fixed-width tile this grid was fixed to stop
  * being.
  */
 
-/** The caption never grows past this, so every tile in a row is the same height. */
+/** A longer name is cut here rather than pushing its points down the row. */
 const CAPTION_LINES = 2;
 
 export function QuickLogTile({
@@ -102,16 +101,11 @@ export function QuickLogTile({
       >
         {/*
          * The name hangs from the icon — always the same gap below the squircle,
-         * whether it takes one line or two — and the box stays two lines tall so
-         * the points underneath sit on one baseline across the whole row.
-         * Centring the name in the box instead made a one-liner look like it was
-         * floating between its own tile and its neighbour's.
+         * whether it takes one line or two — and the points follow it directly.
          */}
-        <View style={styles.label}>
-          <Text variant="caption" align="center" numberOfLines={CAPTION_LINES}>
-            {label}
-          </Text>
-        </View>
+        <Text variant="caption" align="center" numberOfLines={CAPTION_LINES}>
+          {label}
+        </Text>
         {/*
          * A row rather than a column: `PointsBadge` pins itself to the start of
          * its cross axis, which a column's `alignItems` cannot override — so the
@@ -142,14 +136,6 @@ const styles = StyleSheet.create({
   },
   caption: {
     alignSelf: 'stretch',
-  },
-  label: {
-    // `minHeight`, not `height`: the two lines are reserved so a row of tiles
-    // is one height at the default type scale, but the box still grows when the
-    // OS is set to a larger one. A fixed height would keep the row even and
-    // slice the second line off every name that needed it.
-    minHeight: lineHeight.xs * CAPTION_LINES,
-    justifyContent: 'flex-start',
   },
   points: {
     flexDirection: 'row',
