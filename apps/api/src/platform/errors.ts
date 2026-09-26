@@ -7,6 +7,7 @@ export type FailureCode =
   | 'FORBIDDEN'
   | 'NOT_FOUND'
   | 'CONFLICT'
+  | 'PRECONDITION_FAILED'
   | 'TOO_MANY_REQUESTS';
 
 /**
@@ -41,7 +42,11 @@ export type AppErrorReason =
   | 'log_undone'
   /** A stats period that runs backwards or is longer than this API reads. */
   | 'invalid_period'
-  | 'invalid_assignment';
+  | 'invalid_assignment'
+  /** Web Push is off on this deployment: no VAPID keys, so nothing to subscribe to. */
+  | 'web_push_disabled'
+  /** An endpoint this API may not call, or keys a payload cannot be encrypted to. */
+  | 'invalid_push_subscription';
 
 export const unauthenticated = (): AppError => new AppError('UNAUTHORIZED', 'not_authenticated');
 export const notFound = (reason: AppErrorReason): AppError => new AppError('NOT_FOUND', reason);

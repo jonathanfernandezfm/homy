@@ -10,7 +10,12 @@ import { createFakeIds } from '../../src/platform/ids.js';
 import { createFakeTokens } from '../../src/platform/tokens.js';
 import { createTestDatabase, type TestDatabase } from './database.js';
 import { createRecordingEvents, type RecordingEvents } from './events.js';
-import { createRecordingPushSender, type RecordingPushSender } from './push.js';
+import {
+  createRecordingPushSender,
+  createRecordingWebPushSender,
+  type RecordingPushSender,
+  type RecordingWebPushSender,
+} from './push.js';
 
 export const TEST_NOW = '2026-09-19T10:00:00.000Z';
 
@@ -22,6 +27,11 @@ export interface Harness {
   readonly events: RecordingEvents;
   /** Every notification the dispatcher composed, instead of a phone. */
   readonly push: RecordingPushSender;
+  /**
+   * Every web notification the dispatcher composed, or `null` when the harness
+   * runs as a deployment without VAPID keys — the default, as in production.
+   */
+  readonly webPush: RecordingWebPushSender | null;
   /** Scripts the invite codes `create`/`regenerateInvite` will draw, in order. */
   setInviteCodes(codes: readonly string[]): void;
 }
@@ -51,7 +61,12 @@ function scriptedRandom(state: ScriptedRandom): RandomIndex {
  * the same `AppDeps` the server builds. Register it at the top of a test file:
  * `const harness = useHarness();`
  */
-export function useHarness(): () => Harness {
+export interface HarnessOptions {
+  /** Runs as a deployment with VAPID keys set, so Web Push is on. */
+  readonly webPush?: boolean;
+}
+
+export function useHarness(options: HarnessOptions = {}): () => Harness {
   let testDb: TestDatabase;
   let harness: Harness;
   const random: ScriptedRandom = { codes: [], draws: 0 };
@@ -60,6 +75,7 @@ export function useHarness(): () => Harness {
     const clock = createFakeClock(TEST_NOW);
     const events = createRecordingEvents();
     const push = createRecordingPushSender();
+    const webPush = options.webPush === true ? createRecordingWebPushSender() : null;
     random.codes = [];
     random.draws = 0;
 
@@ -77,6 +93,7 @@ export function useHarness(): () => Harness {
       random: scriptedRandom(random),
       events: bus,
       push,
+      webPush,
     });
     bus.subscribe(createNotificationDispatcher(deps));
 
@@ -86,6 +103,7 @@ export function useHarness(): () => Harness {
       clock,
       events,
       push,
+      webPush,
       setInviteCodes: (codes) => {
         random.codes = codes;
         random.draws = 0;

@@ -1,4 +1,4 @@
-import { buildQrDeepLink } from '@homy/domain';
+import { buildQrDeepLink, buildQrPayload } from '@homy/domain';
 
 const ESCAPES: Readonly<Record<string, string>> = {
   '&': '&amp;',
@@ -20,7 +20,17 @@ function escapeJs(value: string): string {
   });
 }
 
-function page(title: string, caption: string, body: string): string {
+/**
+ * Only appended when there is a second road to offer, so a page with a single
+ * button stays byte for byte the page it has always been.
+ */
+const CHOICES_STYLE = `
+  .choices { display: grid; gap: .75rem; }
+  a.button.secondary {
+    background: none; color: #3F5426; box-shadow: inset 0 0 0 2px #3F5426;
+  }`;
+
+function page(title: string, caption: string, body: string, extraStyle = ''): string {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -45,7 +55,7 @@ function page(title: string, caption: string, body: string): string {
     display: inline-block; padding: .875rem 1.75rem; border-radius: 28px;
     background: #3F5426; color: #F7F1DF; text-decoration: none; font-weight: 700;
   }
-  .leaf { font-size: 2rem; }
+  .leaf { font-size: 2rem; }${extraStyle}
 </style>
 </head>
 <body>
@@ -64,15 +74,42 @@ function page(title: string, caption: string, body: string): string {
  * What a stranger's camera lands on. It hops straight into the app and, failing
  * that, says something kind — and tells them nothing at all about the chore, the
  * household or its members, because nobody has signed in yet.
+ *
+ * `webAppUrl` is where the web build is hosted, when it is hosted at all. With
+ * it the same sticker also works on a phone that has no native app: `homy://`
+ * can only be installed on Android, so every other device is sent to the web
+ * build instead, and both roads stay on the page as buttons in case neither
+ * redirect lands.
  */
-export function renderQrLanding(token: string): string {
+export function renderQrLanding(token: string, webAppUrl: string | null = null): string {
   const deepLink = buildQrDeepLink(token);
-  return page(
-    'Open Homy to log this chore',
-    'one tap, and the house knows',
-    `<p>Tap below if Homy did not open by itself.</p>
+  const title = 'Open Homy to log this chore';
+  const caption = 'one tap, and the house knows';
+  const intro = '<p>Tap below if Homy did not open by itself.</p>';
+
+  if (webAppUrl === null) {
+    return page(
+      title,
+      caption,
+      `${intro}
   <a class="button" href="${escapeHtml(deepLink)}">Open Homy</a>
   <script>location.replace("homy://q/${escapeJs(token)}");</script>`,
+    );
+  }
+
+  // The same `{base}/q/{token}` shape a sticker carries, pointed at the web
+  // build instead of at this API.
+  const webLink = buildQrPayload(webAppUrl, token);
+  return page(
+    title,
+    caption,
+    `${intro}
+  <div class="choices">
+    <a class="button" href="${escapeHtml(deepLink)}">Open Homy</a>
+    <a class="button secondary" href="${escapeHtml(webLink)}">Continue in the browser</a>
+  </div>
+  <script>location.replace(/Android/i.test(navigator.userAgent) ? "homy://q/${escapeJs(token)}" : "${escapeJs(webLink)}");</script>`,
+    CHOICES_STYLE,
   );
 }
 

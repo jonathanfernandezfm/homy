@@ -80,6 +80,7 @@ beforeEach(async () => {
     clock,
     events,
     push,
+    webPush: null,
     setInviteCodes: () => {},
   };
 });

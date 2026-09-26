@@ -2,6 +2,10 @@ import { serve } from '@hono/node-server';
 import { createAuth } from './auth/auth.js';
 import { createNotificationDispatcher } from './notifications/application/dispatch.js';
 import { createPushSender, pushDeliveryNotice } from './notifications/infra/push-sender.js';
+import {
+  createWebPushSender,
+  webPushDeliveryNotice,
+} from './notifications/infra/web-push-sender.js';
 import { loadConfig } from './platform/config.js';
 import { connectDatabase } from './platform/db/client.js';
 import { createDeps } from './platform/deps.js';
@@ -25,6 +29,7 @@ async function main(): Promise<void> {
   // indistinguishable from the outside: both accept push tokens and compose
   // every notification, and only one of them sends anything.
   console.log(pushDeliveryNotice(config.expoAccessToken));
+  console.log(webPushDeliveryNotice(config.webPush));
   const repositories = createRepositories(connection.db);
   const deps = createDeps({
     db: connection.db,
@@ -33,6 +38,15 @@ async function main(): Promise<void> {
       accessToken: config.expoAccessToken,
       onDeviceNotRegistered: (token) => repositories.pushTokens.deleteByToken(token),
     }),
+    // Only with VAPID keys; without them there is no sender at all, and the
+    // web app is told so rather than handed a key that signs nothing.
+    webPush:
+      config.webPush === null
+        ? null
+        : createWebPushSender({
+            vapid: config.webPush,
+            onGone: (endpoint) => repositories.webPushSubscriptions.deleteByEndpoint(endpoint),
+          }),
   });
   events.subscribe(createNotificationDispatcher(deps));
 
@@ -45,6 +59,7 @@ async function main(): Promise<void> {
       trustedOrigins: config.authTrustedOrigins,
     }),
     trustedOrigins: config.trustedOrigins,
+    webAppUrl: config.webAppUrl,
     trustProxy: config.trustProxy,
   });
 

@@ -8,6 +8,8 @@ import type {
   PushSender,
   PushTokenRepository,
   RecipientRepository,
+  WebPushSender,
+  WebPushSubscriptionRepository,
 } from '../notifications/application/ports.js';
 import { createConsolePushSender } from '../notifications/infra/console-push-sender.js';
 import type { PointsRepository } from '../points/application/ports.js';
@@ -39,6 +41,7 @@ export interface Repositories {
   readonly reactions: ReactionRepository;
   readonly feed: FeedRepository;
   readonly pushTokens: PushTokenRepository;
+  readonly webPushSubscriptions: WebPushSubscriptionRepository;
   readonly recipients: RecipientRepository;
   readonly stats: StatsRepository;
 }
@@ -63,6 +66,12 @@ export interface AppDeps {
   readonly events: EventPublisher;
   /** How a notification reaches a phone; never allowed to fail a use-case. */
   readonly push: PushSender;
+  /**
+   * How a notification reaches a browser, or `null` when the deployment has no
+   * VAPID keys: then the web app is told there is nothing to subscribe to, and
+   * delivery never looks at browsers at all.
+   */
+  readonly webPush: WebPushSender | null;
   readonly limits: JoinLimits;
 }
 
@@ -119,6 +128,7 @@ export interface CreateDepsOptions {
   readonly random?: RandomIndex;
   readonly events?: EventPublisher;
   readonly push?: PushSender;
+  readonly webPush?: WebPushSender | null;
   /** Smaller budgets for tests that would otherwise need hundreds of calls. */
   readonly joinLimits?: Partial<JoinLimitBudgets>;
 }
@@ -138,6 +148,7 @@ export function createDeps(options: CreateDepsOptions): AppDeps {
     random: options.random ?? ((exclusiveMax) => randomInt(exclusiveMax)),
     events: options.events ?? noopEvents,
     push: options.push ?? createConsolePushSender(),
+    webPush: options.webPush ?? null,
     limits: {
       byUser: createRateLimiter({ limit: budgets.user, windowMs, clock }),
       byIp: createRateLimiter({ limit: budgets.ip, windowMs, clock }),

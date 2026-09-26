@@ -5,6 +5,7 @@ import superjson from 'superjson';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createAuth } from '../src/auth/auth.js';
 import { createFakeClock } from '../src/platform/clock.js';
+import { loadConfig } from '../src/platform/config.js';
 import { session, user } from '../src/platform/db/schema.js';
 import { createDeps } from '../src/platform/deps.js';
 import { createFakeIds } from '../src/platform/ids.js';
@@ -141,6 +142,88 @@ describe('GET /q/:token', () => {
 
     expect(response.status).toBe(404);
     expect(await response.text()).toContain('This sticker is not ours');
+  });
+});
+
+/**
+ * A deployment that also hosts the Expo web build, configured the way
+ * `src/index.ts` configures it: one `WEB_APP_URL` is all the operator writes,
+ * and the browser origin it names has to reach both CORS and better-auth.
+ */
+describe('a deployment hosting the web build', () => {
+  const WEB_APP_URL = 'https://app.homy.example.com';
+  let webApp: Hono;
+
+  beforeAll(() => {
+    const config = loadConfig({
+      DATABASE_URL: 'postgres://homy:homy@localhost:5432/homy',
+      BETTER_AUTH_SECRET: 'jJ2v8sQ1pL6mZ0rT4yB7nX3wC5dF9gH1',
+      PUBLIC_URL: ORIGIN,
+      WEB_APP_URL,
+    });
+
+    webApp = createServer({
+      deps: createDeps({
+        db: testDb.db,
+        clock: createFakeClock('2026-09-19T10:00:00.000Z'),
+        ids: createFakeIds('web'),
+        tokens: createFakeTokens(),
+      }),
+      auth: createAuth({
+        db: testDb.db,
+        secret: config.authSecret,
+        baseURL: config.publicUrl,
+        trustedOrigins: config.authTrustedOrigins,
+      }),
+      trustedOrigins: config.trustedOrigins,
+      webAppUrl: config.webAppUrl,
+    });
+  });
+
+  it('answers the web origin as allowed by CORS', async () => {
+    const response = await webApp.request(
+      `${ORIGIN}/health`,
+      { headers: { origin: WEB_APP_URL } },
+      CONNECTION,
+    );
+
+    expect(response.headers.get('access-control-allow-origin')).toBe(WEB_APP_URL);
+  });
+
+  it('lets the web build sign a user up from its own origin', async () => {
+    const response = await webApp.request(
+      `${ORIGIN}/api/auth/sign-up/email`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: WEB_APP_URL },
+        body: JSON.stringify({
+          email: 'browser@homy.test',
+          password: 'correct-horse-battery',
+          name: 'Browser',
+        }),
+      },
+      CONNECTION,
+    );
+
+    expect(response.status, await response.clone().text()).toBe(200);
+  });
+
+  it('offers the browser road on the sticker landing page', async () => {
+    const html = await (await webApp.request(`${ORIGIN}/q/qrtoken000000000001`)).text();
+
+    expect(html).toContain(`${WEB_APP_URL}/q/qrtoken000000000001`);
+    expect(html).toContain('Continue in the browser');
+    expect(html).toContain('homy://q/qrtoken000000000001');
+  });
+
+  it('leaves that origin untrusted on a deployment without a web build', async () => {
+    const response = await app.request(
+      `${ORIGIN}/health`,
+      { headers: { origin: WEB_APP_URL } },
+      CONNECTION,
+    );
+
+    expect(response.headers.get('access-control-allow-origin')).not.toBe(WEB_APP_URL);
   });
 });
 

@@ -20,6 +20,12 @@ export interface ServerOptions {
    * `expo-origin`, and no browser ever sends it as an `Origin`.
    */
   readonly trustedOrigins: readonly string[];
+  /**
+   * `WEB_APP_URL`, or `null` when no web build is hosted. It only changes where
+   * a scanned sticker can send a phone; its origin reaches CORS and auth
+   * through `trustedOrigins`, like any other browser origin.
+   */
+  readonly webAppUrl?: string | null;
   /** `TRUST_PROXY`; off means forwarding headers are ignored entirely (§7). */
   readonly trustProxy?: boolean;
   readonly version?: string;
@@ -55,6 +61,7 @@ export function createServer({
   deps,
   auth,
   trustedOrigins,
+  webAppUrl = null,
   trustProxy = false,
   version,
 }: ServerOptions): Hono {
@@ -85,7 +92,7 @@ export function createServer({
   app.get('/q/:token', (c) => {
     const token = c.req.param('token');
     if (!isQrToken(token)) return c.html(renderQrNotFound(), 404);
-    return c.html(renderQrLanding(token));
+    return c.html(renderQrLanding(token, webAppUrl));
   });
 
   app.on(['GET', 'POST'], '/api/auth/*', (c) =>

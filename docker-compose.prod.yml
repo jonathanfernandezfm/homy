@@ -70,12 +70,27 @@ services:
       # Extra browser origins allowed through CORS, comma separated. Exact
       # origins only; a wildcard is refused at boot.
       TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-}
+      # Where the web build of the app is hosted, when it is hosted at all —
+      # e.g. https://app.example.org. Its origin is trusted for CORS and for
+      # auth on its own, so it does not belong in TRUSTED_ORIGINS as well, and
+      # a scanned sticker offers it to every phone that cannot open `homy://`.
+      # Empty (the default) leaves this API behaving exactly as it does without
+      # a web build.
+      WEB_APP_URL: ${WEB_APP_URL:-}
       # The switch that turns push delivery on. Left empty (the default) the
       # API still composes every notification, but only writes it to this
       # container's log as a `[push] …` line — nothing reaches a phone. The
       # boot line says which of the two is happening: `Push sender: expo` or
       # `Push sender: console`. See docs/self-hosting.md § Push notifications.
       EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+      # Web Push for the web build — what reaches an iPhone home-screen app.
+      # All three or none: empty (the default) leaves web push off, a partial
+      # set is refused at boot. `npx web-push generate-vapid-keys` makes the
+      # pair; the subject is a mailto: address or a public https:// URL. The
+      # boot line says which: `Web push: vapid` or `Web push: off`.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
       # `true` only when the API is unreachable except through exactly one
       # reverse proxy that appends the client address to X-Forwarded-For.
       TRUST_PROXY: ${TRUST_PROXY:-false}

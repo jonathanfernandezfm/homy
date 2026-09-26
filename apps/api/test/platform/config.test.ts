@@ -128,6 +128,86 @@ describe('loadConfig and the mobile app scheme', () => {
   });
 });
 
+describe('loadConfig and the hosted web build', () => {
+  const WEB_APP_URL = 'https://app.homy.example.com';
+
+  it('has no web app url unless the operator hosts one', () => {
+    expect(loadConfig(validEnv).webAppUrl).toBeNull();
+    expect(loadConfig({ ...validEnv, WEB_APP_URL: '' }).webAppUrl).toBeNull();
+  });
+
+  it('leaves the origins alone when no web build is hosted', () => {
+    const config = loadConfig({ ...validEnv, PUBLIC_URL: 'https://homy.example.com' });
+
+    expect(config.trustedOrigins).toEqual(['https://homy.example.com']);
+  });
+
+  it('strips a trailing slash so the /q/ link stays clean', () => {
+    expect(loadConfig({ ...validEnv, WEB_APP_URL: `${WEB_APP_URL}/` }).webAppUrl).toBe(WEB_APP_URL);
+  });
+
+  it('trusts the web origin for CORS and for auth without it being repeated', () => {
+    const config = loadConfig({
+      ...validEnv,
+      PUBLIC_URL: 'https://homy.example.com',
+      WEB_APP_URL,
+    });
+
+    expect(config.trustedOrigins).toEqual(['https://homy.example.com', WEB_APP_URL]);
+    expect(config.authTrustedOrigins).toEqual([
+      'https://homy.example.com',
+      WEB_APP_URL,
+      APP_SCHEME_ORIGIN,
+    ]);
+  });
+
+  it('trusts the origin only, never the path the web build is served under', () => {
+    const config = loadConfig({ ...validEnv, WEB_APP_URL: `${WEB_APP_URL}/homy/` });
+
+    expect(config.webAppUrl).toBe(`${WEB_APP_URL}/homy`);
+    expect(config.trustedOrigins).toContain(WEB_APP_URL);
+    expect(config.trustedOrigins).not.toContain(`${WEB_APP_URL}/homy`);
+  });
+
+  it('does not list the web origin twice when TRUSTED_ORIGINS already names it', () => {
+    const config = loadConfig({ ...validEnv, TRUSTED_ORIGINS: WEB_APP_URL, WEB_APP_URL });
+
+    expect(config.trustedOrigins.filter((origin) => origin === WEB_APP_URL)).toHaveLength(1);
+  });
+
+  it('keeps the operator origins in front of it', () => {
+    const config = loadConfig({
+      ...validEnv,
+      PUBLIC_URL: 'https://homy.example.com',
+      TRUSTED_ORIGINS: 'http://localhost:8081',
+      WEB_APP_URL,
+    });
+
+    expect(config.trustedOrigins).toEqual([
+      'https://homy.example.com',
+      'http://localhost:8081',
+      WEB_APP_URL,
+    ]);
+  });
+
+  it.each([
+    'not-a-url',
+    'app.homy.example.com',
+    'ftp://app.homy.example.com',
+    'javascript:alert(1)',
+    'homy://',
+  ])('refuses %o at boot', (value) => {
+    expect(() => loadConfig({ ...validEnv, WEB_APP_URL: value })).toThrow(/WEB_APP_URL/);
+  });
+
+  // better-auth reads its trusted origins as patterns, so a wildcard host here
+  // would trust every subdomain to drive sign-up — the very thing
+  // `TRUSTED_ORIGINS` is checked for.
+  it.each(['https://*.homy.example.com', 'https://*'])('refuses the wildcard %o', (value) => {
+    expect(() => loadConfig({ ...validEnv, WEB_APP_URL: value })).toThrow(/WEB_APP_URL/);
+  });
+});
+
 describe('loadConfig and trusted origins', () => {
   it.each(['*', 'https://homy.example.com,*', 'https://*.example.com'])(
     'rejects the wildcard entry in %o in development',
@@ -159,5 +239,102 @@ describe('loadConfig and TRUST_PROXY', () => {
 
   it('refuses a value it cannot read as a yes or a no', () => {
     expect(() => loadConfig({ ...validEnv, TRUST_PROXY: 'maybe' })).toThrow(/TRUST_PROXY/);
+  });
+});
+
+describe('loadConfig and Web Push (VAPID)', () => {
+  // A real pair from `npx web-push generate-vapid-keys`, used for nothing else.
+  const VAPID = {
+    VAPID_PUBLIC_KEY:
+      'BEUjdB5rqWE4nyvU9BR4qzzfGHd74puc5Bp8kouUSV66ueS30FLOXX7lLXIyPiCX2xqIPq1Iv5NHJh1gmcCRV7M',
+    VAPID_PRIVATE_KEY: 'zQW2MGUPuNxyvP1m9BlkRNemXX4wA51J1w16qYyLxGU',
+    VAPID_SUBJECT: 'mailto:ops@homy.example.com',
+  };
+
+  it('is off unless the operator configures it', () => {
+    expect(loadConfig(validEnv).webPush).toBeNull();
+    expect(
+      loadConfig({ ...validEnv, VAPID_PUBLIC_KEY: '', VAPID_PRIVATE_KEY: '', VAPID_SUBJECT: '' })
+        .webPush,
+    ).toBeNull();
+  });
+
+  it('carries the three values when all of them are set', () => {
+    expect(loadConfig({ ...validEnv, ...VAPID }).webPush).toEqual({
+      publicKey: VAPID.VAPID_PUBLIC_KEY,
+      privateKey: VAPID.VAPID_PRIVATE_KEY,
+      subject: VAPID.VAPID_SUBJECT,
+    });
+  });
+
+  it('accepts an https subject', () => {
+    const config = loadConfig({ ...validEnv, ...VAPID, VAPID_SUBJECT: 'https://homy.example.com' });
+
+    expect(config.webPush?.subject).toBe('https://homy.example.com');
+  });
+
+  it.each(['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'] as const)(
+    'refuses to boot with only part of the set: %s missing',
+    (missing) => {
+      const partial: Record<string, string> = { ...validEnv, ...VAPID };
+      delete partial[missing];
+
+      expect(() => loadConfig(partial)).toThrow(new RegExp(missing));
+    },
+  );
+
+  it.each([
+    ['too short', 'A'.repeat(86)],
+    ['too long', 'A'.repeat(88)],
+    // 87 characters of base64url, but the standard alphabet's `+` and `/`.
+    ['not base64url', `${VAPID.VAPID_PUBLIC_KEY.slice(0, 85)}+/`],
+    ['padded', `${VAPID.VAPID_PUBLIC_KEY}=`],
+  ])('refuses a public key that is %s', (_label, value) => {
+    expect(() => loadConfig({ ...validEnv, ...VAPID, VAPID_PUBLIC_KEY: value })).toThrow(
+      /VAPID_PUBLIC_KEY/,
+    );
+  });
+
+  it('refuses a public key that is not an uncompressed P-256 point', () => {
+    // Right length, wrong first byte: 0x04 marks an uncompressed point.
+    const value = `A${VAPID.VAPID_PUBLIC_KEY.slice(1)}`;
+
+    expect(() => loadConfig({ ...validEnv, ...VAPID, VAPID_PUBLIC_KEY: value })).toThrow(
+      /VAPID_PUBLIC_KEY/,
+    );
+  });
+
+  it.each([
+    ['too short', 'A'.repeat(42)],
+    ['too long', 'A'.repeat(44)],
+    ['not base64url', `${VAPID.VAPID_PRIVATE_KEY.slice(0, 41)}+/`],
+  ])('refuses a private key that is %s', (_label, value) => {
+    expect(() => loadConfig({ ...validEnv, ...VAPID, VAPID_PRIVATE_KEY: value })).toThrow(
+      /VAPID_PRIVATE_KEY/,
+    );
+  });
+
+  it('never repeats the private key in the boot error', () => {
+    const value = `${VAPID.VAPID_PRIVATE_KEY}A`;
+
+    expect(() => loadConfig({ ...validEnv, ...VAPID, VAPID_PRIVATE_KEY: value })).toThrow(
+      expect.objectContaining({ message: expect.not.stringContaining(value) }),
+    );
+  });
+
+  // Apple's push service answers `BadJwtToken` to anything else, which would
+  // look like a working setup that silently never reaches an iPhone.
+  it.each([
+    'ops@homy.example.com',
+    'mailto:',
+    'mailto:ops',
+    'http://homy.example.com',
+    'https://localhost',
+    'https://localhost:3000/push',
+    'not a url',
+  ])('refuses the subject %o', (value) => {
+    expect(() => loadConfig({ ...validEnv, ...VAPID, VAPID_SUBJECT: value })).toThrow(
+      /VAPID_SUBJECT/,
+    );
   });
 });

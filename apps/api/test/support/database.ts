@@ -21,6 +21,7 @@ export const TEST_TABLES = [
   'chore',
   'membership',
   'push_token',
+  'web_push_subscription',
   'household',
   'session',
   'account',

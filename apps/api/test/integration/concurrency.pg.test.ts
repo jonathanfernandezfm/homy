@@ -128,7 +128,7 @@ describe.skipIf(DATABASE_URL === undefined)('concurrent writers on real Postgres
       push,
     });
     bus.subscribe(createNotificationDispatcher(deps));
-    harness = { db, deps, clock, events, push, setInviteCodes: () => {} };
+    harness = { db, deps, clock, events, push, webPush: null, setInviteCodes: () => {} };
     // A cold pool opens its second connection only once a second writer asks for
     // one, which hands the first writer a head start and hides the very overlap
     // these tests exist to create.

@@ -1,5 +1,6 @@
 import type { ReactionEmoji, ReminderTone } from '@homy/domain';
 import type { PushPlatform } from '../../platform/db/schema.js';
+import type { WebPushSubscription } from './web-push-subscription.js';
 
 /** The five things Homy ever pushes, and what a tap on each should open (spec §5). */
 export type NotificationKind = 'activity' | 'streak_nudge' | 'pass' | 'kudos' | 'reminder';
@@ -28,6 +29,61 @@ export interface PushMessage {
  */
 export interface PushSender {
   send(messages: readonly PushMessage[]): Promise<void>;
+}
+
+/**
+ * One notification for one browser. A port of its own rather than a
+ * `PushMessage` with the endpoint in `token`: a subscription is an endpoint
+ * plus the keys its payload is encrypted to, and no Expo code should ever be
+ * handed one.
+ */
+export interface WebPushMessage {
+  readonly subscription: WebPushSubscription;
+  readonly title: string;
+  readonly body: string;
+  readonly data: NotificationData;
+}
+
+/**
+ * Standard Web Push (VAPID) for the web build. Only built when the deployment
+ * has VAPID keys, which is why it carries the public key: the key a browser
+ * subscribes with has to be the one this sender signs with.
+ */
+export interface WebPushSender {
+  readonly publicKey: string;
+  send(messages: readonly WebPushMessage[]): Promise<void>;
+}
+
+export interface WebPushSubscriptionRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly endpoint: string;
+  readonly p256dh: string;
+  readonly auth: string;
+  readonly createdAt: Date;
+  readonly lastSeenAt: Date;
+}
+
+export interface NewWebPushSubscription {
+  readonly id: string;
+  readonly userId: string;
+  readonly endpoint: string;
+  readonly p256dh: string;
+  readonly auth: string;
+  readonly now: Date;
+}
+
+export interface WebPushSubscriptionRepository {
+  /**
+   * Same rule as a device token: the endpoint belongs to the browser, not to
+   * the account, so subscribing one another user holds **moves** it.
+   */
+  register(subscription: NewWebPushSubscription): Promise<WebPushSubscriptionRecord>;
+  /** Forgets the subscription only while it is still this user's. */
+  unregister(userId: string, endpoint: string): Promise<void>;
+  /** Drops a subscription the push service says is gone, whoever holds it. */
+  deleteByEndpoint(endpoint: string): Promise<void>;
+  listForUsers(userIds: readonly string[]): Promise<WebPushSubscriptionRecord[]>;
 }
 
 /** The name of a chore as stored: catalog chores carry a key, not a name. */

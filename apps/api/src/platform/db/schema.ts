@@ -302,6 +302,30 @@ export const pushToken = pgTable(
   (table) => [index('push_token_user_idx').on(table.userId)],
 );
 
+/**
+ * A browser's standard Web Push subscription (RFC 8030/8291), the web build's
+ * counterpart of `push_token`. Its own table rather than a `web` row there: a
+ * subscription is an endpoint *and* two keys, and the endpoint is a URL this
+ * API POSTs to, which an opaque Expo token never is.
+ */
+export const webPushSubscription = pgTable(
+  'web_push_subscription',
+  {
+    id: id(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    endpoint: text('endpoint').notNull().unique(),
+    /** The browser's P-256 public key, base64url; the payload is encrypted to it. */
+    p256dh: text('p256dh').notNull(),
+    /** The 16-byte auth secret, base64url. */
+    auth: text('auth').notNull(),
+    createdAt: instant('created_at').notNull().defaultNow(),
+    lastSeenAt: instant('last_seen_at').notNull().defaultNow(),
+  },
+  (table) => [index('web_push_subscription_user_idx').on(table.userId)],
+);
+
 export type UserRow = typeof user.$inferSelect;
 export type HouseholdRow = typeof household.$inferSelect;
 export type MembershipRow = typeof membership.$inferSelect;
@@ -311,3 +335,4 @@ export type ChoreLogRow = typeof choreLog.$inferSelect;
 export type PointsEntryRow = typeof pointsEntry.$inferSelect;
 export type ReactionRow = typeof reaction.$inferSelect;
 export type PushTokenRow = typeof pushToken.$inferSelect;
+export type WebPushSubscriptionRow = typeof webPushSubscription.$inferSelect;
