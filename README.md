@@ -1,5 +1,9 @@
 # Homy
 
+![Web application](https://img.shields.io/badge/Web_application-1f6feb?style=flat-square)
+![Mobile app](https://img.shields.io/badge/Mobile_app-bf3989?style=flat-square)
+![2026](https://img.shields.io/badge/2026-6e7781?style=flat-square)
+
 Homy is a self-hosted household-chore tracker for a family. Log a chore in one tap — from the home
 screen, an Android widget, a launcher shortcut, or by scanning a QR sticker stuck to the cupboard.
 Chores earn points, points feed a fairness view, and points can be spent to pass a chore to whoever
